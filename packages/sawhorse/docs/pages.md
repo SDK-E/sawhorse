@@ -112,7 +112,7 @@ All from `"sawhorse/react"`.
 | `<Page title description intro aside back wide theme>` | a page with its title, in the look of the project |
 | `<NotFound>` | instead of a page, for a record that is gone |
 | `<Chat agent label suggestions>` | a conversation: it shows what the agent does, asks before what needs a yes, can be stopped or told more, and goes on after a reload. `suggestions` are questions to press instead of writing |
-| `useList(model, { where, with, order, limit })` | `{ rows, loading, error }` for a list of your own, and all of it for `<Table of={…}>`: the records this person may see, always as they are now, also after the phone was without a net. See `sawhorse docs models` |
+| `useList(model, { where, with, order, limit })` | `{ rows, loading, error }` for a list of your own, and all of it for `<Table of={…}>`: the records this person may see, always as they are now, also after the phone was without a net. Parts of a page that show the same list ask for it once. See `sawhorse docs models` |
 | `<History of id who>` | what became of a record, and who did it. See `sawhorse docs models` |
 | `<ActionForm action values hidden onDone>` | the form of an action, made from its `inputSchema`. What the server refuses stands at its field. `values={{ boat: id }} hidden={["boat"]}` sends what the page knows already |
 | `<Table of columns actions href>` | the rows of `useList`. `columns={["name", "price"]}` picks some. `actions={[changeTool, removeTool]}` stand in each row and open their form with what is there; each takes the `id`. As a function they differ: `actions={(tool) => (tool.out ? [] : [lendTool])}` |

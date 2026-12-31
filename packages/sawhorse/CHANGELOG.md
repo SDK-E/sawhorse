@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.10
+
+- a list that several parts of a page show is asked for once (#96)
+
 ## 0.59.9
 
 - a page takes only what it uses, less than half the script before it can be pressed (#95)
