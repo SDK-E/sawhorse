@@ -1,0 +1,71 @@
+import { SawhorseError, type AddOn } from "sawhorse";
+import { answers } from "./answers.ts";
+import { changing } from "./change.ts";
+import type { Line } from "./counts.ts";
+import { Setting } from "./setting.ts";
+
+export type Here = Parameters<AddOn["begin"]>[0];
+
+/** What an owner may say about it. Nothing is needed. */
+export interface SettingsOptions {
+  /** Who changes them: people with one of these roles. Without it: `["admin"]`. */
+  roles?: readonly string[];
+  /** What there is to choose from, for words of your own in `by`: `{ plan: ["free", "pro"] }`. */
+  choices?: Readonly<Record<string, readonly string[]>>;
+}
+const PAGE = "@sdk-e/sawhorse-settings/page";
+
+/** Gives a file of settings to the project: `addOns: [settings(all)]` after `import * as all from "./src/settings.ts"`. */
+export const settings = (
+  all: Readonly<Record<string, unknown>>,
+  { roles = ["admin"], choices = {} }: SettingsOptions = {},
+): AddOn => ({
+  name: "settings",
+  pages: { "/admin/settings": PAGE, "/admin/settings/:name": PAGE },
+  async begin(here) {
+    const made = new Map<string, Setting>();
+    for (const [name, one] of Object.entries(all))
+      if (one instanceof Setting) made.set(name, Object.assign(one, { name }));
+    if (made.size === 0) throw new SawhorseError("not_configured", "settings(…) got no settings.");
+    // Here, and not once all is ready: the schedule of a job may be a setting, and is looked at before that.
+    await follow(here.machine, [...made.values()]);
+    return {
+      things: changing(here, made, roles),
+      answer: answers(here, made, { roles, choices }),
+    };
+  },
+});
+
+const ALL = `select id, setting, value, usual, whom, share, reason, by, back,
+    extract(epoch from "from")::float * 1000 as "from", extract(epoch from until)::float * 1000 as until
+  from setting_change order by setting_change."from" desc, created desc`;
+const AGAIN = 1000;
+const followed = new WeakMap<Here["machine"], () => void>();
+/** Reads them all, and again whenever one changed. While the database is away, what was read last stays. */
+async function follow(machine: Here["machine"], all: readonly Setting[]): Promise<void> {
+  const called = new Map(
+    all.flatMap((one) => [[one.name, one] as const, [one.options.was, one] as const]),
+  );
+  const read = async (): Promise<void> => {
+    // At the very first start there is no table yet, so nobody changed anything.
+    const [table] = await machine.rows("select 1 where to_regclass('setting_change') is not null");
+    const lines = table ? await machine.rows<Line>(ALL) : [];
+    const by = Map.groupBy(lines, ({ setting }) => called.get(setting));
+    for (const one of all) one.take(by.get(one) ?? []);
+  };
+  // One after the other: what was asked for earlier must not arrive later. Many changes at once are read once.
+  let [under, asked] = [read(), false];
+  const first = under;
+  const moved = (): void => {
+    if (asked) return;
+    asked = true;
+    under = under
+      .catch(() => {})
+      .then(() => ((asked = false), read()))
+      .catch(() => void setTimeout(moved, AGAIN).unref());
+  };
+  // While one builds, the project begins again after each change of a file.
+  followed.get(machine)?.();
+  followed.set(machine, machine.listen("model:setting-change", moved));
+  await first;
+}
