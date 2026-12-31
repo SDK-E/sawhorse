@@ -5,6 +5,7 @@
   "@sdk-e/sawhorse-core": "0.44.6",
   "@sdk-e/sawhorse-files": "0.8.2",
   "@sdk-e/sawhorse-identity": "0.2.1",
+  "@sdk-e/sawhorse-integrations": "0.2.2",
   "@sdk-e/sawhorse-maker": "0.10.0",
   "@sdk-e/sawhorse-messages": "0.9.0",
   "@sdk-e/sawhorse-people": "0.17.1",
