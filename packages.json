@@ -2,6 +2,7 @@
   "@sdk-e/sawhorse-accounts": "0.3.2",
   "@sdk-e/sawhorse-admin": "0.4.0",
   "@sdk-e/sawhorse-agents": "0.20.1",
+  "@sdk-e/sawhorse-chats": "0.2.1",
   "@sdk-e/sawhorse-core": "0.44.6",
   "@sdk-e/sawhorse-files": "0.8.2",
   "@sdk-e/sawhorse-identity": "0.2.1",

@@ -1,0 +1,57 @@
+{
+  "name": "@sdk-e/sawhorse-chats",
+  "version": "0.2.1",
+  "description": "People write to the agents of a project in Slack, Telegram and other chats, and are told things there",
+  "license": "MIT",
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/chats"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 5,
+    "lines": 201
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@chat-adapter/slack": "4.49.0",
+    "@chat-adapter/telegram": "4.49.0",
+    "@embedded-postgres/linux-x64": "18.7.0-beta.19",
+    "@sdk-e/sawhorse-agents": "0.20.1",
+    "@sdk-e/sawhorse-core": "0.44.6",
+    "@sdk-e/sawhorse-messages": "0.9.0",
+    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@types/pg": "8.23.1",
+    "sawhorse": "0.59.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "dependencies": {
+    "@chat-adapter/state-pg": "4.49.0",
+    "chat": "4.49.0",
+    "hono": "^5.0.5"
+  },
+  "peerDependencies": {
+    "sawhorse": "*"
+  },
+  "keywords": [
+    "sawhorse-add-on"
+  ]
+}

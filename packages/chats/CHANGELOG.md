@@ -1,0 +1,13 @@
+# What changed in chats
+
+## 0.2.1
+
+- the newest parts (#2)
+
+## 0.2.0
+
+- open source, under the MIT licence (#1)
+
+## 0.1.0
+
+- first version
