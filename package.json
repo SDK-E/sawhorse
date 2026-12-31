@@ -1,0 +1,10 @@
+{
+  "name": "sawhorse-from-github",
+  "private": true,
+  "description": "Starts a project with the packages of this repository's releases",
+  "license": "MIT",
+  "type": "module",
+  "bin": "./start.mjs",
+  "files": ["start.mjs"],
+  "engines": { "node": ">=26" }
+}

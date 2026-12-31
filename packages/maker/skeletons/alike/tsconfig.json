@@ -1,0 +1,3 @@
+{
+  "extends": "[[prefix]]maker/tsconfig.json"
+}

@@ -1,0 +1,41 @@
+name: release
+
+# A tag such as core@1.2.3 comes with its packages, built and tested where we work, under refs/packages.
+# This makes a release of them. They aren't on npm yet: start.mjs takes them from here.
+on:
+  push:
+    tags: ["*@*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A release that didn't arrive, as core@1.2.3
+        required: true
+
+permissions:
+  contents: write # makes the release, and clears the packages away after it
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+      - name: To the releases
+        run: |
+          mkdir ../packages
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release download "$TAG" --dir ../packages --pattern '*.tgz'
+          else
+            git fetch --quiet --depth 1 origin "refs/packages/$TAG"
+            git archive FETCH_HEAD | tar -x -C ../packages
+            git log -1 --format=%b "refs/tags/$TAG" > ../notes
+            # "Latest" is the framework itself, not whichever part came last.
+            case "$TAG" in "${GITHUB_REPOSITORY#*/}@"*) latest=true ;; *) latest=false ;; esac
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file ../notes --latest="$latest" ../packages/*.tgz
+            git push --quiet origin ":refs/packages/$TAG"
+          fi

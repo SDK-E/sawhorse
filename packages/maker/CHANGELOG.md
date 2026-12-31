@@ -1,0 +1,61 @@
+# What changed in maker
+
+## 0.10.0
+
+- projects start from the public copy while npm waits (#18)
+
+## 0.9.0
+
+- the packages lead to their documentation (#17)
+
+## 0.8.1
+
+- the public copy passes its own checks (#15)
+
+## 0.8.0
+
+- the public copy bears the names people type (#14)
+
+## 0.7.2
+
+- the public copy is written with a key for that alone, and its releases are made there (#13)
+
+## 0.7.1
+
+- the packages say where their public code lies (#12)
+
+## 0.7.0
+
+- open source, under the MIT licence (#11)
+
+## 0.6.0
+
+- a part keeps to the size it names, and pnpm create starts the framework (#9)
+
+## 0.5.1
+
+- a green check also means that the type files can be written (#8)
+
+## 0.5.0
+
+- the shape of the framework, and a door for two kinds of project (#7)
+
+## 0.4.0
+
+- an install script nobody decided on is red in the change that brings it (#6)
+
+## 0.3.0
+
+- parts may hold screens (.tsx) (#5)
+
+## 0.2.1
+
+- a collision in package.json says so (#3)
+
+## 0.2.0
+
+- the guide lists the names of the door by itself (#2)
+
+## 0.1.0
+
+- first version

@@ -1,0 +1,64 @@
+name: release
+
+# A tag such as core@1.2.3 comes with its packages, built and tested where we work, under refs/packages.
+# This makes a release of them and hands them to npm as they are. npm writes down that they came from
+# this repository (trusted publishing: no key lies here).
+# A package npm doesn't know at all is left out: the first time, a person has to bring it there.
+on:
+  push:
+    tags: ["*@*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: A release that didn't arrive, as core@1.2.3
+        required: true
+
+permissions:
+  contents: write # makes the release, and clears the packages away after it
+  id-token: write # proves to npm where they come from
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: To the releases
+        run: |
+          mkdir ../packages
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release download "$TAG" --dir ../packages --pattern '*.tgz'
+          else
+            git fetch --quiet --depth 1 origin "refs/packages/$TAG"
+            git archive FETCH_HEAD | tar -x -C ../packages
+            git log -1 --format=%b "refs/tags/$TAG" > ../notes
+            # "Latest" is the framework itself, not whichever part came last.
+            case "$TAG" in "${GITHUB_REPOSITORY#*/}@"*) latest=true ;; *) latest=false ;; esac
+            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file ../notes --latest="$latest" ../packages/*.tgz
+            git push --quiet origin ":refs/packages/$TAG"
+          fi
+      - name: To npm
+        run: |
+          on_npm() { [ -n "$(npm view "$1" version 2>/dev/null)" ]; }
+          of() { tar -xzOf "$1" package/package.json | jq -r "$2"; }
+          # Backwards, so that the framework is there before `create`, which brings it.
+          for file in $(ls -r ../packages/*.tgz); do
+            name="$(of "$file" .name)"
+            is="$name@$(of "$file" .version)"
+            if ! on_npm "$name"; then echo "::notice::npm doesn't know $name yet"; continue; fi
+            if on_npm "$is"; then echo "$is is there already"; continue; fi
+            # Nobody can install a part whose neighbours aren't there yet. They were sent before it.
+            for other in $(of "$file" '.dependencies // {} | to_entries[] | select(.key == "[[framework]]" or (.key | startswith("[[publicPrefix]]"))) | .key + "@" + .value'); do
+              for _ in $(seq 40); do on_npm "$other" && break; sleep 15; done
+              on_npm "$other" || { echo "::error::$is needs $other, which isn't on npm"; exit 1; }
+            done
+            npm publish "$file" --access public
+          done

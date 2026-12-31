@@ -1,0 +1,24 @@
+# maker
+
+Makes a part of the framework, checks it, lands changes and publishes them. Run it as `pnpm maker <command>`.
+
+| You want to | Run |
+|---|---|
+| Begin a part | `maker new part core --floor 1 --says "What it does, in one line"` |
+| Use another part here | `pnpm maker take core` |
+| Know whether all is well | `pnpm maker check`, with `--repair` for layout |
+| Send your change | commit on a branch, then `pnpm maker send "feat: what users get" --why "who asked"` |
+
+`send` stays until the change is on main and published, or prints what is red. No log to open.
+
+**The road of a change.** The machine lays it on the newest main and tests that. Then it puts it on main, if main has not moved; else it tests again. Two changes on the same line are a COLLISION: merge `origin/main`, repair, `pnpm install`, send again.
+
+**The version** follows from the title: `feat` middle, `fix` `perf` `refactor` last, `!` breaks the door, the others publish nothing.
+
+**The door** is `src/index.ts`, one line per name:
+
+    export { thing } from "./thing.ts"; // for: online shop, habit tracker
+
+What is not in it does not exist for others. Name two kinds of project from `src/kinds.ts` that have nothing to do with each other. When only one needs it, it is not built. The sentence in `/** */` above each name goes into the published guide by itself, so nobody lists names in `GUIDE.md`.
+
+**Never by hand:** `CHANGELOG.md`, the version, and the files all repositories share (`maker alike` writes them again).

@@ -1,0 +1,151 @@
+name: Change
+
+# The road of every change, the same in all repositories (kept alike by Maker):
+#   check   lays the change on the newest main, then tests that. It holds a key that only reads
+#   land    puts it on main if main has not moved since, and publishes it. It runs no test, so no
+#           code of a change ever stands beside the key that writes
+# Started without a number, it publishes what main holds. A new repository begins so.
+# It is read from main (pull_request_target), so a change cannot rewrite its own road.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pull:
+        description: Number of the pull request
+        required: false
+      head:
+        description: Its newest commit
+        required: false
+
+permissions:
+  contents: read
+  pull-requests: write # says under the change what is red
+  issues: write
+
+env:
+  PULL: ${{ github.event.pull_request.number || inputs.pull }}
+  MAKER_HEAD: ${{ github.event.pull_request.head.sha || inputs.head }}
+  FORBIDDEN_WORDS: ${{ vars.FORBIDDEN_WORDS }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: change-${{ github.event.pull_request.number || inputs.pull || 'first' }}
+      cancel-in-progress: true
+    outputs:
+      base: ${{ steps.join.outputs.base }}
+      head: ${{ steps.join.outputs.head }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - name: The key that reads
+        run: |
+          echo "//${GITHUB_SERVER_URL#*//}/api/packages/[[owner]]/npm/:_auth=$(printf '%s' "$KEY" | base64 -w0)" > "$RUNNER_TEMP/npmrc"
+          echo "NPM_CONFIG_USERCONFIG=$RUNNER_TEMP/npmrc" >> "$GITHUB_ENV"
+        env:
+          KEY: ${{ secrets.READ_KEY }}
+      - uses: pnpm/setup@v3
+        with:
+          # Beside the checkout, on the same disk, so packages are linked and not copied.
+          dest: ${{ github.workspace }}/../.setup-pnpm
+          cache: true
+          require-lockfile: true
+      - name: Join
+        id: join
+        if: env.PULL
+        run: pnpm maker join "$PULL" && pnpm install --frozen-lockfile --ignore-scripts
+        env:
+          MAKER_KEY: x:${{ github.token }}
+          MAKER_PULL: ${{ env.PULL }}
+      - name: Check
+        run: pnpm maker check
+        env:
+          MAKER_KEY: x:${{ github.token }}
+          MAKER_PULL: ${{ env.PULL }}
+
+  land:
+    needs: check
+    runs-on: ${{ vars.SMALL_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 10
+    env:
+      MAKER_KEY: ${{ secrets.WRITE_KEY }}
+      MAKER_PULL: ${{ github.event.pull_request.number || inputs.pull }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - name: The key that writes
+        run: |
+          key="$(printf '%s' "$MAKER_KEY" | base64 -w0)"
+          echo "//${GITHUB_SERVER_URL#*//}/api/packages/[[owner]]/npm/:_auth=$key" > "$RUNNER_TEMP/npmrc"
+          echo "NPM_CONFIG_USERCONFIG=$RUNNER_TEMP/npmrc" >> "$GITHUB_ENV"
+          git config "http.$GITHUB_SERVER_URL/.extraheader" "Authorization: Basic $key"
+      - uses: pnpm/setup@v3
+        with:
+          # Beside the checkout, on the same disk, so packages are linked and not copied.
+          dest: ${{ github.workspace }}/../.setup-pnpm
+          cache: true
+          save-cache: false
+          require-lockfile: true
+      - name: Land
+        run: pnpm maker land $MAKER_PULL --base "$BASE" --head "$HEAD"
+        env:
+          BASE: ${{ needs.check.outputs.base }}
+          HEAD: ${{ needs.check.outputs.head }}
+
+  # Gives what was published to everybody. Without the key for the public copy it does nothing.
+  # A job of its own: the key that writes at home and the one that writes in public never meet.
+  mirror:
+    needs: land
+    runs-on: ${{ vars.SMALL_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 20
+    if: vars.PUBLIC_AUTHOR
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 1
+          persist-credentials: false
+      - name: The key that reads
+        run: |
+          echo "//${GITHUB_SERVER_URL#*//}/api/packages/[[owner]]/npm/:_auth=$(printf '%s' "$KEY" | base64 -w0)" > "$RUNNER_TEMP/npmrc"
+          echo "NPM_CONFIG_USERCONFIG=$RUNNER_TEMP/npmrc" >> "$GITHUB_ENV"
+        env:
+          KEY: ${{ secrets.READ_KEY }}
+      - uses: pnpm/setup@v3
+        with:
+          dest: ${{ github.workspace }}/../.setup-pnpm
+          cache: true
+          save-cache: false
+          require-lockfile: true
+      - name: Mirror
+        # Of the newest Maker, so that what it has learned since holds for every part at once.
+        run: pnpm --config.minimumReleaseAge=0 dlx [[prefix]]maker@latest mirror
+        env:
+          MAKER_KEY: ${{ secrets.READ_KEY }}
+          PUBLIC_KEY: ${{ secrets.PUBLIC_KEY }}
+          PUBLIC_AUTHOR: ${{ vars.PUBLIC_AUTHOR }}
+
+  # When the machine itself broke, before Maker could say anything.
+  tell:
+    needs: [check, land]
+    if: failure() && (github.event.pull_request || inputs.pull)
+    runs-on: ${{ vars.SMALL_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 2
+    steps:
+      - name: Say so under the change
+        run: |
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          curl -sS --fail -o /dev/null -X POST -H "Authorization: token $TOKEN" -H "Content-Type: application/json" \
+            -d "{\"body\":\"**Red** at $MAKER_HEAD\n\n\`\`\`\nThis run stopped before its end: $run\n\`\`\`\"}" \
+            "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/issues/$PULL/comments"
+        env:
+          TOKEN: ${{ github.token }}
