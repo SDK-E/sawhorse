@@ -1,0 +1,55 @@
+{
+  "name": "@sdk-e/sawhorse-money",
+  "version": "0.11.2",
+  "description": "Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in",
+  "license": "MIT",
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/money"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "browser": "./browser.js",
+      "default": "./dist/index.js"
+    },
+    "./check": "./dist/check.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "browser.js",
+    "docs",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 5,
+    "lines": 1050
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@embedded-postgres/linux-x64": "18.7.0-beta.19",
+    "@sdk-e/sawhorse-core": "0.44.6",
+    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@types/pg": "8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sawhorse": "0.59.5"
+  },
+  "peerDependencies": {
+    "sawhorse": ">=0.18.0"
+  },
+  "keywords": [
+    "sawhorse-add-on"
+  ]
+}
