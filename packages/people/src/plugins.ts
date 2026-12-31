@@ -1,0 +1,55 @@
+import { SawhorseError } from "@sdk-e/sawhorse-core";
+import { admin } from "better-auth/plugins/admin";
+import { emailOTP } from "better-auth/plugins/email-otp";
+import type { PeopleOptions, Plugins } from "./auth.ts";
+import { hasPasskeys } from "./config.ts";
+
+/** The plugins of Better Auth that this project uses. The others aren't even loaded. */
+export async function pluginsOf(given: PeopleOptions): Promise<Plugins> {
+  const { name, auth = {}, mail, dev = false, say = (text) => text } = given;
+  const send = async (to: string, subject: string, text: string, by?: Headers): Promise<void> => {
+    if (!mail) throw new SawhorseError("not_configured", "Nobody here can send a mail yet.");
+    await mail({ to, subject: say(subject, by), text: say(text, by) });
+  };
+  const code = emailOTP({
+    storeOTP: "hashed",
+    rateLimit: { window: 60, max: 20 },
+    sendVerificationOTP: ({ email, otp }, asked) =>
+      send(
+        email,
+        `${otp} is your code for ${name}`,
+        `Your code for ${name} is ${otp}. It works for 5 minutes. If you didn't ask for it, do nothing.`,
+        asked?.request?.headers,
+      ),
+  });
+  const found: Plugins = [
+    code,
+    admin(),
+    ...(auth.more?.plugins ?? []),
+    ...((await given.plugins?.()) ?? []),
+  ];
+  if (auth.apiKeys) {
+    const { apiKey } = await import("@better-auth/api-key");
+    found.push(apiKey({ enableMetadata: true, requireName: true, rateLimit: { enabled: false } }));
+  }
+  if (hasPasskeys(auth, dev)) {
+    const { passkey } = await import("@better-auth/passkey");
+    found.push(passkey({ rpName: name }));
+  }
+  if (auth.organizations) {
+    const { organization } = await import("better-auth/plugins/organization");
+    found.push(
+      organization({
+        requireEmailVerificationOnInvitation: true,
+        sendInvitationEmail: ({ id, email, inviter: { user }, organization: where }, asked) =>
+          send(
+            email,
+            `${user.name || user.email} invites you to ${where.name}`,
+            `Come in here: ${new URL(`/sign-in?invitation=${id}`, asked!.url)}`,
+            asked!.headers,
+          ),
+      }),
+    );
+  }
+  return found;
+}

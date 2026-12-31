@@ -1,0 +1,56 @@
+{
+  "name": "@sdk-e/sawhorse-people",
+  "version": "0.17.1",
+  "description": "Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name",
+  "license": "MIT",
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/people"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./react": "./dist/react/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 3,
+    "lines": 679
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@embedded-postgres/linux-x64": "18.7.0-beta.19",
+    "@sdk-e/sawhorse-core": "0.44.6",
+    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@sdk-e/sawhorse-screens": "0.32.3",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "peerDependencies": {
+    "@sdk-e/sawhorse-core": ">=0.38.0",
+    "@sdk-e/sawhorse-screens": ">=0.29.0",
+    "react": ">=19"
+  },
+  "dependencies": {
+    "@better-auth/api-key": "1.7.32",
+    "@better-auth/passkey": "1.7.32",
+    "better-auth": "1.7.32",
+    "kysely": "0.29.10"
+  }
+}
