@@ -1,13 +1,14 @@
 import type { Model } from "sawhorse";
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useState } from "react";
 import { ask, useList } from "sawhorse/react";
 
 const CHANGE = { name: "setting-change", list: async () => [] };
 /** A number that moves as soon as a setting changed, and in `next` milliseconds. Who may not change them gets no lines, but hears that there is something new. */
 export function useNews(next = 0): number {
   const { rows } = useList(CHANGE as unknown as Model);
-  const [news, more] = useReducer((n: number) => n + 1, 0);
-  useEffect(more, [rows]);
+  const [{ seen, news }, set] = useState({ seen: rows, news: 0 });
+  const more = () => set({ seen: rows, news: news + 1 });
+  if (seen !== rows) more();
   useEffect(() => {
     const clock = next > 0 && setTimeout(more, Math.min(next, 2 ** 31 - 1));
     return () => clearTimeout(clock || undefined);

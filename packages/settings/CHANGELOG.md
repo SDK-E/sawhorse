@@ -1,5 +1,9 @@
 # What changed in settings
 
+## 0.4.1
+
+- a page that has the settings doesn't ask for them again at once (#8)
+
 ## 0.4.0
 
 - settings can differ by something found from whoever asks (#7)

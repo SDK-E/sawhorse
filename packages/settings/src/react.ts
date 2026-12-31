@@ -23,8 +23,7 @@ export type Public<All> = {
  */
 export function useSettings<All>(asks: Record<string, string> = {}): Public<All> | undefined {
   const [next, setNext] = useState(0);
-  const news = String(useNews(next));
-  const given = new URLSearchParams({ ...asks, language: useLanguage(), news });
+  const given = new URLSearchParams({ ...asks, language: useLanguage(), news: `${useNews(next)}` });
   const said = useAsk<Said>(`/api/settings/values?${given}`);
   if (!said) return undefined;
   if (said.next !== next) setNext(said.next);
