@@ -1,0 +1,235 @@
+import type { MouseEvent, ReactNode } from "react";
+import {
+  Cell,
+  Column,
+  GridList,
+  GridListItem,
+  Row,
+  Table as Grid,
+  TableBody,
+  TableHeader,
+} from "react-aria-components";
+import { Act, type Action } from "./button.tsx";
+import { Section } from "./layout.tsx";
+import { Anchor, useSay, useTheme } from "./provider.tsx";
+import { StatusText, type Status } from "./status.tsx";
+import { RowActions, type ActionsOf } from "./live/row-actions.tsx";
+import {
+  isCurrency,
+  useKinds,
+  useWriter,
+  wordsOf,
+  type FieldInfo,
+  type FieldProps,
+} from "./values.ts";
+
+export interface ListProps {
+  /** What is in it, for whoever can't see it. */
+  label: string;
+  /** Each one is a `ListItem`. */
+  children: ReactNode;
+  /** In place of the lines when there are none: an `EmptyState`. */
+  empty?: ReactNode;
+  /** There are more than these. */
+  more?: Action | undefined;
+}
+
+/** Lines under each other. */
+export const List = ({ label, children, empty = null, more }: ListProps) => (
+  <div>
+    <GridList className="s-list" aria-label={label} renderEmptyState={() => empty}>
+      {children}
+    </GridList>
+    {more && <Act {...more} />}
+  </div>
+);
+
+const still = (event: MouseEvent): void => event.preventDefault();
+/** Where a line leads, for who reads the page without a script, as search engines do. A press is taken by the line itself. */
+const To = ({ href, children }: { href: string | undefined; children: ReactNode }) => {
+  if (!href) return children;
+  return <Anchor {...{ href, children }} className="s-to" tabIndex={-1} onClick={still} />;
+};
+
+export interface ListItemProps {
+  id?: string;
+  title: string;
+  description?: string;
+  /** The description asks for something now. */
+  urgent?: boolean;
+  /** At the end of the line: a sum, a count. */
+  value?: ReactNode;
+  date?: string;
+  unread?: boolean;
+  /** Before the title: a picture, a sign. */
+  leading?: ReactNode;
+  /** After everything: a `Menu`. */
+  menu?: ReactNode;
+  status?: string | Status;
+  href?: string;
+  onPress?: () => void;
+}
+
+/** One line of a `List`. */
+export function ListItem(props: ListItemProps) {
+  const { id, title, description, urgent, value, date, unread, leading, menu, status } = props;
+  const { href, onPress } = props;
+  const { strings } = useTheme();
+  return (
+    <GridListItem
+      textValue={title}
+      {...(id !== undefined && { id })}
+      {...(href && { href })}
+      {...(onPress && { onAction: onPress })}
+    >
+      {leading}
+      <div className="s-line s-between">
+        <div>
+          {unread && (
+            <b role="img" aria-label={strings.unread}>
+              •{" "}
+            </b>
+          )}
+          <b>
+            <To href={href}>{title}</To>
+          </b>
+          {description && <small data-urgent={urgent}>{description}</small>}
+          <StatusText status={status} />
+        </div>
+        <div className="s-end">
+          {value}
+          {date && <small>{date}</small>}
+        </div>
+      </div>
+      {menu}
+    </GridListItem>
+  );
+}
+
+export interface TableColumn<Item> {
+  id: string;
+  label: string;
+  /** What stands in it. Without it: the value of that name. */
+  render?: (item: Item) => ReactNode;
+}
+export interface TableProps<Item> {
+  /** Above it. Without it: the title of the model. An empty one shows none. */
+  title?: string;
+  /** What is in it, for whoever can't see it. Without it: the title. */
+  label?: string;
+  rows?: readonly Item[];
+  /** All of the model when left out. A name is enough for one of its fields. */
+  columns?: readonly (TableColumn<Item> | (keyof Item & string))[];
+  /** Rows of a model, which knows its own columns. */
+  of?: ModelRows<Item>;
+  /** Where a row leads. */
+  href?: (item: Item) => string;
+  /** What can be done with a row, such as change and remove: each takes its `id`. */
+  actions?: ActionsOf<Item>;
+  empty?: ReactNode;
+}
+export interface ModelRows<Item> {
+  of: { name: string; title?: string; fields?: readonly FieldInfo[] };
+  rows: readonly Item[];
+}
+
+/** One value as people read it: a day, a sum, a picture, or your own part for its kind of field. */
+export function Value({ field, value }: Pick<FieldProps, "field" | "value">) {
+  const write = useWriter();
+  const Own = useKinds()[field.type]?.show;
+  return Own ? <Own field={field} value={value} /> : write(value, field.type, field.currency);
+}
+
+/** What people call the records that its links lead to, by field. */
+interface Named {
+  names?: Readonly<Record<string, string>>;
+}
+/** The columns as they are given, or those of the model. */
+function useColumns<Item>({ columns, of, href }: TableProps<Item>): readonly TableColumn<Item>[] {
+  const say = useSay();
+  const fields = of?.of.fields ?? [];
+  const drawn = (id: string, at: number) => (item: Item) => {
+    const field = fields.find(({ name }) => name === id) ?? { name: id, label: "", type: "" };
+    const currency = isCurrency(field.currency)
+      ? field.currency
+      : item[field.currency as keyof Item];
+    const value = field.type === "link" ? (item as Named).names?.[id] : item[id as keyof Item];
+    return (
+      <To href={at === 0 ? href?.(item) : undefined}>
+        <Value field={{ ...field, currency: currency as string }} value={value} />
+      </To>
+    );
+  };
+  const labelOf = (id: string) => fields.find(({ name }) => name === id)?.label ?? wordsOf(id);
+  return (columns ?? fields.map(({ name }) => name)).map((one, at) => {
+    const column = typeof one === "object" ? one : { id: one, label: labelOf(one) };
+    return { render: drawn(column.id, at), ...column, label: say(column.label) };
+  });
+}
+
+/** Rows and columns, to compare. */
+export function Table<Item extends { id: string | number }>(props: TableProps<Item>) {
+  const own = useSay()(props.of?.of.title ?? "");
+  const { title = own, label = title || own } = props;
+  const rows = <Rows {...props} label={label} />;
+  return title ? <Section title={title}>{rows}</Section> : rows;
+}
+function Rows<Item extends { id: string | number }>(props: TableProps<Item>) {
+  const { of, href, actions, empty = null } = props;
+  const { rows = of?.rows ?? [], label = "" } = props;
+  const columns = useColumns(props);
+  const { more } = useTheme().strings;
+  return (
+    <Grid className="s-table" aria-label={label}>
+      <TableHeader>
+        {columns.map((column, at) => (
+          <Column key={column.id} id={column.id} isRowHeader={at === 0}>
+            {column.label}
+          </Column>
+        ))}
+        {actions && <Column id="-" aria-label={more} />}
+      </TableHeader>
+      <TableBody renderEmptyState={() => empty}>
+        {rows.map((item) => (
+          <Row key={item.id} id={item.id} {...(href && { href: href(item) })}>
+            {columns.map(({ id, label: name, render }) => (
+              <Cell key={id} data-label={name}>
+                {render?.(item)}
+              </Cell>
+            ))}
+            {actions && (
+              <Cell>
+                <RowActions actions={actions} item={item} />
+              </Cell>
+            )}
+          </Row>
+        ))}
+      </TableBody>
+    </Grid>
+  );
+}
+
+export interface DescriptionListProps {
+  /** A name and its value, or one with a line under it. */
+  items: readonly (
+    | readonly [label: string, value: ReactNode]
+    | { label: string; value: ReactNode; status?: string | Status }
+  )[];
+}
+
+/** Names and their values. */
+export const DescriptionList = ({ items }: DescriptionListProps) => (
+  <dl className="s-facts">
+    {items
+      .map((item) => ("label" in item ? item : { label: item[0], value: item[1], status: "" }))
+      .map(({ label, value, status }) => (
+        <div key={label} className="s-between">
+          <dt>{label}</dt>
+          <dd>
+            {value}
+            <StatusText status={status} />
+          </dd>
+        </div>
+      ))}
+  </dl>
+);

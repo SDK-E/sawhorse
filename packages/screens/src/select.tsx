@@ -1,0 +1,143 @@
+import {
+  Autocomplete,
+  Button,
+  Checkbox,
+  CheckboxGroup,
+  Input,
+  Label,
+  ListBox,
+  ListBoxItem,
+  Radio,
+  RadioGroup,
+  SearchField,
+  Select as Choice,
+  SelectValue,
+  useFilter,
+} from "react-aria-components";
+import { Below, given, Said, type FieldProps } from "./fields.tsx";
+import { Floating } from "./overlay.tsx";
+import { useTheme } from "./provider.tsx";
+
+export interface Option {
+  value: string;
+  label: string;
+  description?: string;
+}
+interface Choices extends FieldProps {
+  /** Up to five stand open. More come as a list, from twelve on with a search. */
+  options: readonly Option[];
+}
+export type SelectProps =
+  | (Choices & { multiple?: false; value: string; onChange: (value: string) => void })
+  | (Choices & {
+      multiple: true;
+      value: readonly string[];
+      onChange: (value: string[]) => void;
+    });
+
+const OPEN = 5;
+const SEARCH = 12;
+/** Three short words stand beside each other. */
+const isShort = (options: readonly Option[]): boolean =>
+  options.length <= 3 &&
+  options.every(({ description }) => !description) &&
+  options.map(({ label }) => label).join("").length <= 24;
+
+/** One of several, or some with `multiple`. */
+export function Select(props: SelectProps) {
+  const { label, options, value } = props;
+  if (options.length > OPEN) return <LongSelect {...props} />;
+  const below = <Below {...props} />;
+  if (props.multiple)
+    return (
+      <CheckboxGroup {...given(props)} value={[...props.value]} onChange={props.onChange}>
+        <Label>{label}</Label>
+        {options.map((option) => (
+          <Checkbox key={option.value} value={option.value} className="s-option">
+            <i className="s-tick" aria-hidden />
+            <Said {...option} />
+          </Checkbox>
+        ))}
+        {below}
+      </CheckboxGroup>
+    );
+  const short = isShort(options);
+  return (
+    <RadioGroup {...given(props)} value={String(value) || null} onChange={props.onChange}>
+      <Label>{label}</Label>
+      <div className={short ? "s-segments" : undefined}>
+        {options.map((option) => (
+          <Radio key={option.value} value={option.value} className={short ? "" : "s-option"}>
+            {short ? (
+              option.label
+            ) : (
+              <>
+                <i className="s-tick" aria-hidden />
+                <Said {...option} />
+              </>
+            )}
+          </Radio>
+        ))}
+      </div>
+      {below}
+    </RadioGroup>
+  );
+}
+
+function LongSelect(props: SelectProps) {
+  const { label, options, multiple = false } = props;
+  const change = (keys: unknown): void => {
+    if (props.multiple) props.onChange((keys as unknown[]).map(String));
+    else props.onChange(String(keys ?? ""));
+  };
+  return (
+    <Choice
+      {...given(props)}
+      placeholder=" "
+      selectionMode={multiple ? "multiple" : "single"}
+      value={props.multiple ? [...props.value] : props.value || null}
+      onChange={change}
+    >
+      <Label>{label}</Label>
+      <Button className="s-box">
+        <SelectValue>{({ selectedText }) => selectedText}</SelectValue>
+        <span className="s-arrow" aria-hidden>
+          ⌄
+        </span>
+      </Button>
+      <Below {...props} />
+      <Floating>
+        <Options options={options} />
+      </Floating>
+    </Choice>
+  );
+}
+
+/** What can be chosen, with a search once it is long. */
+function Options({ options }: Pick<Choices, "options">) {
+  const { strings } = useTheme();
+  const { contains } = useFilter({ sensitivity: "base", ignorePunctuation: true });
+  const list = (
+    <ListBox
+      className="s-options"
+      items={options.map((option) => ({ ...option, id: option.value }))}
+      renderEmptyState={() => <p className="s-muted">{strings.nothingFound}</p>}
+    >
+      {(option) => (
+        <ListBoxItem textValue={option.label}>
+          {option.label}
+          {option.description && <small>{option.description}</small>}
+        </ListBoxItem>
+      )}
+    </ListBox>
+  );
+  if (options.length < SEARCH) return list;
+  return (
+    <Autocomplete filter={contains}>
+      <SearchField aria-label={strings.search} autoFocus>
+        <Input className="s-box" placeholder={strings.search} />
+      </SearchField>
+      {list}
+    </Autocomplete>
+  );
+}

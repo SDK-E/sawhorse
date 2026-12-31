@@ -1,0 +1,153 @@
+import { useState, type FormEvent } from "react";
+import { Button } from "../button.tsx";
+import { Checkbox, DatePicker, NumberField, TextField } from "../fields.tsx";
+import { Column } from "../layout.tsx";
+import { useSay, useTheme } from "../provider.tsx";
+import { Select } from "../select.tsx";
+import {
+  choicesOf,
+  isCurrency,
+  useKinds,
+  wordsOf,
+  type FieldInfo,
+  type FieldProps,
+} from "../values.ts";
+import { useSending } from "./action.ts";
+import { AskError } from "./client.ts";
+import { useList } from "./list.ts";
+import { partFor } from "./nested.tsx";
+
+export interface ActionFormProps {
+  /** What it does, and what it must know for that. A workflow goes on after the form is sent. */
+  action: { name: string; kind?: string; title?: string; fields?: readonly FieldInfo[] };
+  /** What stands in the fields at first: a whole record will do. A name in `hidden` is sent and not shown. */
+  values?: object;
+  hidden?: readonly string[];
+  /** Where it is sent, when that is not its own address. */
+  to?: string;
+  /** The words of the button. Without them: the title of the action. */
+  label?: string;
+  /** With what came out, or of a workflow with the `id` of what has begun. */
+  onDone?: (output: unknown) => void;
+}
+
+/** A box that nobody ticked is a no. */
+const startOf: Record<string, unknown> = { boolean: false };
+const firstOf = ({ name, type, default: usual }: FieldInfo, given: Record<string, unknown>) =>
+  given[name] ?? usual ?? startOf[type];
+const isEmpty = (value: unknown): boolean => value === undefined || value === null || value === "";
+
+const sayOf = (fields: readonly FieldInfo[], words: string) =>
+  Object.fromEntries(fields.map(({ name }) => [name, words]));
+
+/** Some fields give a promise, such as a file on its way. */
+const ready = async (values: Record<string, unknown>) => {
+  const all = Object.entries(values).map(async ([name, value]) => [name, await value]);
+  return Object.fromEntries(await Promise.all(all));
+};
+
+/** A form made from an action. It sends it, and says beside each field what the server refused. */
+export function ActionForm(props: ActionFormProps) {
+  const { action, hidden = [], onDone, to } = props;
+  const { kind = "action", title = wordsOf(action.name), fields = [] } = action;
+  const shown = fields.filter(({ name }) => !hidden.includes(name));
+  const given: Record<string, unknown> = { ...props.values };
+  const first = Object.fromEntries(fields.map((one) => [one.name, firstOf(one, given)]));
+  const [values, setValues] = useState(first);
+  const { strings } = useTheme();
+  const say = useSay();
+  const [missing, setMissing] = useState<Record<string, string>>();
+  const { send, loading, error, call, status } = useSending(to ?? `/api/${kind}s/${action.name}`);
+  const errors = missing ?? (error ? errorsOf(error, fields) : {});
+  const submit = async (event: FormEvent): Promise<void> => {
+    event.preventDefault();
+    const empty = shown.filter((one) => !one.optional && isEmpty(values[one.name]));
+    if (empty.length > 0) return setMissing(sayOf(empty, strings.needed));
+    setMissing(undefined);
+    // Text may be empty. What else was emptied is not there, and what stood there goes.
+    const emptied = fields
+      .filter((one) => one.optional && !/text/i.test(one.type) && isEmpty(values[one.name]))
+      .map(({ name }) => [name, isEmpty(given[name]) ? undefined : null]);
+    const made = await send(ready({ ...values, ...Object.fromEntries(emptied) }));
+    if (!made) return;
+    setValues(first);
+    onDone?.(to || kind === "workflow" ? made : made.output);
+  };
+  return (
+    <form onSubmit={(event) => void submit(event)} noValidate>
+      <Column>
+        {shown.map((field) => (
+          <FieldOf
+            key={field.name}
+            field={field}
+            value={values[field.name]}
+            error={errors[field.name]}
+            onChange={(value) => setValues((before) => ({ ...before, [field.name]: value }))}
+          />
+        ))}
+        <Button
+          type="submit"
+          loading={loading}
+          status={errors[""] ? { text: errors[""], urgent: true } : call && (status ?? "✓")}
+        >
+          {props.label ?? say(title)}
+        </Button>
+      </Column>
+    </form>
+  );
+}
+
+/** What is wrong, by the name of its field, and under "" what is about all of it. */
+function errorsOf(error: unknown, fields: readonly FieldInfo[]): Record<string, string> {
+  const details = error instanceof AskError ? error.details : [];
+  const named = details
+    .map(({ path, message }) => [[path].flat()[0] ?? "", message] as const)
+    .filter(([name]) => fields.some((field) => field.name === name));
+  return named.length > 0 ? Object.fromEntries(named) : { "": (error as Error).message };
+}
+
+/** One field, drawn by the part that fits its type. For a form of your own. */
+export function FieldOf(props: FieldProps) {
+  const { value, error, onChange } = props;
+  const say = useSay();
+  const { type, optional } = props.field;
+  const label = say(props.field.label);
+  const field = { ...props.field, label };
+  const Own = { link: LINK, ...useKinds() }[type]?.form ?? partFor(field);
+  if (Own) return <Own {...props} field={field} />;
+  const same = { label, error, onChange, required: !optional };
+  const text = typeof value === "string" ? value : "";
+  if (type === "boolean") return <Checkbox {...same} value={value === true} />;
+  if (type === "number" || type === "money")
+    return (
+      <NumberField
+        {...same}
+        value={typeof value === "number" ? value : null}
+        currency={isCurrency(field.currency) ? field.currency : undefined}
+      />
+    );
+  if (type === "date") return <DatePicker {...same} value={text} />;
+  if (type === "choice") return <Select {...same} options={choicesOf(field, say)} value={text} />;
+  return <TextField {...same} value={text} multiline={type === "longText"} />;
+}
+
+/** One of the records this person may see, by what people call it. */
+function RecordField({ field, value, error, onChange }: FieldProps) {
+  const { label, link = "", optional = false } = field;
+  const { rows } = useList({ name: link } as Named, { limit: 500 });
+  const options = rows.map(({ id, names }) => ({ value: id, label: names.id ?? id }));
+  const none = optional ? [{ value: "", label: "—" }] : [];
+  return (
+    <Select
+      {...{ label, error, required: !optional }}
+      options={[...none, ...options.toSorted((a, b) => a.label.localeCompare(b.label))]}
+      value={typeof value === "string" ? value : ""}
+      onChange={(id) => onChange(id || undefined)}
+    />
+  );
+}
+const LINK = { form: RecordField };
+interface Named {
+  name: string;
+  list: (options?: object) => Promise<{ id: string; names: { id: string | null } }[]>;
+}

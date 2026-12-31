@@ -1,4 +1,5 @@
 {
   "@sdk-e/sawhorse-core": "0.44.6",
-  "@sdk-e/sawhorse-maker": "0.10.0"
+  "@sdk-e/sawhorse-maker": "0.10.0",
+  "@sdk-e/sawhorse-screens": "0.32.3"
 }
