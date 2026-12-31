@@ -12,10 +12,11 @@ import { dirname, join } from "node:path";
 import { parseEnv } from "node:util";
 import { packagesOf, type Agent } from "@sdk-e/sawhorse-agents";
 import { SawhorseError } from "@sdk-e/sawhorse-core";
-import { build as bundle } from "vite";
-import { builtDirOf, pagesOf, type WithFolder } from "../find.ts";
+import { build as bundle, type ManifestChunk } from "vite";
+import { builtDirOf, frameOf, pagesOf, type WithFolder } from "../find.ts";
 import { loadOnce, type Loaded } from "../load.ts";
-import { CONFIG, envFile, missingPackages } from "../project.ts";
+import { CONFIG, envFile, missingPackages, type FullConfig } from "../project.ts";
+import type { Built } from "../run.ts";
 import { CLIENT, PAGES, SERVER, viteConfig, wordsText } from "../vite.ts";
 
 /** The files of PGlite, the PostgreSQL that runs inside the process. They can't be bundled. */
@@ -37,7 +38,7 @@ export async function build(root: string): Promise<void> {
   const dist = join(root, "dist");
   rmSync(dist, { recursive: true, force: true });
   await bundlePages(root, { things, config, configs }, dist);
-  const files = filesIn(dist);
+  const files = filesIn(dist, root, config);
   noSecretsIn(root, join(dist, "public"));
   const text = serverText(root, { things, config, configs }, files);
   await bundle({
@@ -121,20 +122,35 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=1s C
 CMD ["node", "server.js"]
 `;
 
-interface Files {
-  script: string;
-  style: string | undefined;
-}
-/** The one script and the one file of styles, by the names the bundler gave them. */
-function filesIn(dist: string): Files {
+type Files = Built["files"];
+/** The one script and the one file of styles, by the names the bundler gave them, and what each page loads beside them. */
+function filesIn(dist: string, root: string, config: FullConfig): Files {
   const folder = join(dist, "public/.vite");
-  const manifest: Record<string, { file: string; isEntry?: boolean }> = JSON.parse(
+  const manifest: Record<string, ManifestChunk> = JSON.parse(
     readFileSync(join(folder, "manifest.json"), "utf8"),
   );
   rmSync(folder, { recursive: true });
-  const files = Object.values(manifest);
-  const [script, style] = [files.find(({ isEntry }) => isEntry)!, manifest["style.css"]];
-  return { script: `/${script.file}`, style: style && `/${style.file}` };
+  const [entry] = Object.entries(manifest).find(([, { isEntry }]) => isEntry)!;
+  const style = manifest["style.css"];
+  const withAll = (key: string, all = new Set<string>()): Set<string> => {
+    const { file, imports = [] } = manifest[key] ?? {};
+    if (!file || all.has(`/${file}`)) return all;
+    all.add(`/${file}`);
+    for (const one of imports) withAll(one, all);
+    return all;
+  };
+  const frames = new Map(config.parts.map((part) => [part.at, frameOf(root, part)]));
+  const more = pagesOf(root, config).map(({ path, file, at = "" }) => {
+    const all = [entry, frames.get(""), frames.get(at), file].flatMap((one) => [
+      ...withAll(one ?? ""),
+    ]);
+    return [path, [...new Set(all)].slice(1)];
+  });
+  return {
+    script: `/${manifest[entry]!.file}`,
+    style: style && `/${style.file}`,
+    more: Object.fromEntries(more),
+  };
 }
 
 const list = (keys: Iterable<string>, letter: string): string =>

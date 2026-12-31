@@ -28,6 +28,8 @@ export interface PageRequest {
   /** The one script of all pages, and their one file of styles. */
   script: string;
   style?: string | undefined;
+  /** What each page loads beside them. */
+  more?: Readonly<Record<string, readonly string[]>>;
   /** The address with its placeholders, `/orders/:id`. */
   path: string;
   draw: () => Promise<Draw>;
@@ -73,9 +75,12 @@ const RELOAD =
 /** Keeps what somebody presses, sends or chooses before the script has loaded, each once and in order. `doAgain` in client.tsx does it then. */
 const EARLY = `<script>(()=>{const kept=new Map(),at={click:"a,button,[role=button],[role=tab],[role=switch],input:is([type=submit],[type=checkbox],[type=radio])",submit:"form",change:"select,[type=file]"},keep=e=>{const one=e.target.closest(at[e.type]);if(one&&one.tagName!=="A"){e.preventDefault();kept.set(one,one.value)}};for(const n in at)addEventListener(n,keep,true);window.early=()=>{for(const n in at)removeEventListener(n,keep,true);return kept}})()</script>`;
 const EMPTY: Drawing = { head: "", body: '<div id="root"></div>', known: {}, missing: false };
+/** Asks for all scripts of a page at once, and after its styles, so that one can read just as early. */
+const askEarly = (files: readonly string[] = []): string =>
+  `<script>for(const href of ${JSON.stringify(files)})document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",href}))</script>`;
 /** The HTML document around every page. */
 const html = (
-  { name, script, style }: PageRequest,
+  { name, script, style, more, path }: PageRequest,
   language: string,
   links: string,
   { head, body, known } = EMPTY,
@@ -89,6 +94,7 @@ const html = (
     ${head}${links}
     <link rel="icon" href="data:," />
     ${body === EMPTY.body ? "" : EARLY}
+    ${more ? askEarly(more[path]) : ""}
     <script type="module" src="${script}" onerror="${RELOAD}"></script>
   </head>
   <body style="margin: 0">${body}<script type="application/json" id="known">${JSON.stringify(known).replaceAll("<", "\\u003c")}</script></body>

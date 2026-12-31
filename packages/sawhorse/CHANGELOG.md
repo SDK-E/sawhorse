@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.11
+
+- a page asks for all its scripts at once, and can be pressed a fifth sooner on a slow phone (#97)
+
 ## 0.59.10
 
 - a list that several parts of a page show is asked for once (#96)

@@ -22,16 +22,6 @@ export const CLIENT = "virtual:sawhorse/client";
 export const PAGES = "virtual:sawhorse/pages";
 /** The one file of a built server. */
 export const SERVER = "virtual:sawhorse/server";
-const OURS = [
-  "sawhorse",
-  "@sdk-e/sawhorse-core",
-  "@sdk-e/sawhorse-agents",
-  "@sdk-e/sawhorse-files",
-  "@sdk-e/sawhorse-messages",
-  "@sdk-e/sawhorse-people",
-  "@electric-sql/pglite",
-  "sharp",
-];
 
 /** Parts of libraries that we never call, each with what stands in its place. They would be 15% of a built server. */
 const UNUSED: Readonly<Record<string, string>> = {
@@ -77,20 +67,11 @@ export const viteConfig = (options: ViteOptions): InlineConfig => ({
   envPrefix: "PUBLIC_",
   plugins: [react({ jsxImportSource: "sawhorse" }), project(options), filesInside],
   resolve: { dedupe: ["react", "react-dom", "sawhorse", ...addOnPackages(options.root)] },
-  ssr: { external: OURS },
+  ssr: { external: ["sawhorse"] },
   environments: { pages: {} },
+  // React itself is brought by its plugin.
   optimizeDeps: {
-    include: [
-      "sawhorse/client",
-      "sawhorse/jsx-runtime",
-      "sawhorse/jsx-dev-runtime",
-      "sawhorse/react",
-      "sawhorse/sign-in",
-      "sawhorse/window",
-      "react",
-      "react-dom/client",
-      "react/jsx-dev-runtime",
-    ],
+    include: ["sawhorse/client", "sawhorse/react", "sawhorse/sign-in", "sawhorse/window"],
   },
 });
 

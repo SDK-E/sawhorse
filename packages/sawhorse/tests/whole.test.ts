@@ -696,6 +696,9 @@ async function answersLive(url: string, script: string) {
   const map = await fetch(`${url}/api/map/tile`, { method: "PUT", body: "abc" });
   expect(await map.json()).toMatchObject({ method: "PUT", size: 3, ready: 1 });
   const { headers } = await fetch(url + script);
+  // A page names its own scripts, so that none has to wait for another.
+  const page = await fetch(url, { headers: { accept: "text/html" } });
+  expect(await page.text()).toMatch(/of \["\/assets\/.*"\]\)document.*modulepreload/);
   expect(headers.get("cache-control")).toContain("immutable");
   expect(await (await fetch(`${url}/opening%20h%C3%B6urs.txt`)).text()).toBe("nine");
   const burst = await fetch(`${url}/api/actions/burst`, {

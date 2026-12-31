@@ -18,7 +18,7 @@ import { migrate } from "./migrate.ts";
 import { peopleOf } from "./people.ts";
 import { databaseOf, missingFor, pricesFor, resolveConfig, type FullConfig } from "./project.ts";
 import type { Draw } from "./draw.tsx";
-import { draw, type Answer } from "./html.ts";
+import { draw, type Answer, type PageRequest } from "./html.ts";
 import { match } from "./match.ts";
 import { loadWords, splitPath, type WordsSource } from "./words.ts";
 
@@ -36,7 +36,7 @@ export interface Built {
   /** The address of each project: `""`, `"/shop"`. */
   within: string[];
   words: WordsSource[];
-  files: { script: string; style?: string };
+  files: Pick<PageRequest, "script" | "style" | "more">;
 }
 
 /** `node server.js migrate` */
