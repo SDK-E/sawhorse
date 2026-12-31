@@ -1,0 +1,59 @@
+{
+  "name": "@sdk-e/sawhorse-files",
+  "version": "0.8.2",
+  "description": "Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3",
+  "license": "MIT",
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/files"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./react": "./dist/react.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 3,
+    "lines": 550
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@embedded-postgres/linux-x64": "18.7.0-beta.19",
+    "@sdk-e/sawhorse-core": "0.44.6",
+    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@sdk-e/sawhorse-screens": "0.32.3",
+    "@types/pg": "8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "dependencies": {
+    "@tus/file-store": "^2.1.2",
+    "@tus/s3-store": "^2.1.0",
+    "@tus/server": "^2.4.7",
+    "file-type": "^22.4.0",
+    "sharp": "0.35.6",
+    "tus-js-client": "^4.3.1",
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@sdk-e/sawhorse-core": ">=0.24.0",
+    "@sdk-e/sawhorse-screens": ">=0.27.0",
+    "react": ">=19"
+  }
+}
