@@ -1,5 +1,9 @@
 # What changed in settings
 
+## 0.4.0
+
+- settings can differ by something found from whoever asks (#7)
+
 ## 0.3.2
 
 - the newest parts (#4)

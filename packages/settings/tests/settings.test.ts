@@ -20,7 +20,13 @@ const all = {
 const { seats, open, begins, hello, steps } = all;
 let house: Awaited<ReturnType<typeof build>>;
 beforeAll(async () => {
-  house = await build({ ...all, notOne: 5 }, { choices: { plan: ["free", "pro"] } });
+  house = await build(
+    { ...all, notOne: 5 },
+    {
+      choices: { plan: ["free", "pro"] },
+      find: { country: ({ organization }) => (organization === "acme" ? "FR" : undefined) },
+    },
+  );
 });
 afterAll(() => house.machine.close());
 const nobody = { country: null, plan: null, who: null };
@@ -53,6 +59,15 @@ test("what doesn't fit is refused, in words that say where", async () => {
   await expect(house.set("seats", 5, { until: "2020-01-01T00:00:00Z" })).rejects.toThrow(
     "before it begins",
   );
+});
+
+test("what is known of whoever asks counts without being said, and less than what was said about them", async () => {
+  const [acme, other] = [{ who: "ben@acme" }, { who: "ben@other" }];
+  await house.set("open", true, { whom: { country: "FR" } });
+  await until(() => open.get(acme));
+  expect(open.get(other)).toBe(false);
+  await house.set("open", false, { whom: { organization: "acme" } });
+  await until(() => !open.get(acme));
 });
 
 test("of the exceptions that fit, the one further back in the order wins, and the reason is told", async () => {

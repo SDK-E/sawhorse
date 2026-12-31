@@ -20,6 +20,8 @@ export interface SettingOptions<By extends string = never, Public extends boolea
   was?: string;
 }
 type Who = "person" | "organization";
+/** Something known of `person` in `organization`. Either of the two may be missing. */
+export type Finds = Readonly<Record<string, (asks: Whom) => string | undefined>>;
 /** What the code must say, so that the exceptions made in the admin can count. */
 type Asks<By extends string> = Record<Exclude<By, Who>, string | null | undefined> &
   ([Extract<By, Who>] extends [never] ? unknown : { who: string | null });
@@ -33,6 +35,8 @@ export class Setting<T = unknown, By extends string = string, Public extends boo
   readonly usual: T;
   /** What the file calls it. The add-on writes it here. */
   name = "";
+  /** What is known of whoever asks. The add-on writes it here. */
+  find: Finds = {};
   /** The newest first. Nothing until they were read once. */
   lines: readonly Line[] | undefined;
 
@@ -53,7 +57,9 @@ export class Setting<T = unknown, By extends string = string, Public extends boo
     return first ? (first.value as T) : this.usual;
   }
 
-  counting(whom: Whom, at = Date.now()): Line[] {
+  counting(asks: Whom, at = Date.now()): Line[] {
+    const found = Object.entries(this.find).map(([name, of]) => [name, asks[name] ?? of(asks)]);
+    const whom = { ...asks, ...Object.fromEntries(found) };
     if (this.lines) return counting(this.lines, this.options.by, whom, at);
     const how = "Read it inside execute, not at the top of a file, and give all to settings(…).";
     throw new SawhorseError("not_configured", `"${this.name}" isn't known yet. ${how}`);

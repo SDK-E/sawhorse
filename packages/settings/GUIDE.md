@@ -25,7 +25,7 @@ const now = useSettings<typeof all>({ country: "FR" }); // now?.seats, now?.hell
 ```
 
 - The pages are at `/admin/settings`, for the role `admin` or `settings(all, { roles: ["editor"] })`. Each change has a reason, stands in the history and can be taken back.
-- `by` says for whom it may differ. When two exceptions fit, the later word wins. `who` gives `person` and `organization`. Words of your own: `by: ["plan"]`, and `choices: { plan: ["free", "pro"] }` beside `roles`.
+- `by` says for whom it may differ. When two exceptions fit, the later word wins. `who` gives `person` and `organization`. Words of your own: `by: ["plan"]`, and `choices: { plan: ["free", "pro"] }` beside `roles`. `find: { country: ({ person }) => … }`: a word found from whoever asks.
 - Every program has a change within about a second. Without the database the last ones stay.
 - Any schema works: `z.object` is a group, `field.list` has lines. Records belong in a model.
 - Pages get only what is `public: true`.

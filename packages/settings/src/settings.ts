@@ -2,7 +2,7 @@ import { SawhorseError, type AddOn } from "sawhorse";
 import { answers } from "./answers.ts";
 import { changing } from "./change.ts";
 import type { Line } from "./counts.ts";
-import { Setting } from "./setting.ts";
+import { Setting, type Finds } from "./setting.ts";
 
 export type Here = Parameters<AddOn["begin"]>[0];
 
@@ -12,29 +12,39 @@ export interface SettingsOptions {
   roles?: readonly string[];
   /** What there is to choose from, for words of your own in `by`: `{ plan: ["free", "pro"] }`. */
   choices?: Readonly<Record<string, readonly string[]>>;
+  /** What you know of whoever asks: `{ country: ({ person }) => countries.get(person) }`. All that may differ by person or company may then differ by it too. */
+  find?: Finds;
 }
 const PAGE = "@sdk-e/sawhorse-settings/page";
 
 /** Gives a file of settings to the project: `addOns: [settings(all)]` after `import * as all from "./src/settings.ts"`. */
 export const settings = (
   all: Readonly<Record<string, unknown>>,
-  { roles = ["admin"], choices = {} }: SettingsOptions = {},
+  { roles = ["admin"], choices = {}, find = {} }: SettingsOptions = {},
 ): AddOn => ({
   name: "settings",
   pages: { "/admin/settings": PAGE, "/admin/settings/:name": PAGE },
   async begin(here) {
     const made = new Map<string, Setting>();
     for (const [name, one] of Object.entries(all))
-      if (one instanceof Setting) made.set(name, Object.assign(one, { name }));
+      if (one instanceof Setting) made.set(name, knowing(one, name, find));
     if (made.size === 0) throw new SawhorseError("not_configured", "settings(…) got no settings.");
     // Here, and not once all is ready: the schedule of a job may be a setting, and is looked at before that.
     await follow(here.machine, [...made.values()]);
     return {
       things: changing(here, made, roles),
-      answer: answers(here, made, { roles, choices }),
+      answer: answers(here, made, { roles, choices, find }),
     };
   },
 });
+
+/** What is found weighs less than what was said about the company or the person itself. */
+function knowing(one: Setting, name: string, find: Finds): Setting {
+  const { by } = one.options;
+  const some = by.includes("person") || by.includes("organization") ? Object.keys(find) : [];
+  one.options.by = [...new Set([...some, ...by])];
+  return Object.assign(one, { name, find });
+}
 
 const ALL = `select id, setting, value, usual, whom, share, reason, by, back,
     extract(epoch from "from")::float * 1000 as "from", extract(epoch from until)::float * 1000 as until
