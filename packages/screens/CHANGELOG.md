@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.32.4
+
+- parts of a page that want to know the same ask once (#57)
+
 ## 0.32.3
 
 - a page knows what stands after the question mark while the server draws it (#54)

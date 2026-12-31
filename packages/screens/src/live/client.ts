@@ -31,11 +31,7 @@ export interface ToolInfo {
   title?: string;
   fields?: readonly FieldInfo[];
 }
-export type Ask = <T>(
-  path: string,
-  body?: unknown,
-  seen?: (response: Response) => void,
-) => Promise<T>;
+export type Ask = <T>(path: string, body?: unknown, seen?: (it: Response) => void) => Promise<T>;
 
 /** A refusal in the server's own words, and which fields it is about. */
 export class AskError extends Error {
@@ -63,10 +59,15 @@ export const ask: Ask = async (path, body, seen) => {
   throw new AskError(error?.message ?? `The server said ${response.status}.`, error?.details);
 };
 
+/** Questions on their way. All parts of a page that want to know the same ask once. An answer isn't kept: whoever asks later gets a new one. */
+const asking: Record<string, Promise<unknown>> = {};
+const askOnce = <T>(path: string) =>
+  (asking[path] ??= ask(path).finally(() => delete asking[path])) as Promise<T>;
+
 /** What an address of the server answers, for a page: undefined until it is known, or when it was refused. */
 export function useAsk<T>(path: string): T | undefined {
   const [said, setSaid] = useState(useContext(VisitContext).known(path) as T | undefined);
-  useEffect(() => void ask<T>(path).then(setSaid, () => {}), [path]);
+  useEffect(() => void askOnce<T>(path).then(setSaid, () => {}), [path]);
   return said;
 }
 
