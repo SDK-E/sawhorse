@@ -132,18 +132,17 @@ const valuesOf = (values: object, unit = ""): string =>
 
 /** The theme as CSS for one place of the page. `dark` left out: as the device is set. */
 export function cssOf(theme: Theme, place: string, dark: boolean | undefined): string {
-  const plain = defaultTheme;
-  const light = valuesOf(colorsOf({ ...plain.light, ...theme.light }));
-  const night = `color-scheme:dark;${valuesOf(colorsOf({ ...plain.dark, ...theme.dark }))}`;
-  const weight = { ...plain.weight, ...theme.weight };
+  const light = valuesOf(colorsOf({ ...defaultTheme.light, ...theme.light }));
+  const night = `color-scheme:dark;${valuesOf(colorsOf({ ...defaultTheme.dark, ...theme.dark }))}`;
+  const weight = { ...defaultTheme.weight, ...theme.weight };
   return [
     `${place}{color-scheme:light;${dark ? night : light}`,
     `--s-font:${theme.font ? `${theme.font}, ` : ""}${DEVICE};`,
     `--s-regular:${weight.text};--s-strong:${weight.strong};`,
-    valuesOf(prefixed({ ...plain.radius, ...theme.radius }), "px"),
-    `${valuesOf({ ...plain.phone, ...theme.phone }, "px")}}`,
+    valuesOf(prefixed({ ...defaultTheme.radius, ...theme.radius }), "px"),
+    `${valuesOf({ ...defaultTheme.phone, ...theme.phone }, "px")}}`,
     `@media(min-width:620px){${place}{`,
-    `${valuesOf({ ...plain.desktop, ...theme.desktop }, "px")}}}`,
+    `${valuesOf({ ...defaultTheme.desktop, ...theme.desktop }, "px")}}}`,
     dark === undefined ? `@media(prefers-color-scheme:dark){${place}{${night}}}` : "",
     theme.css ?? "",
   ].join("");

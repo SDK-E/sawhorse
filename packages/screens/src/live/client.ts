@@ -43,31 +43,33 @@ export class AskError extends Error {
   }
 }
 
-const JSON_TYPE = { "content-type": "application/json" };
+/** Questions on their way: the parts of a page that want to know the same at the same moment ask once. No answer is kept, so whoever asks later gets a new one. */
+export const asking = new Map<string, Promise<Response>>();
 /** Asks the server. An answer that isn't good is thrown with the server's own words. */
 export const ask: Ask = async (path, body, seen) => {
-  const { lang } = document.documentElement;
-  const response = await fetch(path, {
-    headers: { "x-language": lang, ...(body !== undefined && JSON_TYPE) },
-    ...(body !== undefined && { method: "POST", body: JSON.stringify(body) }),
-  });
+  const isChange = body !== undefined;
+  const going =
+    (!isChange && asking.get(path)) ||
+    fetch(path, {
+      method: isChange ? "POST" : "GET",
+      headers: { "x-language": document.documentElement.lang, "content-type": "application/json" },
+      body: JSON.stringify(body),
+      // After a change, or once somebody else is signed in, nobody gets an answer to an older question.
+    }).finally(() => (isChange ? asking.clear() : asking.delete(path)));
+  if (!isChange) asking.set(path, going);
+  const response = (await going).clone();
   seen?.(response);
   const said = await response.json().catch(() => null);
   if (response.ok) return said;
-  const error = said?.error;
-  if (error?.code === "sign_in.again" && (await words.again())) return ask(path, body, seen);
-  throw new AskError(error?.message ?? `The server said ${response.status}.`, error?.details);
+  const { code, message, details } = said?.error ?? {};
+  if (code === "sign_in.again" && (await words.again())) return ask(path, body, seen);
+  throw new AskError(message ?? `The server said ${response.status}.`, details);
 };
-
-/** Questions on their way. All parts of a page that want to know the same ask once. An answer isn't kept: whoever asks later gets a new one. */
-const asking: Record<string, Promise<unknown>> = {};
-const askOnce = <T>(path: string) =>
-  (asking[path] ??= ask(path).finally(() => delete asking[path])) as Promise<T>;
 
 /** What an address of the server answers, for a page: undefined until it is known, or when it was refused. */
 export function useAsk<T>(path: string): T | undefined {
   const [said, setSaid] = useState(useContext(VisitContext).known(path) as T | undefined);
-  useEffect(() => void askOnce<T>(path).then(setSaid, () => {}), [path]);
+  useEffect(() => void ask<T>(path).then(setSaid, () => {}), [path]);
   return said;
 }
 

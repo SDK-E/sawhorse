@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { VisitContext } from "../visit.ts";
-import { ask, listen } from "./client.ts";
+import { ask, asking, listen } from "./client.ts";
 
 /** A model as the code has it: what matters here is its name, and what its list takes and gives. */
 interface Readable {
@@ -99,6 +99,7 @@ function reopen(): void {
     if (watched.size === 0) return;
     // The first word, also after a broken line, is null: look at everything again.
     close = listen(`/api/live?of=${[...watched.keys()].join(",")}`, (name: string | null) => {
+      asking.clear();
       for (const [one, all] of watched)
         if (name === null || name === one) for (const changed of all) changed();
     });

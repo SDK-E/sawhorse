@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.32.6
+
+- a list that several parts of a page show is asked for once (#59)
+
 ## 0.32.5
 
 - a page takes only what it uses, less than half the script before it can be pressed (#58)
