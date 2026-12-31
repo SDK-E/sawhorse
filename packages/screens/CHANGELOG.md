@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.32.5
+
+- a page takes only what it uses, less than half the script before it can be pressed (#58)
+
 ## 0.32.4
 
 - parts of a page that want to know the same ask once (#57)
