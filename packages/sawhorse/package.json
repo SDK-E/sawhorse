@@ -1,6 +1,6 @@
 {
   "name": "sawhorse",
-  "version": "0.59.6",
+  "version": "0.59.7",
   "description": "A framework for products with AI agents: put a file in its folder and it works",
   "license": "MIT",
   "homepage": "https://sawhorse.sdk.enterprises",

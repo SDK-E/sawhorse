@@ -14,7 +14,7 @@ function Page() {
   return createElement("p", null, "drawn");
 }
 
-it("asks at once what the last drawing of a page asked for", async () => {
+it("asks at once for the lists a visitor's page asked for before, never somebody else's", async () => {
   const draw = createDraw({
     pages: [{ path: "/", load: async () => ({ default: Page }) }],
     frames: {},
@@ -29,9 +29,11 @@ it("asks at once what the last drawing of a page asked for", async () => {
     open--;
     return { rows: [], next: null };
   };
-  const visit = () => draw(new URL("http://here/"), "en", ask);
+  const visit = (who = "ann") => draw(new URL("http://here/"), "en", ask, who);
   const before = await visit();
   expect([most, Object.keys(before!.known).length]).toEqual([1, 2]);
+  await visit("ben");
+  expect(most).toBe(1);
   expect(await visit()).toEqual(before);
   expect(most).toBe(2);
 });

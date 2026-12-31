@@ -15,15 +15,17 @@ export type Draw = (
   url: URL,
   language: string,
   ask: (address: string) => Promise<unknown>,
+  /** Stands for this visitor on this address. */
+  visit: string,
 ) => Promise<Drawing | undefined>;
 
-/** What the last drawing of an address asked for. A page learns its questions one after the other: the next drawing asks them all at once. */
+/** The lists a visitor's page asked for the last time. It learns of them one after the other: the next time it asks for all at once. Never somebody else's, and no actions, because those leave a trace. */
 const askedBefore = new Map<string, string[]>();
 
 /** Makes the function that draws the pages of a project on the server. `ask` gets what a page wants to know, as this visitor. */
 export const createDraw =
   (all: Pages): Draw =>
-  async ({ pathname: path, search }, language, ask) => {
+  async ({ pathname: path, search }, language, ask, mine) => {
     const there = pageAt(all, path);
     const at = there ?? notFoundPageAt(all, path);
     if (!at) return undefined; // the window, in dev
@@ -32,7 +34,7 @@ export const createDraw =
     let missing = !there || at.path.endsWith("/not-found");
     // Refused: the browser asks again, and says why not.
     const learn = (address: string) => (asked[address] ??= ask(address).catch(() => undefined));
-    askedBefore.get(path + search)?.forEach(learn);
+    askedBefore.get(mine)?.forEach(learn);
     const visit = {
       path,
       search,
@@ -43,8 +45,9 @@ export const createDraw =
     const page = await pageElement(all, at, visit);
     const { prelude } = await prerender(<div id="root">{page}</div>, { onError: () => {} });
     const text = await new Response(prelude).text();
-    if (askedBefore.size > 500) askedBefore.clear();
-    askedBefore.set(path + search, Object.keys(known));
+    if (askedBefore.size > 1000) askedBefore.delete(askedBefore.keys().next().value!);
+    const lists = Object.keys(known).filter((one) => one.startsWith("/api/models/"));
+    askedBefore.set(mine, lists);
     const body = text.indexOf('<div id="root">');
     return { head: text.slice(0, body), body: text.slice(body), known, missing };
   };

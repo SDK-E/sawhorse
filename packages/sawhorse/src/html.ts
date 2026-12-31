@@ -1,3 +1,4 @@
+import { hash } from "node:crypto";
 import type { Drawn } from "@sdk-e/sawhorse-core/http";
 import { parseAccept } from "hono/utils/accept";
 import { parse } from "hono/utils/cookie";
@@ -51,7 +52,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   };
   const drawing = await paper
     .draw()
-    .then((it) => it(url, language, ask))
+    .then((it) => it(url, language, ask, hash("sha256", `${asked.headers.get("cookie")} ${url}`)))
     .catch((error: Error) => warnOnce(paper.path, error));
   return {
     html: html(paper, language, alternateLinks(languages, url, path), drawing),

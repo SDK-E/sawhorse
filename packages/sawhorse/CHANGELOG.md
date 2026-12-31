@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.7
+
+- the page of one visitor never begins with what another asked for (#93)
+
 ## 0.59.6
 
 - a page asks at once what it asked for the last time (#92)
