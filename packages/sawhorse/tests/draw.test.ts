@@ -9,8 +9,8 @@ const [first, second] = ["first", "second"].map((name) =>
 );
 /** Knows about the second list only once the first one is there. */
 function Page() {
-  useList(first!);
-  useList(second!);
+  const { rows } = useList(first!);
+  useList(second!, { where: { title: (rows[0]?.id ?? "none") as string } });
   return createElement("p", null, "drawn");
 }
 
@@ -27,7 +27,7 @@ it("asks at once for the lists a visitor's page asked for before, never somebody
     most = Math.max(most, ++open);
     await new Promise((done) => setTimeout(done, 5));
     open--;
-    return { rows: [], next: null };
+    return [];
   };
   const visit = (who = "ann") => draw(new URL("http://here/"), "en", ask, who);
   const before = await visit();
@@ -36,4 +36,37 @@ it("asks at once for the lists a visitor's page asked for before, never somebody
   expect(most).toBe(1);
   expect(await visit()).toEqual(before);
   expect(most).toBe(2);
+});
+
+it("keeps two visitors apart who open the same page at the same moment", async () => {
+  const draw = createDraw({
+    pages: [{ path: "/", load: async () => ({ default: Page }) }],
+    frames: {},
+    kinds: {},
+    languages: ["en"],
+    words: [],
+  });
+  const visit = async (who: string) => {
+    const asked: string[] = [];
+    const drawing = await draw(
+      new URL("http://here/"),
+      "en",
+      async (address) => {
+        asked.push(address);
+        await new Promise((done) => setTimeout(done, 5));
+        return [{ id: `${who}-only` }];
+      },
+      who,
+    );
+    return { asked, said: JSON.stringify(drawing!.known) };
+  };
+  for (let round = 0; round < 3; round++) {
+    const [ann, ben] = await Promise.all([visit("ann"), visit("ben")]);
+    expect(ann.said).toContain("ann-only");
+    expect(ann.said).not.toContain("ben");
+    expect(ben.said).not.toContain("ann");
+    expect(ann.asked.join()).toContain("ann-only");
+    expect(ann.asked.join()).not.toContain("ben");
+    expect(ben.asked.join()).not.toContain("ann");
+  }
 });
