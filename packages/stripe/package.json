@@ -1,0 +1,47 @@
+{
+  "name": "@sdk-e/sawhorse-stripe",
+  "version": "0.2.1",
+  "description": "Stripe for the payments of a project: a plug-in for the money add-on, never tried against Stripe itself",
+  "license": "MIT",
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/stripe"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 6,
+    "lines": 130
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@sdk-e/sawhorse-money": "0.11.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sawhorse": "0.59.5"
+  },
+  "dependencies": {
+    "stripe": "23.4.0"
+  },
+  "peerDependencies": {
+    "@sdk-e/sawhorse-money": ">=0.10"
+  }
+}
