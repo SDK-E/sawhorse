@@ -17,6 +17,9 @@ export type Draw = (
   ask: (address: string) => Promise<unknown>,
 ) => Promise<Drawing | undefined>;
 
+/** What the last drawing of an address asked for. A page learns its questions one after the other: the next drawing asks them all at once. */
+const askedBefore = new Map<string, string[]>();
+
 /** Makes the function that draws the pages of a project on the server. `ask` gets what a page wants to know, as this visitor. */
 export const createDraw =
   (all: Pages): Draw =>
@@ -24,27 +27,24 @@ export const createDraw =
     const there = pageAt(all, path);
     const at = there ?? notFoundPageAt(all, path);
     if (!at) return undefined; // the window, in dev
-    const asked = new Map<string, Promise<unknown>>();
+    const asked: Record<string, Promise<unknown>> = {};
     const known: Record<string, unknown> = {};
     let missing = !there || at.path.endsWith("/not-found");
-    const learn = (address: string) => {
-      const answer = ask(address).then(
-        (said) => (known[address] = said),
-        () => undefined, // the browser asks again, and says why not
-      );
-      asked.set(address, answer);
-      return answer;
-    };
+    // Refused: the browser asks again, and says why not.
+    const learn = (address: string) => (asked[address] ??= ask(address).catch(() => undefined));
+    askedBefore.get(path + search)?.forEach(learn);
     const visit = {
       path,
       search,
       language,
-      known: (address: string) => use(asked.get(address) ?? learn(address)),
+      known: (address: string) => (known[address] = use(learn(address))),
       miss: () => void (missing = true),
     };
     const page = await pageElement(all, at, visit);
     const { prelude } = await prerender(<div id="root">{page}</div>, { onError: () => {} });
     const text = await new Response(prelude).text();
+    if (askedBefore.size > 500) askedBefore.clear();
+    askedBefore.set(path + search, Object.keys(known));
     const body = text.indexOf('<div id="root">');
     return { head: text.slice(0, body), body: text.slice(body), known, missing };
   };

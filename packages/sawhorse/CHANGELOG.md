@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.6
+
+- a page asks at once what it asked for the last time (#92)
+
 ## 0.59.5
 
 - the newest parts (#90)
