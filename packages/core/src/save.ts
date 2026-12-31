@@ -1,0 +1,136 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import type { Pool, PoolClient } from "pg";
+import type { Call } from "./call.ts";
+import { SawhorseError } from "./error.ts";
+
+/** Without a call it can only read. */
+type Person = Pick<Call, "who" | "agent"> & { id: string | null; language?: string | null };
+
+/** One transaction as one person, opened when the project's code first asks the database something. */
+export class Save {
+  readonly #pool: Pool;
+  readonly #call: Person;
+  /** False: an agent, which is only what everybody is. */
+  whole: boolean;
+  /** Who the database takes this for just now. */
+  #as: "person" | "project" = "person";
+  #client: Promise<PoolClient> | undefined;
+  #last: Promise<unknown> = Promise.resolve();
+
+  constructor(pool: Pool, call: Person, whole: boolean) {
+    this.#pool = pool;
+    this.#call = call;
+    this.whole = whole;
+  }
+
+  get language(): string | null | undefined {
+    return this.#call.language;
+  }
+
+  get open(): boolean {
+    return this.#client !== undefined;
+  }
+
+  async query<R>(
+    text: string,
+    values: unknown[],
+    as: "person" | "project" = "person",
+  ): Promise<R[]> {
+    const client = await (this.#client ??= this.#begin());
+    // One after the other, so nothing of another task comes between who asks and what is asked.
+    const asked = this.#last.then(async () => {
+      if (as !== this.#as) await this.#enter(client, as);
+      return client.query(text, values);
+    });
+    this.#last = asked.catch(() => {});
+    return (await asked).rows as R[];
+  }
+
+  async #enter(client: PoolClient, as: "person" | "project"): Promise<void> {
+    this.#as = as;
+    const { id, who, agent } = this.#call;
+    const given = as === "person" ? [id, who, agent, this.whole] : [id, null, null, true];
+    await client.query("reset role");
+    await client.query("select sawhorse.enter($1, $2, $3, $4)", given);
+  }
+
+  async #begin(): Promise<PoolClient> {
+    const client = await this.#pool.connect();
+    await client.query(this.#call.id === null ? "begin read only" : "begin");
+    await this.#enter(client, "person");
+    return client;
+  }
+
+  /** The machine's last word, in the same transaction as what the project's code wrote. False: not ours any more. */
+  async end(text: string, values: unknown[]): Promise<boolean> {
+    if (!this.#client) return (await this.#pool.query(text, values)).rows[0].mine;
+    const client = await this.#client;
+    await this.#last;
+    await client.query("reset role");
+    const mine: boolean = (await client.query(text, values)).rows[0].mine;
+    await this.#close(client, mine ? "commit" : "rollback");
+    return mine;
+  }
+
+  async drop(): Promise<void> {
+    const client = await this.#client?.catch(() => undefined);
+    await this.#last;
+    if (client) await this.#close(client, "rollback");
+  }
+
+  async #close(client: PoolClient, how: "commit" | "rollback"): Promise<void> {
+    this.#client = undefined;
+    try {
+      await client.query(how);
+      client.release();
+    } catch (error) {
+      client.release(error as Error);
+      if (how === "commit") throw error;
+    }
+  }
+}
+
+const now = new AsyncLocalStorage<{ save: Save; project?: boolean; language?: string }>();
+
+/** Runs the project's code. All it asks the database is saved together with its end, or not at all. */
+export const saving = <T>(save: Save, work: () => T): T => now.run({ save }, work);
+
+/** Only looks: what it writes is taken back. */
+export async function looking<T>(save: Save, work: () => Promise<T>): Promise<T> {
+  try {
+    return await saving(save, work);
+  } finally {
+    await save.drop();
+  }
+}
+
+const here = (what: string) => {
+  const store = now.getStore();
+  if (store) return store;
+  throw new SawhorseError(
+    "core.outside_a_call",
+    `${what} works inside execute, where it's known who asks. Put this in an action.`,
+  );
+};
+
+/** Rows from the project's own tables, as the person who asks. */
+export async function sql<R = Record<string, unknown>>(
+  text: string,
+  values: unknown[] = [],
+): Promise<R[]> {
+  const { save, project } = here("The database");
+  return save.query<R>(text, values, project ? "project" : "person");
+}
+
+/** Inside, the project itself asks: it sees and may change every record, whoever owns it. The record still says who began it. */
+export const asProject = <T>(work: () => T): T =>
+  now.run({ ...here("asProject"), project: true }, work);
+
+/** The language of whoever asks, as far as it is known. */
+export const languageNow = (): string | null | undefined => {
+  const store = now.getStore();
+  return store?.language ?? store?.save.language;
+};
+/** Inside, everything is said in this language. */
+export const speaking = <T>(language: string, work: () => T): T =>
+  now.run({ ...here("This"), language }, work);

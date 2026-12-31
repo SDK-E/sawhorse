@@ -1,0 +1,419 @@
+import { z } from "zod";
+import { tool, wrong, type Action } from "./action.ts";
+import { SawhorseError } from "./error.ts";
+import { historyOf, type Version } from "./history.ts";
+import { fieldsOf, wordsOf, type Field } from "./field.ts";
+import type { Happening } from "./happens.ts";
+import { quoted, tableOf, type Rule, type Rules } from "./rule.ts";
+import { sql } from "./save.ts";
+import type { Apart } from "./apart.ts";
+import type { Described } from "./shape.ts";
+import { orderText, Question, whereText, type Asked } from "./where.ts";
+import {
+  clean,
+  namesText,
+  rowText,
+  someText,
+  type Joined,
+  type WhereOf,
+  type With,
+} from "./with.ts";
+
+export interface ModelOptions<F extends z.ZodRawShape> {
+  /** One thing, not many: `repair`. */
+  name: string;
+  /** What it is, for people. Left out: made from the name. */
+  title?: string;
+  /** For agents: what such a record means. */
+  description?: string;
+  fields: F;
+  /** Who sees a record: one of these is enough, and those in a list of their own count together. Left out: only its owner. Who may write sees it too. */
+  read?: Rule | Rules;
+  /** With the add-on search: true for all its texts, or the fields that count. The first is what a record is called. */
+  search?: boolean | readonly (keyof F & string)[];
+  /** Who may make, change and remove one. Left out: only its owner. */
+  write?: Rule | Rules;
+  /** Strangers write it, and an agent that read it asks before anything leaves. Left out: so when anybody can make one and others read it. */
+  untrusted?: boolean;
+  /** What there can be only once: `["code", ["game", "nick"]]`. */
+  unique?: readonly (keyof F | "owner" | readonly (keyof F | "owner")[])[];
+  /** What never happens at the same time: `{ of: ["starts", "ends"], for: "room", where: { cancelled: false } }`. One may begin when the other ends. */
+  noOverlap?: Apart<keyof F & string>;
+  /** Written once: PostgreSQL lets nobody change or remove one, not even the project. What moves on later stands in another model. */
+  forGood?: boolean;
+  /**
+   * What becomes of what is stored, once in each database: a field, and what fills it in the words of PostgreSQL, from the record as it was.
+   * `{ title: "name" }` is a new name, `{ price: "price::numeric" }` another kind, `{ phone: null }` goes for good.
+   */
+  changes?: Readonly<Record<string, string | null>>;
+}
+
+/** What the database adds to every record. */
+interface Added {
+  readonly id: string;
+  /** Who made it. */
+  readonly owner: string;
+  readonly created: string;
+}
+/** A record as it is read. The same in an action, in an answer and on a page: plain JSON. */
+export type RecordOf<F extends z.ZodRawShape> = z.output<z.ZodObject<F>> & Added;
+type Given<F extends z.ZodRawShape> = z.input<z.ZodObject<F>> & { owner?: string };
+type Changes<F extends z.ZodRawShape> = { [K in keyof Given<F>]?: Given<F>[K] | null };
+
+export interface ListOptions<R, W = object, J = With> {
+  where?: W;
+  /** What comes along: `{ bed: true }` for what a link leads to, `{ plants: plant }` for the records that lead here. */
+  with?: J;
+  /** A field, or a field with a minus in front for the other way round. Of what a link leads to: `"bed.name"`. Left out: the newest first. */
+  order?: By<R> | `-${By<R>}`;
+  /** True: each record has `names` too, what people call it and all it leads to: `{ id: "Basil", bed: "North" }`. For tables. */
+  names?: boolean;
+  /** Left out: 100. */
+  limit?: number;
+  skip?: number;
+}
+
+type By<R> = (keyof R & string) | `${keyof R & string}.${string}`;
+
+/** Something the project remembers. Works inside `execute`, and gives each person only what the rules allow. */
+export interface Model<F extends z.ZodRawShape = any> extends Described {
+  readonly kind: "model";
+  readonly title: string;
+  readonly description: string;
+  readonly schema: z.ZodObject<F>;
+  readonly search: boolean | readonly string[];
+  /** Some of the fields, for the input of an action. With `.partial()`, what isn't given stays away: no default takes its place. */
+  pick<K extends keyof F & string>(...names: K[]): z.ZodObject<Pick<F, K>>;
+  create(values: Given<F>): Promise<RecordOf<F>>;
+  /** Makes it, or changes the one that is the same by `unique`. What isn't given stays as it was. */
+  put(values: Given<F>): Promise<RecordOf<F>>;
+  /** Throws `not_found`, for one that isn't there and for one this person may not see. */
+  get<const W extends With = {}>(id: string, options?: { with?: W }): Promise<Joined<F, W>>;
+  list<const W extends With = {}>(
+    options?: ListOptions<RecordOf<F>, WhereOf<F>, W>,
+  ): Promise<Joined<F, W>[]>;
+  count(where?: WhereOf<F>): Promise<number>;
+  /** Null empties a field. With `where` it only happens while that is so, else it throws `conflict`: of many at once, one wins. */
+  change(id: string, values: Changes<F>, where?: WhereOf<F>): Promise<RecordOf<F>>;
+  remove(id: string): Promise<void>;
+  /** All that became of it, the newest first: who changed what, and when. Only for who may change it. */
+  history(id: string, options?: { limit?: number; skip?: number }): Promise<Version<RecordOf<F>>[]>;
+  /** For a listener. With a field: only when that one changed. */
+  created(): Happening<RecordOf<F>>;
+  changed(field?: keyof F & string): Happening<RecordOf<F>>;
+  removed(): Happening<RecordOf<F>>;
+  /** For agents: give one only what it needs. For pages: hand on in `src/actions` those that people may use. */
+  readonly tools: Readonly<Record<"list" | "get" | "create" | "change" | "remove", Action>>;
+}
+
+const ADDED: readonly Field[] = [
+  { name: "id", label: "Id", type: "text", optional: false },
+  { name: "owner", label: "Owner", type: "person", optional: false },
+  { name: "created", label: "Created", type: "time", optional: false },
+];
+
+/** Those of the project, by name: one that leads to another says only what it is called. */
+const known = new Map<string, Asked>();
+function find(name: string): Asked {
+  const found = known.get(name);
+  if (found) return found;
+  throw new SawhorseError("invalid_input", `There is no model called ${name}.`);
+}
+/** What a link leads to, by its name. */
+export const modelNamed = (name: string): Model => find(name) as unknown as Model;
+
+/** One description, and there is a table, its rights, its history, its form and its list. */
+export const model = <const F extends z.ZodRawShape>(options: ModelOptions<F>): Model<F> =>
+  new Kept(options);
+
+class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
+  readonly kind = "model";
+  readonly name: string;
+  readonly title: string;
+  readonly description: string;
+  readonly fields: readonly Field[];
+  readonly read: Rules;
+  readonly write: Rules;
+  readonly unique: readonly (readonly string[])[];
+  readonly noOverlap: Apart | undefined;
+  readonly forGood: boolean;
+  readonly changes: Readonly<Record<string, string | null>>;
+  readonly schema: z.ZodObject<F>;
+  readonly search: boolean | readonly string[];
+  readonly tools: Model["tools"];
+  readonly #table: string;
+  readonly all: readonly Field[];
+
+  constructor({ name, title, description = "", fields, ...options }: ModelOptions<F>) {
+    this.name = name;
+    this.title = title ?? wordsOf(name);
+    this.description = description;
+    this.search = options.search ?? false;
+    this.schema = z.strictObject(fields) as unknown as z.ZodObject<F>;
+    this.fields = fieldsOf(this.schema);
+    this.read = listOf(options.read);
+    this.write = listOf(options.write);
+    this.unique = (options.unique ?? []).map((one) => [one].flat() as string[]);
+    this.noOverlap = options.noOverlap;
+    this.forGood = options.forGood ?? false;
+    this.changes = options.changes ?? {};
+    mustBeGood(name, this.fields);
+    this.#table = tableOf(name);
+    this.all = [...this.fields, ...ADDED];
+    const { untrusted = this.read.some(isFar) && this.write.some(isAnybody) } = options;
+    this.tools = toolsOf(this as unknown as Model, untrusted);
+    known.set(name, this);
+  }
+
+  pick = <K extends keyof F & string>(...names: K[]): z.ZodObject<Pick<F, K>> => {
+    const whole = (name: K) => this.schema.shape[name] as unknown as z.ZodType;
+    const some = (each: typeof whole) =>
+      z.object(Object.fromEntries(names.map((name) => [name, each(name)])));
+    // Zod's own fills in the defaults: a change of one field would put back all the others.
+    const partial = (only?: Partial<Record<K, true>>) =>
+      some((name) => (!only || only[name] ? bareOf(whole(name)).optional() : whole(name)));
+    return Object.assign(some(whole), { partial }) as unknown as z.ZodObject<Pick<F, K>>;
+  };
+
+  create = (values: Given<F>): Promise<RecordOf<F>> => this.#insert(values, () => "");
+
+  put = (values: Given<F>): Promise<RecordOf<F>> =>
+    this.#insert(values, (good) => {
+      const same = this.unique.find((one) => one.every((name) => name === "owner" || name in good));
+      if (!same)
+        throw new SawhorseError("not_configured", `Say in unique when a ${this.name} is the same.`);
+      const rest = Object.keys(values).filter((name) => name in good && !same.includes(name));
+      const news = (rest.length > 0 ? rest : same)
+        .map(quoted)
+        .map((one) => `${one} = excluded.${one}`);
+      return `on conflict (${same.map(quoted).join(", ")}) do update set ${news.join(", ")}`;
+    });
+
+  async #insert(values: Given<F>, orElse: (good: object) => string): Promise<RecordOf<F>> {
+    const good = await this.#checked(values, true);
+    const what =
+      Object.keys(good).length > 0
+        ? `(${columns(good)}) ${this.#from(good)}`
+        : "select from (select $1::jsonb) nothing";
+    const text = `insert into ${this.#table} as t ${what} ${orElse(good)} returning to_jsonb(t) as row`;
+    return (await this.#rows(text, [JSON.stringify(good)]))[0]!;
+  }
+
+  get = async <const W extends With = {}>(id: string, options: { with?: W } = {}) => {
+    const question = new Question(find);
+    const row = rowText(this, options.with, question, 1);
+    const text = `select ${row} as row from ${this.#table} t where id = ${question.give(id, "text")}`;
+    const [found] = await this.#rows<W>(text, question.values, options.with);
+    if (!found) throw new SawhorseError("not_found", `There is no such ${this.name}.`);
+    return found;
+  };
+
+  /** The question as it goes to the database, with all it looks into. */
+  asks = (options: ListOptions<any> = {}): Question & { text: string } => {
+    const { where, order = "-created", limit = 100, skip = 0 } = options;
+    const question = new Question(find);
+    const row =
+      rowText(this, options.with, question, limit) +
+      (options.names ? ` || ${namesText(this, question)}` : "");
+    const text = `select ${row} as row from ${this.#table} t
+      where ${whereText(this, where, question)}${someText(this, options.with, question)}
+      order by ${orderText(this, order, question)} limit ${question.give(limit, "int")} offset ${question.give(skip, "int")}`;
+    return Object.assign(question, { text });
+  };
+
+  list = <const W extends With = {}>(options?: ListOptions<RecordOf<F>, WhereOf<F>, W>) => {
+    const { text, values } = this.asks(options);
+    return this.#rows<W>(text, values, options?.with, options?.names);
+  };
+
+  count = async (where?: WhereOf<F>): Promise<number> => {
+    const question = new Question(find);
+    const text = `select count(*)::int as n from ${this.#table} t where ${whereText(this, where, question)}`;
+    return (await asked<{ n: number }>(this.name, text, question.values))[0]!.n;
+  };
+
+  change = async (id: string, values: Changes<F>, where?: WhereOf<F>): Promise<RecordOf<F>> => {
+    const good = await this.#checked(values, false);
+    if (Object.keys(good).length === 0) return this.get(id);
+    const question = new Question(find);
+    question.values.push(JSON.stringify(good), id);
+    const text = `update ${this.#table} t set (${columns(good)}) = (${this.#from(good)})
+      where id = $2 and ${whereText(this, where, question)} returning to_jsonb(t) as row`;
+    const [changed] = await this.#rows(text, question.values);
+    if (changed) return changed;
+    await this.get(id);
+    if (!where) throw notYours(this.name);
+    throw new SawhorseError("conflict", `This ${this.name} has changed in the meantime.`);
+  };
+
+  remove = async (id: string): Promise<void> => {
+    const text = `delete from ${this.#table} t where id = $1 returning to_jsonb(t) as row`;
+    if ((await this.#rows(text, [id])).length > 0) return;
+    await this.get(id);
+    throw notYours(this.name);
+  };
+
+  history = (id: string, options?: { limit?: number; skip?: number }) =>
+    historyOf(this.name, id, options) as Promise<Version<RecordOf<F>>[]>;
+
+  created = (): Happening => ({ model: this.name, what: "created" });
+  removed = (): Happening => ({ model: this.name, what: "removed" });
+  changed = (field?: keyof F & string): Happening => ({
+    model: this.name,
+    what: "changed",
+    ...(field && { field }),
+  });
+
+  /** The empty row says its type itself: `null::"text"` would be PostgreSQL's own type. */
+  #from = (values: object): string =>
+    `select ${columns(values)} from jsonb_populate_record((select e from ${this.#table} e where false), $1)`;
+
+  async #rows<W extends With>(text: string, values: unknown[], along?: W, named?: boolean) {
+    const question = new Question(find);
+    return (await asked<{ row: Record<string, unknown> }>(this.name, text, values)).map(
+      ({ row }) => {
+        const names = named && { names: row["names"] };
+        return { ...clean(this, row, along, question), ...names } as Joined<F, W>;
+      },
+    );
+  }
+
+  /** What is given, as its schema returns it. For a change: nothing that wasn't given. */
+  async #checked(values: object, whole: boolean): Promise<Record<string, unknown>> {
+    const { owner, ...rest } = values as Record<string, unknown>;
+    const full = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== null));
+    const result = (whole ? this.schema : this.schema.partial()).safeParse(full);
+    if (!result.success) throw wrong(this.name, result.error.issues);
+    const good: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(result.data))
+      if (whole || key in full) good[key] = value;
+    for (const key of Object.keys(rest)) if (rest[key] === null) good[key] = null;
+    await this.#mustSeeLinks(good);
+    return owner === undefined ? good : { ...good, owner: String(owner) };
+  }
+
+  /** A link to something this person may not see is a link to nothing. */
+  async #mustSeeLinks(values: Record<string, unknown>): Promise<void> {
+    for (const { name, link } of this.fields) {
+      if (!link || values[name] == null) continue;
+      const text = `select 1 from ${tableOf(link)} where id = $1`;
+      if ((await sql(text, [values[name]])).length === 0)
+        throw new SawhorseError("not_found", `There is no such ${link}.`);
+    }
+  }
+}
+
+const columns = (values: object): string => Object.keys(values).map(quoted).join(", ");
+
+const listOf = (rules: Rule | Rules = "own"): Rules =>
+  typeof rules === "string" ? [rules] : rules;
+type OneRule = Rules[number];
+/** Seen by more than who made it and their colleagues. What counts together reaches no further than each of them. */
+const isFar = (rule: OneRule): boolean =>
+  typeof rule === "string" ? rule !== "own" && rule !== "organization" : rule.every(isFar);
+const isAnybody = (rule: OneRule): boolean =>
+  typeof rule === "string" ? !/^(organization$|role:)/.test(rule) : rule.every(isAnybody);
+
+/** A field without its defaults: a yes or no has one of its own below the one that is given. */
+function bareOf(said: z.ZodType): z.ZodType {
+  if (!(said instanceof z.ZodDefault)) return said;
+  const bare = said.unwrap() as z.ZodType;
+  return bareOf(bare.meta({ ...bare.meta(), ...said.meta() }));
+}
+
+/** Any of its fields, and only those that are given: a default would put back what somebody chose. */
+function someOf({ shape }: z.ZodObject): z.ZodObject {
+  const some = Object.entries(shape).map(([name, one]) => {
+    const bare = bareOf(one as z.ZodType);
+    return [name, one instanceof z.ZodOptional ? bare.nullish() : bare.optional()];
+  });
+  return z.strictObject(Object.fromEntries(some));
+}
+
+function toolsOf(made: Model, untrusted: boolean): Model["tools"] {
+  const { name, schema, description } = made;
+  // What others get to see has left the house.
+  const effect = made.read.some(isFar) ? undefined : "write";
+  const id = z.object({ id: z.string() });
+  const some = someOf(schema);
+  const about = (what: string) => `${what} ${description}`.trim();
+  return {
+    list: tool({
+      name: `list-${name}`,
+      description: about(`Finds records of "${name}", the newest first.`),
+      effect: "read",
+      untrusted,
+      inputSchema: z.object({
+        where: some.optional(),
+        limit: z.int().min(1).max(100).default(20),
+      }),
+      execute: ({ where, limit }) => made.list({ limit, ...(where && { where: where as never }) }),
+    }),
+    get: tool({
+      name: `get-${name}`,
+      description: about(`Reads one "${name}".`),
+      effect: "read",
+      untrusted,
+      inputSchema: id,
+      execute: (input) => made.get(input.id),
+    }),
+    create: tool({
+      name: `create-${name}`,
+      description: about(`Makes a "${name}".`),
+      effect,
+      inputSchema: schema,
+      execute: (values) => made.create(values),
+    }),
+    change: tool({
+      name: `change-${name}`,
+      description: about(`Changes some fields of a "${name}".`),
+      effect,
+      inputSchema: some.extend(id.shape),
+      execute: ({ id: one, ...values }) => made.change(String(one), values),
+    }),
+    remove: tool({
+      name: `remove-${name}`,
+      description: about(`Removes a "${name}".`),
+      inputSchema: id,
+      execute: (input) => made.remove(input.id),
+    }),
+  };
+}
+
+/** What a list would look into, before it does. */
+export const asksOf = (made: Model, options: object): Question =>
+  (made as unknown as Kept<any>).asks(options);
+
+/** What PostgreSQL refuses, in words a person can use. */
+async function asked<R>(name: string, text: string, values: unknown[]): Promise<R[]> {
+  try {
+    return await sql<R>(text, values);
+  } catch (error) {
+    const { code } = error as { code?: string };
+    if (code === "23505") throw new SawhorseError("conflict", `There is such a ${name} already.`);
+    if (code === "23P01") throw new SawhorseError("conflict", "That time is taken.");
+    if (code === "SH001")
+      throw new SawhorseError("conflict", "What is written for good stays as it is.");
+    if (code === "23514")
+      throw new SawhorseError("invalid_input", "It has to end after it begins.");
+    if (code === "42501") throw notYours(name);
+    if (code === "25006")
+      throw new SawhorseError("core.only_reads", `Reading can't change a ${name}.`);
+    throw error;
+  }
+}
+
+const notYours = (name: string): SawhorseError =>
+  new SawhorseError("forbidden", `This person may not write this ${name}.`);
+
+function mustBeGood(name: string, fields: readonly Field[]): void {
+  const bad = (why: string) => new SawhorseError("not_configured", `The model "${name}": ${why}`);
+  if (!/^[a-z][a-z0-9-]{0,50}$/.test(name))
+    throw bad('a name has small letters, digits and "-", and begins with a letter.');
+  for (const field of fields) {
+    if (!/^[a-zA-Z][a-zA-Z0-9]{0,50}$/.test(field.name))
+      throw bad(`the field "${field.name}" needs a name of letters and digits.`);
+    if (ADDED.some((one) => one.name === field.name))
+      throw bad(`every record has a field "${field.name}" already.`);
+  }
+}

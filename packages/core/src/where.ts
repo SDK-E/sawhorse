@@ -1,0 +1,112 @@
+import { SawhorseError } from "./error.ts";
+import type { Field } from "./field.ts";
+import { tableOf } from "./rule.ts";
+import { columnOf } from "./shape.ts";
+
+/**
+ * What a field has to be: a value, null for empty, a list for one of several, or a comparison. `L` holds what may be said of a
+ * link: what has to be true of the record it leads to.
+ */
+export type Where<R, L = {}> = {
+  [K in keyof R]?: Test<NonNullable<R[K]>> | (K extends keyof L ? L[K] : never) | undefined;
+};
+type Test<V> = V | null | readonly V[] | Comparison<V>;
+interface Comparison<V> {
+  not?: V | null;
+  above?: V;
+  below?: V;
+  from?: V;
+  to?: V;
+  /** Part of a text, or something in a list. */
+  has?: V extends readonly (infer I)[] ? I : string;
+}
+
+/** What a question has to know of a model. */
+export interface Asked {
+  readonly name: string;
+  /** With those every record has. */
+  readonly all: readonly Field[];
+}
+/** One question while it is put into words. What is compared goes into `values`, never into the text. */
+export class Question {
+  readonly values: unknown[] = [];
+  /** Every model it looks into. */
+  readonly models = new Set<string>();
+  /** How many records it may bring at most. */
+  most = 0;
+  readonly find: (name: string) => Asked;
+  constructor(find: (name: string) => Asked) {
+    this.find = find;
+  }
+  give = (value: unknown, as: string): string =>
+    `$${this.values.push(as === "jsonb" ? JSON.stringify(value) : value)}::${as}`;
+}
+
+const SIGNS: Record<string, string> = {
+  not: "is distinct from",
+  above: ">",
+  below: "<",
+  from: ">=",
+  to: "<=",
+};
+
+/** The condition as SQL. `at` is what the table is called in it. */
+export function whereText(
+  model: Asked,
+  where: object | undefined,
+  question: Question,
+  at = "t",
+): string {
+  const { give } = question;
+  const parts = Object.entries(where ?? {})
+    .filter(([, test]) => test !== undefined)
+    .flatMap(([name, test]) => {
+      const { type, link } = fieldOf(model, name);
+      const column = `${at}."${name}"`;
+      const as = columnOf(type);
+      if (test === null) return `${column} is null`;
+      if (Array.isArray(test) && type !== "list")
+        return `${column} = any (${give(test, `${as}[]`)})`;
+      if (typeof test !== "object" || type === "other" || Array.isArray(test))
+        return `${column} = ${give(test, as)}`;
+      if (link && !("not" in test)) return through(question, link, column, test, `${at}x`);
+      return Object.entries(test as object).map(([how, value]) => {
+        if (how === "has" && type === "list") return `${column} @> ${give([value], as)}`;
+        if (how === "has") return `position(lower(${give(value, "text")}) in lower(${column})) > 0`;
+        if (!Object.hasOwn(SIGNS, how)) throw unknown(model, `where.${name}.${how}`);
+        return `${column} ${SIGNS[how]} ${give(value, as)}`;
+      });
+    });
+  return parts.length > 0 ? parts.join(" and ") : "true";
+}
+
+/** What has to be true of the record a link leads to. */
+function through(question: Question, link: string, column: string, test: object, at: string) {
+  const other = question.find(link);
+  question.models.add(link);
+  return `exists (select from ${tableOf(link)} ${at} where ${at}.id = ${column} and ${whereText(other, test, question, at)})`;
+}
+
+/** `"name"`, `"-name"`, or by something of the record a link leads to: `"bed.name"`. */
+export function orderText(model: Asked, order: string, question: Question, at = "t"): string {
+  const down = order.startsWith("-");
+  const [name = "", theirs] = (down ? order.slice(1) : order).split(".");
+  const { link } = fieldOf(model, name);
+  let by = `${at}."${name}"`;
+  if (theirs !== undefined) {
+    if (!link) throw unknown(model, order);
+    const { name: field } = fieldOf(question.find(link), theirs);
+    question.models.add(link);
+    by = `(select o."${field}" from ${tableOf(link)} o where o.id = ${by})`;
+  }
+  return `${by} ${down ? "desc nulls last" : "asc"}, ${at}.id`;
+}
+
+export function fieldOf(model: Asked, name: string): Field {
+  const found = model.all.find((field) => field.name === name);
+  if (!found) throw unknown(model, name);
+  return found;
+}
+
+const unknown = ({ name }: Asked, what: string): SawhorseError =>
+  new SawhorseError("invalid_input", `The model "${name}" knows no "${what}".`);
