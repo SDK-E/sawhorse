@@ -1,0 +1,105 @@
+import type { Drawn } from "@sdk-e/sawhorse-core/http";
+import { parseAccept } from "hono/utils/accept";
+import { parse } from "hono/utils/cookie";
+import type { Draw, Drawing } from "./draw.tsx";
+import { splitPath } from "./words.ts";
+
+/** The language to answer in: that of the page they are on, else the one they chose, else what their browser asks for. */
+export function languageOf(
+  { headers }: Pick<Request, "headers">,
+  languages: readonly string[],
+): string {
+  const chosen = parse(headers.get("cookie") ?? "", "language")["language"];
+  const asked = parseAccept(headers.get("accept-language") ?? "").map(({ type }) => type);
+  const ours = [headers.get("x-language"), chosen, ...asked].map((one) =>
+    languages.find((language) => language.split("-")[0] === one?.split("-")[0]),
+  );
+  return ours.find(Boolean) ?? languages[0]!;
+}
+
+export type Answer = (request: Request) => Response | Promise<Response>;
+/** What is needed to answer with a page. */
+export interface PageRequest {
+  name: string;
+  languages: readonly string[];
+  /** The beginnings of addresses whose pages are translated: `["/help"]`. Without it all are. */
+  translated?: readonly string[] | undefined;
+  /** The one script of all pages, and their one file of styles. */
+  script: string;
+  style?: string | undefined;
+  /** The address with its placeholders, `/orders/:id`. */
+  path: string;
+  draw: () => Promise<Draw>;
+  /** Answers what the page asks for while it is drawn, as the project would answer a browser. */
+  answer: Answer;
+}
+
+/** Draws a page as this visitor may see it. A page that can't be drawn without a browser is sent empty, and the browser draws it. */
+export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
+  const url = new URL(asked.url);
+  const { language: said, path } = splitPath(url.pathname, paper.languages);
+  const isIn = (start: string) => `${path}/`.startsWith(`${start.replace(/\/$/, "")}/`);
+  const isTranslated = paper.translated?.some(isIn) ?? true;
+  const languages = isTranslated ? paper.languages : paper.languages.slice(0, 1);
+  const language = said ?? languageOf(asked, languages);
+  const headers = new Headers(asked.headers);
+  headers.set("x-language", language);
+  const ask = async (address: string) => {
+    const answer = await paper.answer(new Request(new URL(address, url), { headers }));
+    if (!answer.ok) throw new Error(`${address} says ${answer.status}`);
+    return answer.json();
+  };
+  const drawing = await paper
+    .draw()
+    .then((it) => it(url, language, ask))
+    .catch((error: Error) => warnOnce(paper.path, error));
+  return {
+    html: html(paper, language, alternateLinks(languages, url, path), drawing),
+    missing: drawing?.missing,
+  };
+}
+
+const told = new Set<string>();
+/** Warns once for each page, not for each visitor. */
+function warnOnce(path: string, { message }: Error): undefined {
+  if (!told.has(path)) console.warn(`  ${path} is empty for search engines: ${message}`);
+  told.add(path);
+}
+
+/** During a release a script may be gone, or not there yet. Then the page loads itself again, at most five times. */
+const RELOAD =
+  "(n=>{if(n<5){sessionStorage.again=n+1;setTimeout(()=>location.reload(),1500)}})(+(sessionStorage.again??0))";
+/** Keeps what somebody presses, sends or chooses before the script has loaded, each once and in order. `doAgain` in client.tsx does it then. */
+const EARLY = `<script>(()=>{const kept=new Map(),at={click:"a,button,[role=button],[role=tab],[role=switch],input:is([type=submit],[type=checkbox],[type=radio])",submit:"form",change:"select,[type=file]"},keep=e=>{const one=e.target.closest(at[e.type]);if(one&&one.tagName!=="A"){e.preventDefault();kept.set(one,one.value)}};for(const n in at)addEventListener(n,keep,true);window.early=()=>{for(const n in at)removeEventListener(n,keep,true);return kept}})()</script>`;
+const EMPTY: Drawing = { head: "", body: '<div id="root"></div>', known: {}, missing: false };
+/** The HTML document around every page. */
+const html = (
+  { name, script, style }: PageRequest,
+  language: string,
+  links: string,
+  { head, body, known } = EMPTY,
+): string => `<!doctype html>
+<html lang="${language}" dir="${directionOf(language)}">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    ${head.includes("<title>") ? "" : `<title>${name.replace(/[<&]/g, "")}</title>`}
+    ${style ? `<link rel="stylesheet" href="${style}" onerror="${RELOAD}" />` : ""}
+    ${head}${links}
+    <link rel="icon" href="data:," />
+    ${body === EMPTY.body ? "" : EARLY}
+    <script type="module" src="${script}" onerror="${RELOAD}"></script>
+  </head>
+  <body style="margin: 0">${body}<script type="application/json" id="known">${JSON.stringify(known).replaceAll("<", "\\u003c")}</script></body>
+</html>`;
+
+/** For search engines: where the same page is in the other languages. */
+function alternateLinks(languages: readonly string[], { origin }: URL, path: string): string {
+  const at = (language: string, lead: string) =>
+    `<link rel="alternate" hreflang="${language}" href="${encodeURI(new URL(`${lead}${path}`.replace(/(?<=.)\/$/, ""), process.env["APP_URL"] ?? origin).href)}" />`;
+  if (languages.length < 2) return "";
+  return [at("x-default", ""), ...languages.map((one) => at(one, `/${one}`))].join("");
+}
+
+const directionOf = (language: string): string =>
+  /^(ar|fa|he|ur)\b/.test(language) ? "rtl" : "ltr";

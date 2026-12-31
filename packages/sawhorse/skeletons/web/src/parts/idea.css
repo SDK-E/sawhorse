@@ -1,0 +1,57 @@
+/* The colors are those of your theme: --s-accent, --s-border, --s-muted and so on. */
+.idea {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 14px 20px 14px 14px;
+  border-radius: 18px;
+  background: light-dark(#fff, #16291f);
+}
+.idea > div {
+  flex: 1;
+  min-width: 0;
+}
+.idea h2 {
+  font-size: var(--s-medium);
+  font-weight: 700;
+}
+.idea h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.idea p {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--s-muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.idea button {
+  display: grid;
+  flex: none;
+  place-content: center;
+  justify-items: center;
+  width: 58px;
+  height: 62px;
+  border-radius: 12px;
+  background: var(--s-subtle);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.idea button span {
+  font-size: 11px;
+}
+.idea button[aria-pressed="true"] {
+  background: var(--s-accent);
+  color: var(--s-on-accent);
+}
+.idea small {
+  padding: 4px 12px;
+  border-radius: 99px;
+  background: var(--s-subtle);
+  color: var(--s-text-color);
+}
+.idea small[data-state="done"] {
+  background: var(--s-accent);
+  color: var(--s-on-accent);
+}

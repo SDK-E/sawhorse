@@ -1,0 +1,172 @@
+# Pages
+
+What people see. The path of a file in `src/pages` is its address: `index.tsx` is `/`, `about.tsx` is `/about`, `orders/[id].tsx` is `/orders/7`. `orders/new.tsx` beside it is found first.
+
+```tsx
+// src/pages/orders/[id].tsx
+import { Chat, Page } from "sawhorse/react";
+import { librarian } from "../../agents/librarian.ts";
+
+export default function Order({ params }: { params: { id: string } }) {
+  return (
+    <Page title={`Order ${params.id}`}>
+      <Chat agent={librarian} label="Ask about this order" />
+    </Page>
+  );
+}
+```
+
+It is React. The server draws each page first, as this visitor may see it, and the browser goes on with it. A page may import an agent or an action, but the browser only gets its name and its fields: what is in `execute`, and all it imports, stays on the server. Any other export of such a file isn't there for a page: what both need goes in a file elsewhere, such as `src/parts`.
+
+**A text is a page too.** `src/pages/terms.md` is `/terms`, without a line of code. Its headings can be linked to, as in `/terms#who-we-are`.
+
+```md
+---
+title: Our terms
+description: What we promise, and what we ask of you
+---
+
+## Who we are
+
+A shop in **Lyon** that repairs what others throw away.
+```
+
+Elsewhere, as in `src/parts/promise.md`, it is a part: `import Promise, { about } from "../parts/promise.md"`, then `<Promise />` and `about.title`. The browser gets the finished text and no reader of Markdown.
+
+**Around every page.** `src/pages/layout.tsx` stands around all pages of yours: a menu, one look for all, whatever they have in common. It has no address. `/sign-in` stays without it, and so do the pages of add-ons.
+
+```tsx
+// src/pages/layout.tsx
+import type { ReactNode } from "react";
+import { AppShell, useUnread, useUser } from "sawhorse/react";
+
+export default function Layout({ children }: { children: ReactNode }) {
+  const user = useUser();
+  const items = [
+    { label: "Orders", href: "/" },
+    { label: "Told", href: "/inbox", count: useUnread() },
+    ...(user?.roles.includes("admin") ? [{ label: "Office", href: "/office" }] : []),
+  ];
+  return <AppShell name="Workshop" items={items}>{children}</AppShell>;
+}
+```
+
+A pressed link, and back and forward, change only the page inside it: a call, a live list or a half-written text in the layout goes on. The page itself begins anew, also with another `?…`. In code of your own it is `navigation.navigate("/orders", { info: "page" })`; `location.assign("/orders")` loads everything anew, as signing in and out do. So do links to `/sign-in` and to pages of add-ons, and browsers from before 2026.
+
+A drawn page can be used before its script is there. What somebody types, presses, sends or chooses in that moment is kept and done once, in order, as soon as the page lives, if the element still stands there. What must never come from such a press, as a signature, is shown only once the page lives, or asks for `event.nativeEvent.isTrusted`.
+
+The next page arrives whole, with its lists and what it asked: the server is asked for it as soon as somebody reaches for its link, and the old page stays until it is there, at most a second.
+
+`<ThemeProvider theme={…}>` around it gives all of them one look, `strings` other words.
+
+## Found by search engines
+
+Whoever has no script, such as a search engine, gets the page with its words: the title, the lists of `useList`, who is signed in. Nothing has to be switched on.
+
+```tsx
+// src/pages/read/[slug].tsx
+import { NotFound, Page, Text, useList } from "sawhorse/react";
+import { article } from "../../models/article.ts";
+
+export default function Read({ params: { slug } }: { params: { slug: string } }) {
+  const { rows: [one], loading } = useList(article, { where: { slug } });
+  if (!one) return loading ? <Page /> : <NotFound />;
+  return (
+    <Page title={one.title} description={one.summary}>
+      <meta property="og:title" content={one.title} />
+      <Text>{one.body}</Text>
+    </Page>
+  );
+}
+```
+
+`description` is what stands under the title in a search. `<NotFound />` says that there is nothing here, and the server answers 404. `<title>`, `<meta>` and `<link>` may stand anywhere: they go where they belong. `useAsk("/api/actions/prices")` gives what an address of the server answers, `undefined` until it is known, and is in the drawn page too.
+
+## An address with nothing behind it
+
+It gets a plain page in the frame of your project, with status 404. Write your own in `src/pages/not-found.tsx`; one in a folder, such as `src/pages/shop/not-found.tsx`, is for the addresses below `/shop`.
+
+```tsx
+// src/pages/not-found.tsx
+import { Button, NotFound } from "sawhorse/react";
+
+export default () => (
+  <NotFound title="We looked everywhere">
+    <Button href="/">Back to the start</Button>
+  </NotFound>
+);
+```
+
+For a record that is gone, a page can show the same one: `import Gone from "../not-found.tsx"`, and `return <Gone />`.
+
+## What only a browser has
+
+`window`, `document` or the size of the screen belong in `useEffect` or in a press. A page that asks for it while it is drawn arrives empty and is drawn in the browser; the server's output says which one, once. What differs between the two, such as the hour in another country, is drawn anew in the browser.
+
+## Parts
+
+All from `"sawhorse/react"`.
+
+| | |
+|---|---|
+| `<Page title description intro aside back wide theme>` | a page with its title, in the look of the project |
+| `<NotFound>` | instead of a page, for a record that is gone |
+| `<Chat agent label suggestions>` | a conversation: it shows what the agent does, asks before what needs a yes, can be stopped or told more, and goes on after a reload. `suggestions` are questions to press instead of writing |
+| `useList(model, { where, with, order, limit })` | `{ rows, loading, error }` for a list of your own, and all of it for `<Table of={…}>`: the records this person may see, always as they are now, also after the phone was without a net. See `sawhorse docs models` |
+| `<History of id who>` | what became of a record, and who did it. See `sawhorse docs models` |
+| `<ActionForm action values hidden onDone>` | the form of an action, made from its `inputSchema`. What the server refuses stands at its field. `values={{ boat: id }} hidden={["boat"]}` sends what the page knows already |
+| `<Table of columns actions href>` | the rows of `useList`. `columns={["name", "price"]}` picks some. `actions={[changeTool, removeTool]}` stand in each row and open their form with what is there; each takes the `id`. As a function they differ: `actions={(tool) => (tool.out ? [] : [lendTool])}` |
+| `useWriter()` | writes a value as people read it: `write(price, "money", "EUR")`, `write("2027-05-01")` |
+| `<FieldOf field value onChange error>` | one field of such a form, for a form of your own: `field` is `{ name, label, type }` |
+| `useAction(action)` | `{ run, loading, status, error }` for a button of your own, below |
+| `useUser()` | who is signed in: `{ id, email, name, roles }`, `null` for a guest. See `sawhorse docs sign-in` |
+| `<Inbox>` `<NotificationSettings kinds chats>` `useUnread()` | what this person was told, and how they want to be told. See `sawhorse docs messages` |
+| `<Waiting>` | all that waits for this person's yes, with the buttons, also as somebody with a role. Nothing while nothing waits |
+| `usePath()` | the path of the page, such as `/orders/7`, also while the server draws it: for a layout that shows some pages to everybody |
+| `useSearchParams()` | what stands after the question mark, also while the server draws the page: on `/orders?town=Lyon`, `useSearchParams().get("town")` is `"Lyon"`. With `location.search` the page would arrive without it |
+| `ask(path, body)` | asks an address of the server; without `body` it reads. An error has the server's words |
+| `AppShell` `Column` `Row` `Section` `Card` `Heading` `Text` | to lay out |
+| `List` `ListItem` `Table` `DescriptionList` `EmptyState` `StatusText` `Banner` | to show |
+| `TextField` `NumberField` `DatePicker` `Select` `Checkbox` | to fill in |
+| `Button` `ConfirmButtons` `Menu` `Sheet` | to press |
+| `<AgentChoices agent>` | what this person lets an agent do: allow, ask, never |
+| `ChatMessage` `ChatInput` `AgentActivity` | for a conversation you build yourself |
+
+`sawhorse docs parts` shows them with what they take, and where to copy charts, a board, steps, a switch and more. HTML, a CSS file (`import "./shop.css"`) and any other React library work beside them.
+
+`/sign-in` is there without a file. A page of your own at `src/pages/sign-in.tsx` takes its place.
+
+`<ActionForm action={addTool} />` is a whole form. For a button of your own, or an action that gives something back:
+
+```tsx
+// src/pages/quote.tsx
+import { useState } from "react";
+import { Button, NumberField, Page, Text, useAction } from "sawhorse/react";
+import { quoteDelivery } from "../actions/quote-delivery.ts";
+
+export default function Quote() {
+  const [kilometres, setKilometres] = useState<number | null>(null);
+  const [cents, setCents] = useState<number>();
+  const { run, loading, status } = useAction(quoteDelivery);
+  const press = async () => setCents((await run({ kilometres: kilometres ?? 0 }))?.cents);
+  return (
+    <Page title="What does it cost?">
+      <NumberField label="Distance" value={kilometres} onChange={setKilometres} unit="km" />
+      <Button loading={loading} status={status} onPress={() => void press()}>Ask</Button>
+      {cents !== undefined && <Text>{cents / 100} euros</Text>}
+    </Page>
+  );
+}
+```
+
+`run` knows what the action takes and gives. When it fails nothing is thrown: `run` gives `undefined`, and `status` has the server's words for the button. The same when somebody has to say yes first. `error` is the error itself.
+
+## In several languages
+
+Put `fr.ts` beside `en.ts` in `src/words`, and the pages speak French at `/fr/…` and for whoever reads French. All of it: `docs/languages.md`. To change the few words the parts say in one language only: `src/words/en.json`.
+
+## Your own look
+
+`<Page theme={{ light: { accent: "#0a7d4f" }, radius: { button: 99 } }}>` changes colors, letters, corners and sizes everywhere below it. Put it in a component of your own and use that on every page.
+
+Pictures and other files that are served as they are go in `public/`.

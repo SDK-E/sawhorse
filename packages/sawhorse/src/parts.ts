@@ -1,0 +1,77 @@
+// The names a project imports from `sawhorse`. They come from several packages, so that a project installs only one.
+// The sentence above each is what an editor shows.
+import * as agents from "@sdk-e/sawhorse-agents";
+import * as core from "@sdk-e/sawhorse-core";
+import * as files from "@sdk-e/sawhorse-files";
+import * as messages from "@sdk-e/sawhorse-messages";
+import * as accounts from "@sdk-e/sawhorse-people";
+import type { z } from "zod";
+import * as said from "./say.ts";
+
+// Two copies of the framework in one program don't see each other's things, and nothing else would say why.
+const copies = ((globalThis as { sawhorse?: Set<string> }).sawhorse ??= new Set());
+if (copies.add(import.meta.url).size === 2)
+  console.error(
+    `Two copies of sawhorse are at work: ${[...copies].join(" and ")}. An add-on has it under peerDependencies.`,
+  );
+
+/** What can be done: by a page, an address, an agent. Goes in src/actions. */
+export const action: typeof core.action = core.action;
+/** Describes an input and checks it: Zod, as it is. */
+export { z } from "zod";
+/** What only an agent can do. Goes in src/tools. */
+export const tool: typeof core.tool = core.tool;
+/** Someone who thinks and uses tools. Goes in src/agents. */
+export const agent = agents.agent;
+/** A tool that reads folders with a `SKILL.md`. */
+export const skills = agents.skills;
+/** Throw it to say what went wrong: its words reach whoever asked. */
+export const SawhorseError = core.SawhorseError;
+
+/** Something the project remembers: a table with its rights, its history, its list and its tools. Goes in src/models. */
+export const model: typeof core.model = core.model;
+/** The fields of a model or an input. Each is a Zod type. */
+export const field = core.field;
+/** Inside, the project itself asks: it sees and may change every record. */
+export const asProject = core.asProject;
+/** Takes back what a call changed. */
+export const undo = core.undo;
+/** Forgets a person: their records and all that was said by them. */
+export const forget = core.forget;
+/** What runs by itself at its time: `schedule: "every monday at 9:30"`. Goes in src/jobs. */
+export const job: typeof core.job = core.job;
+/** What happens when a record was made, changed or removed. Goes in src/listeners. */
+export const listener: typeof core.listener = core.listener;
+/** An action that takes days and waits for people. Goes in src/workflows. */
+export const workflow: typeof core.workflow = core.workflow;
+/** Where a company calls us: a payment came, a letter arrived. Goes in src/webhooks. */
+export const webhook: typeof core.webhook = core.webhook;
+/** Starts an action or a workflow and doesn't wait for it. */
+export const start = core.start;
+/** Tells somebody something: in their inbox, and where they are. A function is asked once for each language. */
+export const notify = (to: Told[0], message: Told[1] | (() => Told[1])): Promise<void> =>
+  messages.notify(to, said.inEach(message));
+/** The project's own words in the language of whoever asks: `say(words).tooLate`. */
+export const say = said.say;
+type Told = Parameters<typeof messages.notify>;
+/** Who somebody is: `people(who)`, or all with a role: `people({ role: "keeper" })`. Gives `[{ id, name, email, roles }]`. */
+export const people: typeof accounts.people = accounts.people;
+/** Mails over any mail server: `provider: smtp("smtps://user:password@mail.example")`. */
+export const smtp = messages.smtp;
+/** Files, for an action, a job or a tool: `put`, `get` and `remove`. */
+export const storage: typeof files.storage = files.storage;
+/** Rows from the project's own tables, as the person who asks. */
+export const sql = core.sql;
+
+/** Something that can be done. */
+export type Action<I = any, O = any> = core.Action<I, O>;
+/** What an action gets beside its input: who asks, steps, waiting, a person's yes. */
+export type Context = core.Context;
+/** How an add-on reaches people. */
+export type Way = messages.Way;
+/** Someone who thinks and uses tools. */
+export type Agent = agents.Agent;
+/** `"maker/model"`, a model object of the AI SDK, or `"stand-in"`. */
+export type LanguageModel = agents.Model;
+/** Something the project remembers. */
+export type Model<F extends z.ZodRawShape = z.ZodRawShape> = core.Model<F>;

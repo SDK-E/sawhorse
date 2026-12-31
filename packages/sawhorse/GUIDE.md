@@ -1,0 +1,9 @@
+# sawhorse
+
+A framework for products with AI agents. Put a file in its folder and it works.
+
+    pnpm dlx github:SDK-E/sawhorse my-app && cd my-app && pnpm dev
+
+- `src/agents` who thinks, `src/tools` what it can do, `src/actions` what pages and programs can too, `src/pages` what people see.
+- Read: `pnpm sawhorse docs`. All commands: `pnpm sawhorse`.
+- Pages import `sawhorse/react`, tests `sawhorse/test`.

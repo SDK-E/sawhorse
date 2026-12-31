@@ -1,0 +1,41 @@
+/* What it takes on the left, how to call it on the right. */
+.address {
+  display: grid;
+  gap: 12px 40px;
+  padding-top: 24px;
+  border-top: 2px solid var(--s-text-color);
+}
+.address h2 {
+  font-size: var(--s-large);
+  font-weight: 700;
+}
+.takes {
+  width: 100%;
+  margin-top: 14px;
+  border-collapse: collapse;
+  font-size: var(--s-small);
+}
+.takes :is(th, td) {
+  padding: 7px 12px 7px 0;
+  border-bottom: 1px solid var(--s-border);
+  text-align: start;
+}
+.takes td {
+  color: var(--s-muted);
+}
+.command {
+  align-self: start;
+  min-width: 0;
+  margin: 0;
+  padding: 18px 20px;
+  overflow-x: auto;
+  border-radius: 4px;
+  background: #2b1a14;
+  color: #ffe9e0;
+  font: 14px/1.65 ui-monospace, monospace;
+}
+@media (min-width: 900px) {
+  .address {
+    grid-template-columns: 1fr 1.1fr;
+  }
+}

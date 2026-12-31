@@ -1,0 +1,80 @@
+{
+  "name": "sawhorse",
+  "version": "0.59.5",
+  "description": "A framework for products with AI agents: put a file in its folder and it works",
+  "license": "MIT",
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/sawhorse"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./react": "./dist/react.js",
+    "./test": "./dist/test.js",
+    "./test-setup": "./dist/develop/open.js",
+    "./run": "./dist/run.js",
+    "./client": "./dist/client.js",
+    "./mcp": "./dist/mcp.js",
+    "./draw": "./dist/draw.js",
+    "./jsx-runtime": "./dist/jsx.js",
+    "./jsx-dev-runtime": "./dist/jsx.js",
+    "./sign-in": "./dist/sign-in.js",
+    "./window": "./dist/window.js",
+    "./tsconfig.json": "./skeletons/tsconfig.json",
+    "./cli": "./dist/cli.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "docs",
+    "skeletons",
+    "words",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 4,
+    "lines": 4021
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@ai-sdk/anthropic": "^4.0.128",
+    "@embedded-postgres/linux-x64": "18.7.0-beta.19",
+    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "@sdk-e/sawhorse-agents": "0.20.1",
+    "@sdk-e/sawhorse-core": "0.44.6",
+    "@sdk-e/sawhorse-files": "0.8.2",
+    "@sdk-e/sawhorse-messages": "0.9.0",
+    "@sdk-e/sawhorse-people": "0.17.1",
+    "@sdk-e/sawhorse-screens": "0.32.3",
+    "@vitejs/plugin-react": "^6.4.0",
+    "hono": "^5.0.5",
+    "marked": "^18.4.4",
+    "vite": "^8.4.5",
+    "zod": "4.6.7"
+  },
+  "bin": {
+    "sawhorse": "./dist/cli.js"
+  },
+  "peerDependencies": {
+    "react": ">=19",
+    "react-dom": ">=19"
+  }
+}

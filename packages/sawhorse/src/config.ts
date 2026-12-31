@@ -1,0 +1,34 @@
+import type { Models } from "@sdk-e/sawhorse-agents";
+import type { Mail } from "@sdk-e/sawhorse-messages";
+import type { AuthConfig } from "@sdk-e/sawhorse-people";
+import type { AddOn } from "./add-ons.ts";
+import type { FilesConfig } from "./files.ts";
+
+/** The one configuration. All of it can be left out. */
+export interface Config extends Models {
+  /** What the project is called. */
+  name?: string;
+  port?: number;
+  /** The languages, the usual one first: `["en", "fr", "ar"]`. Without it: English, and those in `src/words`. */
+  languages?: readonly string[];
+  /** Where the pages in these languages begin, when not all are: `["/shop"]`. The others stay in the usual one. */
+  translated?: readonly string[];
+  /** How long calls are kept, with the history and the undo they carry: `"2 years"`. Without it: for ever. */
+  keep?: string;
+  /** Packages that add to the project: `[map()]`. */
+  addOns?: readonly AddOn[];
+  /** Whole projects that stand in this one, each at its address: `{ "/shop": "../shop", "/quiz": "@you/quiz" }`. A folder or a package. */
+  projects?: Readonly<Record<string, string>>;
+  /** Signing in. With nothing here: a code by mail, and guests may come in. */
+  auth?: AuthConfig;
+  /** How mails leave once it is live. In development they are shown in the terminal and the window. */
+  mail?: { from: string; provider: (mail: OutgoingMail) => Promise<unknown> };
+  /** Where files are kept once it is live. In development that is `.sawhorse/files`. */
+  files?: FilesConfig;
+}
+
+/** A mail as `provider` gets it: from, to, subject and text, and sometimes html and headers. */
+export type OutgoingMail = Mail & { from: string };
+
+/** Checks the configuration while you type it. */
+export const config = (options: Config): Config => options;

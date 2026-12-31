@@ -1,0 +1,361 @@
+# What changed in sawhorse
+
+## 0.59.5
+
+- the newest parts (#90)
+
+## 0.59.4
+
+- a page knows what stands after the question mark while the server draws it (#89)
+
+## 0.59.3
+
+- the newest parts (#88)
+
+## 0.59.2
+
+- the first page leads to the documentation (#87)
+
+## 0.59.1
+
+- the newest parts (#86)
+
+## 0.59.0
+
+- a mail comes in the name of whoever writes, and mails that come in have their page (#85)
+
+## 0.58.1
+
+- an upgrade knows the parts by their whole names (#84)
+
+## 0.58.0
+
+- people() finds somebody by mail address (#83)
+
+## 0.57.4
+
+- the packages say where their public code lies (#81)
+
+## 0.57.3
+
+- a yes or no that isn't given stays as it was (#82)
+
+## 0.57.2
+
+- the core stands once in the package, at 0.44.2 (#80)
+
+## 0.57.1
+
+- some fields of a model, made partial, stay away when they aren't given (#79)
+
+## 0.57.0
+
+- files say how much one person may keep, and each of their limits may be a function (#78)
+
+## 0.56.0
+
+- open source, under the MIT licence (#77)
+
+## 0.55.3
+
+- an upgraded project gets the core that belongs to its version (#76)
+
+## 0.55.2
+
+- in tests, whoever switches to an organization acts for it from then on (#72)
+
+## 0.55.1
+
+- names and comments that a newcomer understands (#74)
+
+## 0.55.0
+
+- an agent may see what its person sees, asPerson (#75)
+
+## 0.54.0
+
+- a project says which of its pages are translated (#73)
+
+## 0.53.0
+
+- what is typed, pressed or sent before a page lives is kept (#71)
+
+## 0.52.1
+
+- a new project starts with today's account pages (#70)
+
+## 0.52.0
+
+- an add-on may add to signing in, and docs for the login of other programs (#69)
+
+## 0.51.1
+
+- what an agent reads before a thought lets go of the database (#68)
+
+## 0.51.0
+
+- pictures as wide as the screen needs, and a page for an address with nothing behind it (#59)
+
+## 0.50.4
+
+- an upgrade lists what is new once for all joined projects, and earlier versions have a way to it (#67)
+
+## 0.50.3
+
+- a live project with a real model no longer loads the stand-in (#66)
+
+## 0.50.2
+
+- a library that reads a file of its own finds it in the built program (#64)
+
+## 0.50.1
+
+- brings the newest core, messages and agents, which the docs of 0.48 already speak of (#65)
+
+## 0.50.0
+
+- sawhorse upgrade takes a project to the newest version and says what changed for it (#61)
+
+## 0.49.0
+
+- a conversation in a look of one's own, and rules of the project for what an assistant may do (#63)
+
+## 0.48.0
+
+- tests send headers and leave out what has a default, say what failed by itself, and docs for calling another company (#62)
+
+## 0.47.0
+
+- a project in another finds its own folders of skills and documents (#60)
+
+## 0.46.0
+
+- sawhorse ship puts a project on a server of one's own (#57)
+
+## 0.45.0
+
+- records that are written for good (#58)
+
+## 0.44.0
+
+- skills, several agents, answers from documents, and an answer once more (#56)
+
+## 0.43.0
+
+- starters with sign-in bring the pages for people's accounts (#55)
+
+## 0.42.0
+
+- make list writes a model with its page, and what a model can do is handed on in one line (#54)
+
+## 0.41.1
+
+- a test or a list beside dev leaves the page of the project alone (#53)
+
+## 0.41.0
+
+- signing in once more before something grave, passkeys, and an add-on may stand in the project's frame and speak its languages (#52)
+
+## 0.40.0
+
+- a database that isn't there is said in words, and the window's line of time in one piece (#51)
+
+## 0.39.0
+
+- money limits, files, memory, long talks and tools of other services for agents (#50)
+
+## 0.38.1
+
+- several models of a project can have noOverlap (#49)
+
+## 0.38.0
+
+- starters bring a first test and sample data (#48)
+
+## 0.37.0
+
+- sawhorse eval says how good an agent is and what became worse (#46)
+
+## 0.36.0
+
+- a terminal that is pleasant to read, and mistakes in plain words (#47)
+
+## 0.35.1
+
+- an add-on that two joined projects have is one add-on (#45)
+
+## 0.35.0
+
+- the window stands where there is no page yet, and shows records, forms and a line of time (#44)
+
+## 0.34.0
+
+- tests, sample data and a console for a project, and the history of a record on a page (#42)
+
+## 0.33.0
+
+- a layout knows which page it stands around, also while the server draws it (#43)
+
+## 0.32.0
+
+- several languages from a folder of words (#41)
+
+## 0.31.0
+
+- five projects to begin with: a web app, an agent, an API, a website, or empty (#40)
+
+## 0.30.0
+
+- who somebody is comes with their picture and their organization, and signing in speaks the language of the visitor (#39)
+
+## 0.29.0
+
+- what strangers wrote gives an agent no orders, and each person chooses what it may do (#38)
+
+## 0.28.1
+
+- a page that meets a release loads again by itself, and sendFile for pages of your own (#36)
+
+## 0.28.0
+
+- a model says with one word that it is searched (#37)
+
+## 0.27.0
+
+- a Markdown file is a page, and the next page arrives whole (#35)
+
+## 0.26.0
+
+- linked records, bookings that never overlap, money with its currency, and migrate shows table changes before they run (#34)
+
+## 0.25.0
+
+- a first project, step by step, and jobs can be run from the terminal (#33)
+
+## 0.24.0
+
+- names for models, several in a row, makers at an address of one's own (#32)
+
+## 0.23.1
+
+- a schedule from a setting no longer stops the start (#31)
+
+## 0.23.0
+
+- a whole project can stand inside another one (#30)
+
+## 0.22.0
+
+- roles, limits, schedules and instructions may change while the project runs (#29)
+
+## 0.21.0
+
+- pages arrive with their words, their title and their description (#28)
+
+## 0.20.0
+
+- a pressed link changes the page inside the frame, and what goes on in the frame stays (#27)
+
+## 0.19.0
+
+- ONLY=pages and ONLY=work start pages and background work apart (#26)
+
+## 0.18.0
+
+- two projects stand on one PostgreSQL with ordinary accounts (#25)
+
+## 0.17.2
+
+- start says first where the private packages are (#24)
+
+## 0.17.1
+
+- an add-on hears the address where the project really stands (#23)
+
+## 0.17.0
+
+- what a dead program held goes on after about four seconds (#22)
+
+## 0.16.1
+
+- a page one left lets go of its live lines (#21)
+
+## 0.16.0
+
+- people says who somebody is, one frame around all pages, and Waiting shows what waits for my yes (#20)
+
+## 0.15.1
+
+- the documentation says how to add admin pages (#19)
+
+## 0.15.0
+
+- an add-on brings pages of its own, and a second copy of the framework says so (#18)
+
+## 0.14.0
+
+- chats are an add-on, and any add-on can bring a way to reach people (#17)
+
+## 0.13.0
+
+- inner words of an unexpected error stay inside, and agents have a longest thought (#16)
+
+## 0.12.0
+
+- files that belong to records, with uploads that go on after a lost line (#15)
+
+## 0.11.0
+
+- a door for add-ons, and pages in the visitor's language (#14)
+
+## 0.10.1
+
+- a limit holds for guests who throw away their cookie (#13)
+
+## 0.10.0
+
+- useAction, limits, forgetting a person, and a start that always takes the newest version (#12)
+
+## 0.9.0
+
+- notify, inbox, mail, push and chats (#11)
+
+## 0.8.0
+
+- webhooks, style files pass the check, and parts 0.8.0 (#10)
+
+## 0.7.0
+
+- a live project rests at 80 MB at most, and useUser gives the roles (#9)
+
+## 0.6.0
+
+- jobs, listeners and workflows, the API's description and MCP (#8)
+
+## 0.5.0
+
+- **Breaks the door.** sign-in from the start, with the page /sign-in, roles, organizations, keys and mail in the configuration (#7)
+
+## 0.4.0
+
+- **Breaks the door.** the smaller kit, with its names, forms and tables from models (#6)
+
+## 0.3.1
+
+- the addresses of a project come from core (#5)
+
+## 0.3.0
+
+- models: src/models, lists on pages that change by themselves, undo and asProject (#4)
+
+## 0.2.1
+
+- the container may write where its data goes, and says whether it is well (#3)
+
+## 0.2.0
+
+- a plain address for what only reads, and a page with every part (#2)
+
+## 0.1.0
+
+- from an empty folder to an agent that answers (#1)

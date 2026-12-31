@@ -1,0 +1,58 @@
+import type { Machine } from "@sdk-e/sawhorse-core";
+import { createPeople, type People } from "@sdk-e/sawhorse-people";
+import { languageOf } from "./html.ts";
+import { urlOf, type FullConfig } from "./project.ts";
+import { remember } from "./say.ts";
+import { translatorFor } from "./words.ts";
+
+/** Signing in, as the configuration says. In development `show` gets the mails. */
+export const peopleOf = async (
+  machine: Machine,
+  { name, port, auth, mail, languages, addOns }: FullConfig,
+  show?: (text: string) => void,
+): Promise<People> => {
+  const people = await createPeople({
+    machine,
+    name,
+    auth,
+    dev: Boolean(show),
+    plugins: async () =>
+      (await Promise.all(addOns.map((one) => one.auth?.({ url: urlOf(port) }) ?? []))).flat(),
+    say: (text, headers) => translatorFor(headers && languageOf({ headers }, languages))(text),
+    mail: show
+      ? ({ to, subject }) => show(`Mail to ${to}: ${subject}`)
+      : mail && ((one) => mail.provider({ from: mail.from, ...one })),
+  });
+  const whoAsks: People["whoAsks"] = async (request) => {
+    const asked = await people.whoAsks(request);
+    await remember(machine, asked.who, request);
+    return asked;
+  };
+  return { ...people, whoAsks };
+};
+
+/** In development only: gives somebody a role, to try something as them. */
+async function giveRole(machine: Machine, request: Request): Promise<Response> {
+  const { email, role } = (await request.json()) as { email: string; role: string };
+  const text = `update people."user" set role = 'user,' || $2 where email = $1 returning email, role`;
+  return Response.json(await machine.rows(text, [email, role]));
+}
+
+/** Signing in while `sawhorse dev` runs: mails are shown instead of sent, and a change of the configuration counts at once. */
+export function peopleInDev(machine: Machine) {
+  const mails: string[] = [];
+  const show = (mail: string) => {
+    mails.splice(4);
+    mails.unshift(mail);
+    console.log(`  ${mail}`);
+  };
+  let people: People;
+  return {
+    mails,
+    show,
+    take: async (config: FullConfig) => (people = await peopleOf(machine, config, show)),
+    whoAsks: (request: Request): ReturnType<People["whoAsks"]> => people.whoAsks(request),
+    auth: (request: Request) =>
+      request.url.endsWith("/_dev/role") ? giveRole(machine, request) : people.handler(request),
+  };
+}

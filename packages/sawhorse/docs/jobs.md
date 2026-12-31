@@ -1,0 +1,111 @@
+# What happens by itself
+
+Four kinds, each with its folder. Jobs, listeners and webhooks run as the project, not as a person: they see every record. A workflow runs as whoever started it. Each run is in the record and in the window like any other call, is tried again when you say so with `retries`, and goes on after a crash.
+
+## At a time
+
+```ts
+// src/jobs/overdue-tools.ts
+import { job } from "sawhorse";
+import { gardenTool } from "../models/garden-tool.ts";
+
+export const overdueTools = job({
+  name: "overdue-tools",
+  schedule: "every weekday at 8:00",
+  timeZone: "Europe/Paris",
+  execute: () => gardenTool.count({ out: true }),
+});
+```
+
+`"every day at 8:00"`, `"every monday and friday at 9:30"`, `"every 10 minutes"`, `"every hour"`, or five fields as cron has them. Without `timeZone` it is UTC. It runs once, also when several programs serve the project. If nothing ran at that time, it is made up for once. If the last one is still at work, this one is left out. `pnpm sawhorse run overdue-tools` does it now.
+
+## After a change
+
+```ts
+// src/listeners/tool-is-back.ts
+import { listener } from "sawhorse";
+import { gardenTool } from "../models/garden-tool.ts";
+
+export const toolIsBack = listener({
+  name: "tool-is-back",
+  on: gardenTool.changed("out"),
+  execute: ({ record, before, by }) =>
+    before?.out && !record.out ? `${record.name} is back, thanks to ${by}` : "still out",
+});
+```
+
+`on` is `created()`, `changed()`, `changed("field")` or `removed()` of a model, or a list of them. It is told once for each change, whoever made it, after the change was saved. What it changes itself it isn't told.
+
+## Over days
+
+A workflow is an action nobody waits for: a button or a program gets its number and can look later. Inside, `step` keeps what was done, `sleep` waits for days, `approval` waits for a person. What you read or write before a `sleep` or an `approval` goes in a step: `await step("loan", () => loan.get(id))`. Else it stops there, and who began it hears nothing of it: the call has the reason, in the window while you develop.
+
+```ts
+// src/workflows/buy-tool.ts
+import { workflow, z } from "sawhorse";
+import { gardenTool } from "../models/garden-tool.ts";
+
+export const buyTool = workflow({
+  name: "buy-tool",
+  description: "Buys a tool the street wishes for, once somebody said yes",
+  inputSchema: z.object({ name: z.string(), price: z.number() }),
+  execute: async ({ name, price }, { approval, sleep }) => {
+    if (!(await approval("buy", { name, price }))) return "not bought";
+    await sleep("delivery", 3 * 24 * 60 * 60 * 1000);
+    return gardenTool.create({ name });
+  },
+});
+```
+
+## When a company calls
+
+A payment company, a shop or a code host tells you what happened by calling an address of yours. That is a webhook: `POST /api/webhooks/<name>`. Write that address into their settings.
+
+```ts
+// src/webhooks/tool-shipped.ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+import { webhook, z } from "sawhorse";
+import { gardenTool } from "../models/garden-tool.ts";
+
+export const toolShipped = webhook({
+  name: "tool-shipped",
+  inputSchema: z.object({ tool: z.string(), status: z.string() }),
+  verify: ({ body, headers }) => {
+    const signed = createHmac("sha256", process.env.SHOP_SECRET!).update(body).digest();
+    const given = Buffer.from(headers.get("x-signature") ?? "", "hex");
+    return given.length === signed.length && timingSafeEqual(given, signed);
+  },
+  execute: ({ tool, status }) => (status === "arrived" ? gardenTool.create({ name: tool }) : null),
+});
+```
+
+`verify` says whether it is really them: how they sign is in their documentation, and `body` is the text exactly as it came. Without a yes nothing happens and they get 403. The company hears "yes" as soon as it is written down, before `execute` runs, so nothing is lost in a crash. The same body sent twice runs once. JSON and forms are both read.
+
+`verify` may look in the models, as the project, and `input` is what the letter says. So each sender can have a secret of its own: `const { secret } = await sensor.get(input.sensor)`.
+
+## When you call a company
+
+What leaves is a tool, begun with `start`: nobody waits for it, and it only goes when all the rest is saved.
+
+```ts
+// src/tools/tell-shop.ts
+import { tool, z } from "sawhorse";
+
+export const tellShop = tool({
+  name: "tell-shop",
+  description: "Tells the shop that a tool is back",
+  retries: 5,
+  inputSchema: z.object({ url: z.url(), tool: z.string() }),
+  execute: async ({ url, ...news }, { key, signal }) => {
+    const headers = { "content-type": "application/json", "idempotency-key": key };
+    const answer = await fetch(url, { method: "POST", signal, headers, body: JSON.stringify(news) });
+    if (!answer.ok) throw new Error(`The shop answered ${answer.status}`);
+  },
+});
+```
+
+What throws is tried again, each time after a longer wait. After a crash nobody knows whether it left, so it goes once more: with the same `key`, by which the other side knows it. Does the other side not look at the key, as with most mails? Then write `effect: "send"`, and after a crash a person is asked first.
+
+## From your own code
+
+`start` begins an action or a workflow from inside another one and doesn't wait. A third argument is the moment: `start(buyTool, { name: "Saw", price: 20 }, new Date("2027-01-04"))`. It is saved together with everything else: when the action that called it fails, it never begins.

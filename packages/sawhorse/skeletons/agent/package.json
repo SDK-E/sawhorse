@@ -1,0 +1,24 @@
+{
+  "name": "{{name}}",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "sawhorse dev",
+    "build": "sawhorse build",
+    "start": "sawhorse start",
+    "check": "tsc",
+    "test": "sawhorse test"
+  },
+  "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.128",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sawhorse": "{{version}}"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "create-sawhorse",
+  "version": "0.0.0",
+  "description": "Starts a project: pnpm dlx github:SDK-E/sawhorse my-app",
+  "license": "MIT",
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/sawhorse/create"
+  },
+  "type": "module",
+  "bin": {
+    "create": "./create.js"
+  },
+  "files": [
+    "create.js"
+  ]
+}
