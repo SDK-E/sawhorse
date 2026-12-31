@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-people",
-  "version": "0.17.1",
+  "version": "0.17.2",
   "description": "Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name",
   "license": "MIT",
   "homepage": "https://sawhorse.sdk.enterprises",
@@ -10,6 +10,7 @@
     "directory": "packages/people"
   },
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": "./dist/index.js",
     "./react": "./dist/react/index.js",

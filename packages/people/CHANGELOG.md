@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.17.2
+
+- a page takes only what it uses, less than half the script before it can be pressed (#28)
+
 ## 0.17.1
 
 - each address has its own count behind several servers, and reading isn't counted for who is signed in (#25)
