@@ -1,0 +1,55 @@
+{
+  "name": "@sdk-e/sawhorse-search",
+  "version": "0.7.1",
+  "description": "One search over everything a person may read, from all models of a project",
+  "license": "MIT",
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/search"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./react": "./dist/react.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 5,
+    "lines": 535
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@sdk-e/sawhorse-core": "0.44.6",
+    "@sdk-e/sawhorse-files": "0.8.2",
+    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sawhorse": "0.59.5"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "sawhorse": ">=0.28.0"
+  },
+  "keywords": [
+    "sawhorse-add-on"
+  ],
+  "dependencies": {
+    "marked": "^18.4.4",
+    "unpdf": "^3.1.0"
+  }
+}
