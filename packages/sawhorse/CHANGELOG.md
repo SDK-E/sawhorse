@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.9
+
+- a page takes only what it uses, less than half the script before it can be pressed (#95)
+
 ## 0.59.8
 
 - parts of a page that want to know the same ask once (#94)
