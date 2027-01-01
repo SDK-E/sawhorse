@@ -54,7 +54,7 @@ export function useList<M extends Readable>(
   const { limit, skip = 0 } = options as { limit?: number; skip?: number };
   const size = Math.min(limit ?? 100, PIECE);
   const asks = limit === undefined ? options : { ...options, limit: size };
-  const address = addressOf(name, asks);
+  const address = listOf(name, asks);
   const known = useContext(VisitContext).known(address) as Row<M>[] | undefined;
   const [seen, setSeen] = useState<Seen<Row<M>>>(
     known ? { parts: [known], address } : { parts: [] },
@@ -64,7 +64,7 @@ export function useList<M extends Readable>(
   const wanted = times * (limit ?? size);
   useEffect(() => {
     const at = (part: number) =>
-      part === 0 ? address : addressOf(name, { ...asks, skip: skip + part * size });
+      part === 0 ? address : listOf(name, { ...asks, skip: skip + part * size });
     const keep = (next: Partial<Seen<Row<M>>>) =>
       setSeen((before) => ({ parts: before.parts, address, ...next }));
     const before = seen.address === address ? seen.parts.length : 0;
@@ -127,7 +127,7 @@ export async function bring<R>(
 }
 
 /** Asks for all parts of a list, and again when anybody changes something in it. */
-function follow<R>(
+export function follow<R>(
   name: string,
   { at, before, ...pieces }: Pieces & { at: (part: number) => string },
   now: boolean,
@@ -176,9 +176,11 @@ function joined<R extends { id?: unknown }>(parts: R[][], size: number): R[] {
   return [...new Map(rows.map((row) => [row.id, row])).values()];
 }
 
+export const listOf = (name: string, asks: object): string =>
+  addressOf(name, { names: true, next: true, ...asks });
 /** A model that is named in `with` is only its name there. */
 export function addressOf(name: string, options: object): string {
-  const said = JSON.stringify({ names: true, next: true, ...options }, (_, one) => {
+  const said = JSON.stringify(options, (_, one) => {
     if (one === Infinity) return "all"; // JSON has no word for it
     return one?.kind === "model" ? one.name : one;
   });

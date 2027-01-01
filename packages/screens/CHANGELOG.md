@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.36.0
+
+- useGroups brings counts and sums to a page (#68)
+
 ## 0.35.3
 
 - a page may ask about thousands of records by name (#67)

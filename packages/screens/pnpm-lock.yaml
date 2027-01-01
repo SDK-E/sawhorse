@@ -193,8 +193,8 @@ importers:
         version: 1.23.0(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
     devDependencies:
       '@sdk-e/sawhorse-maker':
-        specifier: 0.13.0
-        version: 0.13.0(vite@8.4.5(@types/node@26.6.12))
+        specifier: 0.14.0
+        version: 0.14.0(vite@8.4.5(@types/node@26.6.12))
       '@types/react':
         specifier: ~19.2.0
         version: 19.2.18
@@ -598,8 +598,8 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@sdk-e/sawhorse-maker@0.13.0':
-    resolution: {integrity: sha512-jAGRdkOwALHTewi1po5ubuA3YsJDTzyf0/8MDf1QUwRefFWLKa5X3EGcJtuE12SfY+oPsY5W/zeUp+ENIbJrjQ==}
+  '@sdk-e/sawhorse-maker@0.14.0':
+    resolution: {integrity: sha512-YakTGhNUyOuMA2BWlLJ5iLAtpPQ2fwlHOSGDmemo1Iv2vu9UPomVtA6LS6oeZNX4BubhoYQ2HV0019oaiUmruw==}
     hasBin: true
 
   '@swc/helpers@0.5.24':
@@ -1341,7 +1341,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@sdk-e/sawhorse-maker@0.13.0(vite@8.4.5(@types/node@26.6.12))':
+  '@sdk-e/sawhorse-maker@0.14.0(vite@8.4.5(@types/node@26.6.12))':
     dependencies:
       '@types/node': 26.6.12
       oxfmt: 0.84.0

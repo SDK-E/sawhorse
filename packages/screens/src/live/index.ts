@@ -5,6 +5,7 @@ export { Approval, type ApprovalProps } from "./approval.tsx";
 export { AgentChoices } from "./choices.tsx";
 export { useAction, type Doing } from "./action.ts";
 export { History, type HistoryProps } from "./history.tsx";
+export { useGroups, type Grouped } from "./groups.ts";
 export { useList, type Listed } from "./list.ts";
 /** For a conversation drawn your own way: a call with all it called, as it moves. */
 export { isAsked, isOver, useCall, type Call } from "./client.ts";
