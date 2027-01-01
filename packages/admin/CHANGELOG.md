@@ -1,5 +1,9 @@
 # What changed in admin
 
+## 0.4.1
+
+- the lists of records hold no link within a link, and sort and filter as every table (#12)
+
 ## 0.4.0
 
 - administrators are told what fails by itself, and see when each job last succeeded (#10)

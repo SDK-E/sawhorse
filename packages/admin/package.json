@@ -1,8 +1,12 @@
 {
   "name": "@sdk-e/sawhorse-admin",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Pages for whoever runs a project: every model, action, person, queue and agent of it, made from what the project already says",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",
@@ -32,20 +36,20 @@
     "maker": "maker"
   },
   "devDependencies": {
-    "@sdk-e/sawhorse-core": "0.44.6",
-    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@sdk-e/sawhorse-core": "0.45.0",
+    "@sdk-e/sawhorse-maker": "0.13.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sawhorse": "0.59.5"
+    "sawhorse": "0.65.0"
   },
   "dependencies": {
     "hono": "^5.0.5"
   },
   "peerDependencies": {
     "react": "^19",
-    "sawhorse": ">=0.15.0"
+    "sawhorse": ">=0.65.0"
   },
   "keywords": [
     "sawhorse-add-on"

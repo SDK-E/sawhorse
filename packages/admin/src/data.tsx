@@ -5,37 +5,35 @@ import { useAction, useList, Value } from "sawhorse/react";
 import { Lines, Until, useAsked, type Field, type Known, type Line, type Row } from "./know.tsx";
 import { titleOf } from "./links.tsx";
 
-const PAGE = 50;
+const LEADS = new Set(["link", "file", "image"]);
 const CREATED = { name: "created", label: "Created", type: "" };
 const useRows = (model: Known, options: object) =>
-  useList(model as never, options) as Asked & { rows: Row[] };
+  useList(model as never, options) as unknown as Omit<ReturnType<typeof useList>, "rows"> & {
+    rows: Row[];
+  };
 
 /** The records of a model that whoever looks may see. */
 export function Records({ model }: { model: Known }) {
   const { name, title, fields = [] } = model;
   const [text, setText] = useState("");
-  const [sort, setSort] = useState({ column: "created", descending: true });
-  const [limit, setLimit] = useState(PAGE);
   const found = useAsked<string[]>(`/api/admin/find/${name}?text=${encodeURIComponent(text)}`);
-  const order = (sort.descending ? "-" : "") + sort.column;
-  const list = useRows(model, { limit, order, ...(text && { where: { id: found.value ?? [] } }) });
+  const only = text && { where: { id: found.value ?? [] } };
+  const list = useRows(model, { order: "-created", ...only });
   const short = fields.filter(({ type }) => type !== "longText").slice(0, 6);
+  // The first column leads to the record, so it can't be one that leads somewhere itself.
+  const first = short.find(({ type }) => !LEADS.has(type)) ?? CREATED;
+  const columns = [first, ...[...short, CREATED].filter((one) => one !== first)];
   return (
     <Page title={title} back={{ label: "Data", href: "/admin/data" }} wide>
       <TextField label="Search" type="search" value={text} onChange={setText} />
       {model.writes && <Form label="Add" model={model} />}
       <Table
         label={title}
-        of={{ of: { name, fields: [...short, CREATED] }, rows: list.rows }}
-        {...{ sort, onSort: setSort }}
+        of={{ ...list, of: { name, fields: columns } } as never}
+        filters={short.flatMap(({ type, name: one }) => (/image|file/.test(type) ? [] : [one]))}
         href={({ id }) => `/admin/data/${name}/${id}`}
         empty={<EmptyState title={emptyOf(model, text, list)} loading={list.loading} />}
       />
-      {list.rows.length === limit && (
-        <Button variant="ghost" onPress={() => setLimit(limit + PAGE)}>
-          Show more
-        </Button>
-      )}
     </Page>
   );
 }
