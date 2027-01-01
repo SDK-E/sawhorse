@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.47.0
+
+- a list never gives fewer than there are without a word (#76)
+
 ## 0.46.0
 
 - counts and sums in groups, by field and by month (#75)

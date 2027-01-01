@@ -8,6 +8,7 @@ import { quoted, tableOf, type Rule, type Rules } from "./rule.ts";
 import { sql } from "./save.ts";
 import type { Apart } from "./apart.ts";
 import type { Described } from "./shape.ts";
+import { ALONG, upToLimit, USUAL, wanted } from "./more.ts";
 import { groupsText, MOST_GROUPS, type Group, type GroupBy, type GroupOptions } from "./groups.ts";
 import { orderText, Question, whereText, type Asked } from "./where.ts";
 import {
@@ -71,10 +72,13 @@ export interface ListOptions<R, W = object, J = With> {
   order?: By<R> | `-${By<R>}`;
   /** True: each record has `names` too, what people call it and all it leads to: `{ id: "Basil", bed: "North" }`. For tables. */
   names?: boolean;
-  /** Left out: 100, and a line in the log when there are more. `Infinity` gives all there are. */
+  /** Left out: 100, and an error while you build when there are more, a line in the log once it is live. `Infinity` gives all there are. */
   limit?: number;
   skip?: number;
 }
+
+/** As a list, and only those after this id. */
+type Asks = ListOptions<any, any, any> & { after?: string };
 
 type By<R> = (keyof R & string) | `${keyof R & string}.${string}`;
 
@@ -95,6 +99,13 @@ export interface Model<F extends z.ZodRawShape = any> extends Described {
   list<const W extends With = {}>(
     options?: ListOptions<RecordOf<F>, WhereOf<F>, W>,
   ): Promise<Joined<F, W>[]>;
+  /** All of them, one after the other, and never more than a piece in memory. Also while they change. In no order of yours. `for await (const one of plant.each({ where }))` */
+  each<const W extends With = {}>(
+    options?: Omit<ListOptions<RecordOf<F>, WhereOf<F>, W>, "order" | "limit" | "skip"> & {
+      /** How many at once. Left out: 500. */
+      at?: number;
+    },
+  ): AsyncGenerator<Joined<F, W>>;
   count(where?: WhereOf<F>): Promise<number>;
   /** Counts and adds up, in groups: `{ by: ["paidOn:month", "kind"], sum: "price" }`. As the list: only what this person may see. */
   groups<const B extends GroupBy<RecordOf<F>> = never, const S extends keyof F & string = never>(
@@ -212,31 +223,52 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     const question = new Question(find);
     const row = rowText(this, options.with, question, 1);
     const text = `select ${row} as row from ${this.#table} t where id = ${question.give(id, "text")}`;
-    const [found] = await this.#rows<W>(text, question.values, options.with);
+    const [found] = await this.#rows<W>(text, question.values, options);
     if (!found) throw new SawhorseError("not_found", `There is no such ${this.name}.`);
     return found;
   };
 
   /** The question as it goes to the database, with all it looks into. */
-  asks = (options: ListOptions<any> = {}): Question & { text: string } => {
-    const { where, order = "-created", limit = 100, skip = 0 } = options;
-    const question = new Question(find);
+  asks = (options: Asks = {}, along = Infinity): Question & { text: string } => {
+    const { where, order = "-created", limit = USUAL, skip = 0, after } = options;
+    const question = Object.assign(new Question(find), { along });
     const row =
       rowText(this, options.with, question, limit) +
       (options.names ? ` || ${namesText(this, question)}` : "");
     const text = `select ${row} as row from ${this.#table} t
-      where ${whereText(this, where, question)}${someText(this, options.with, question)}
+      where ${whereText(this, where, question)}${after === undefined ? "" : ` and t.id > ${question.give(after, "text")}`}${someText(this, options.with, question)}
       order by ${orderText(this, order, question)} limit ${question.give(upTo(limit), "int")} offset ${question.give(skip, "int")}`;
     return Object.assign(question, { text });
   };
 
   list = async <const W extends With = {}>(options?: ListOptions<RecordOf<F>, WhereOf<F>, W>) => {
-    const { limit = USUAL + 1 } = options ?? {};
-    const { text, values } = this.asks({ ...options, limit });
-    const rows = await this.#rows<W>(text, values, options?.with, options?.names);
-    if (options?.limit !== undefined || rows.length <= USUAL) return rows;
-    sayMore(this.name);
-    return rows.slice(0, USUAL);
+    const { limit, skip } = options ?? {};
+    // Who says where to begin knows that there are more.
+    if (skip !== undefined && limit !== undefined) return this.piece<W>(options as Asks);
+    const rows = await this.piece<W>({ ...options, limit: wanted(limit) } as Asks);
+    return upToLimit(this.name, rows, limit);
+  };
+
+  /** So many as were said, and no word about more. For a page, what comes `along` has an end. */
+  piece = async <const W extends With = {}>(options: Asks, along = Infinity) => {
+    const { text, values } = this.asks(options, along);
+    return this.#rows<W>(text, values, options as { with?: W; names?: boolean }, along);
+  };
+
+  each = async function* (
+    this: Kept<F>,
+    { at = PIECE, ...options }: Asks & { at?: number } = {},
+  ): AsyncGenerator<any> {
+    for (let after: string | undefined = ""; after !== undefined;) {
+      const rows: { id: string }[] = await this.piece({
+        ...options,
+        after,
+        order: "id",
+        limit: at,
+      });
+      yield* rows;
+      after = rows.length < at ? undefined : rows.at(-1)?.id;
+    }
   };
 
   count = async (where?: WhereOf<F>): Promise<number> => {
@@ -297,12 +329,17 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
   #from = (values: object): string =>
     `select ${columns(values)} from jsonb_populate_record((select e from ${this.#table} e where false), $1)`;
 
-  async #rows<W extends With>(text: string, values: unknown[], along?: W, named?: boolean) {
-    const question = new Question(find);
+  async #rows<W extends With>(
+    text: string,
+    values: unknown[],
+    options: { with?: W; names?: boolean } = {},
+    along = Infinity,
+  ) {
+    const question = Object.assign(new Question(find), { along });
     return (await asked<{ row: Record<string, unknown> }>(this.name, text, values)).map(
       ({ row }) => {
-        const names = named && { names: row["names"] };
-        return { ...clean(this, row, along, question), ...names } as Joined<F, W>;
+        const names = options.names && { names: row["names"] };
+        return { ...clean(this, row, options.with, question), ...names } as Joined<F, W>;
       },
     );
   }
@@ -332,16 +369,8 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
   }
 }
 
-/** How many a list gives when nobody says. */
-const USUAL = 100;
-const told = new Set<string>();
-function sayMore(name: string): void {
-  if (!told.has(name))
-    console.warn(
-      `${name}.list() gives ${USUAL}, and there are more. Say limit: Infinity for all of them, or the limit you want.`,
-    );
-  told.add(name);
-}
+/** What `each` brings at once. */
+const PIECE = 500;
 
 const columns = (values: object): string => Object.keys(values).map(quoted).join(", ");
 
@@ -450,8 +479,11 @@ function toolsOf(made: Model, untrusted: boolean): Tools {
 }
 
 /** What a list would look into, before it does. */
+/** The same as a question that isn't asked yet, for a page: what comes along with a record has an end there. */
 export const asksOf = (made: Model, options: object): Question =>
-  (made as unknown as Kept<any>).asks(options);
+  (made as unknown as Kept<any>).asks(options, ALONG);
+export const pieceOf = (made: Model, options: object): Promise<object[]> =>
+  (made as unknown as Kept<any>).piece(options, ALONG);
 export const asksGroupsOf = (made: Model, options: object): Question =>
   (made as unknown as Kept<any>).asksGroups(options);
 

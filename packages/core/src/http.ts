@@ -8,7 +8,7 @@ import { errorOf, type Call } from "./call.ts";
 import { SawhorseError } from "./error.ts";
 import type { Webhook } from "./happens.ts";
 import type { Asker, Machine } from "./machine.ts";
-import { asksGroupsOf, asksOf, type Model } from "./model.ts";
+import { asksGroupsOf, asksOf, pieceOf, type Model } from "./model.ts";
 import { meant } from "./nearest.ts";
 import { describeOffers, offersIn, type Offer } from "./offer.ts";
 import { withRoles } from "./rights.ts";
@@ -385,9 +385,9 @@ export function mustBeFresh(since?: Date): void {
 /** What pages show of the models: each person gets what the rules allow. */
 function addModels(app: Hono<Env>, machine: Machine, project: () => Project): void {
   const find = (name: string) => named(project().things, "model", name) as Model;
-  app.get("/api/models/:name", async (c) => {
+  app.on(ASKS, "/api/models/:name", async (c) => {
     const made = find(c.req.param("name"));
-    const { next, ...options } = asked(c.req.query("options"));
+    const { next, ...options } = await asked(c);
     const { models, most } = asksOf(made, options);
     const all = [made.name, ...models];
     for (const name of all) c.var.may(`list-${name}`);
@@ -395,11 +395,11 @@ function addModels(app: Hono<Env>, machine: Machine, project: () => Project): vo
     // So that a page knows what to listen for.
     c.header("x-models", all.join(","));
     const limit = options.limit + (next ? 1 : 0);
-    return c.json(await machine.read(c.var.by, () => made.list({ ...options, limit })));
+    return c.json(await machine.read(c.var.by, () => pieceOf(made, { ...options, limit })));
   });
-  app.get("/api/models/:name/groups", async (c) => {
+  app.on(ASKS, "/api/models/:name/groups", async (c) => {
     const made = find(c.req.param("name"));
-    const { limit: _, ...options } = asked(c.req.query("options"));
+    const { limit: _, ...options } = await asked(c);
     const names = [made.name, ...asksGroupsOf(made, options).models];
     for (const name of names) c.var.may(`list-${name}`);
     c.header("x-models", names.join(","));
@@ -428,15 +428,37 @@ const TOO_MANY = "That may be too much at once. Say a smaller limit, also in wit
 const newsOf = (machine: Machine, id: string) => (hear: (one: unknown) => void) =>
   machine.listen(id, hear);
 
-/** How a page asks for a list, in its address. It gets 500 at most, and with `next` one more: then it knows that there are more. */
-function asked(text = "{}"): { limit: number; next?: boolean } {
-  try {
-    const options = parsed(text) as { limit?: number };
-    return { ...options, limit: Math.min(Number(options.limit ?? 100), 500) };
-  } catch {
+/** In an address, or as what is sent: a question that names a thousand records is too long for an address. */
+const ASKS = ["GET", "POST"];
+/** More than that comes in pieces. */
+const AT_ONCE = 500;
+
+/** How a page asks for a list. With `next` it gets one more: then it knows that there are more. */
+async function asked(c: Here): Promise<{ limit: number; next?: boolean }> {
+  const said =
+    c.req.method === "POST"
+      ? ((await jsonOf(c)) as { options?: object }).options
+      : parsed(c.req.query("options") ?? "{}");
+  if (!said || typeof said !== "object")
     throw new SawhorseError("invalid_input", 'options is JSON: { "where": { … }, "limit": 20 }.');
-  }
+  const { limit = 100, ...options } = said as { limit?: number; with?: object };
+  if (!(limit <= AT_ONCE))
+    throw new SawhorseError(
+      "invalid_input",
+      `${AT_ONCE} at once at most. Ask for the next with skip.`,
+    );
+  return { ...options, ...(options.with && { with: wholeIn(options.with) }), limit };
 }
+/** JSON has no word for Infinity. What comes along may be wanted whole: `"limit": "all"`. */
+const wholeIn = (along: object): object =>
+  Object.fromEntries(
+    Object.entries(along).map(([name, one]) => {
+      if (!one || typeof one !== "object") return [name, one];
+      const { limit, with: inner } = one;
+      const all = limit === "all" && { limit: Infinity };
+      return [name, { ...one, ...all, ...(inner && { with: wholeIn(inner) }) }];
+    }),
+  );
 
 /** News as they come. For a call: null when it moved, else what it tells. The same twice in a row is told once. */
 const live = (c: Here, listen: (hear: (news: unknown) => void) => () => void): Response =>

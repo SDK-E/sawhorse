@@ -1,3 +1,4 @@
+import { upToLimit, USUAL, wanted } from "./more.ts";
 import type { z } from "zod";
 import { SawhorseError } from "./error.ts";
 import type { Link } from "./field.ts";
@@ -77,11 +78,6 @@ function wayFrom(of: Asked, to: string, said: string | undefined): string {
   return said ?? ways[0]!;
 }
 const wrong = (words: string): SawhorseError => new SawhorseError("invalid_input", words);
-/** Without a number the database would give all there is: that has to be said. */
-const whole = (limit: number): number => {
-  if ((Number.isInteger(limit) && limit >= 0) || limit === Infinity) return limit;
-  throw wrong("A limit is a whole number, or Infinity.");
-};
 /** As the database takes it. */
 export const upTo = (limit: number): number | null => (limit === Infinity ? null : limit);
 
@@ -96,16 +92,19 @@ export function rowText(
   times: number,
   at = "t",
 ): string {
-  question.most = Math.max(question.most, whole(times));
+  question.most = Math.max(question.most, times);
   const more = each(model, all, question).map(([name, one]) => {
-    const { of, by, with: inner, count, limit = 100, order = "-created" } = one;
+    const { of, by, with: inner, count, limit, order = "-created" } = one;
     question.models.add(of.name);
     const next = `${at}w`;
     const from = `from ${hangsOn(name, one, question, at, next)}`;
     if (count) return `${text(name)}, (select count(*)::int ${from})`;
-    const row = rowText(of, inner, question, by ? times * whole(limit) : times, next);
+    const take = wanted(limit, question.along);
+    // All of them are seldom many. Where they are, it is said.
+    const usual = limit === undefined || take > question.along ? USUAL : limit;
+    const row = rowText(of, inner, question, by ? times * usual : times, next);
     if (!by) return `${text(name)}, (select ${row} ${from})`;
-    const some = `${from} order by ${orderText(of, order, question, next)} limit ${question.give(upTo(limit), "int")}`;
+    const some = `${from} order by ${orderText(of, order, question, next)} limit ${question.give(upTo(take), "int")}`;
     return `${text(name)}, (select coalesce(jsonb_agg(r.one), '[]') from (select ${row} as one ${some}) r)`;
   });
   return more.length > 0
@@ -159,7 +158,8 @@ export function clean(model: Asked, row: Row, all: With | undefined, question: Q
       const one = along.get(key);
       if (!one || one.count) return [key, value];
       const inside = (it: unknown) => clean(one.of, it as Row, one.with, question);
-      return [key, Array.isArray(value) ? value.map(inside) : inside(value)];
+      if (!Array.isArray(value)) return [key, inside(value)];
+      return [key, upToLimit(one.of.name, value, one.limit, question.along).map(inside)];
     }),
   );
 }

@@ -168,10 +168,6 @@ test("a page lists what is one's own, hears when it changes, and can't write by 
   await send("/api/actions/note", { words: "Ben's" }, ben);
   expect((await reader.read()).value).toContain('data: "thought"');
   await reader.cancel();
-  const list = async (options: object) =>
-    live.request(`/api/models/thought?options=${encodeURIComponent(JSON.stringify(options))}`, {
-      headers: ana,
-    });
   expect(await (await list({ where: { done: false } })).json()).toMatchObject([
     { words: "buy seeds" },
   ]);
@@ -199,6 +195,31 @@ test("a page lists what is one's own, hears when it changes, and can't write by 
     expect((await list({ with: { answers: { of: "answer", limit } } })).status).toBe(400);
   expect((await live.request("/api/live?of=thought,nothing")).status).toBe(404);
   expect((await send("/api/actions/create-thought", { words: "x" })).status).toBe(404);
+});
+
+/** What Ana's page asks. */
+const list = async (options: object) =>
+  live.request(`/api/models/thought?options=${encodeURIComponent(JSON.stringify(options))}`, {
+    headers: ana,
+  });
+
+test("a page gets no fewer than it asked for without a word, also for a thousand records by name", async () => {
+  // All of what comes along, and never fewer at once than were asked for without a word.
+  const mine = { words: "buy seeds" };
+  const whole = await list({ where: mine, with: { answers: { of: "answer", limit: "all" } } });
+  expect(await whole.json()).toMatchObject([{ words: "buy seeds", answers: [] }]);
+  expect((await list({ limit: 501 })).status).toBe(400);
+  // A question too long for an address comes as what is sent, and is answered the same.
+  const long = {
+    where: {
+      words: ["buy seeds", ...Array.from({ length: 3000 }, (_, n) => `${n}-`.padEnd(21, "x"))],
+    },
+  };
+  const sent = await send("/api/models/thought", { options: long });
+  expect(sent.headers.get("x-models")).toBe("thought");
+  expect(await sent.json()).toMatchObject([{ words: "buy seeds" }]);
+  const sums = await send("/api/models/thought/groups", { options: { ...long, by: "done" } });
+  expect(await sums.json()).toEqual([{ done: false, count: 1 }]);
 });
 
 /** Signed in by a header. */

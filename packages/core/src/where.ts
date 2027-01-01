@@ -34,6 +34,8 @@ export class Question {
   readonly models = new Set<string>();
   /** How many records it may bring at most. */
   most = 0;
+  /** What comes along with each record ends here, also where all of it was asked for. */
+  along = Infinity;
   readonly find: (name: string) => Asked;
   constructor(find: (name: string) => Asked) {
     this.find = find;
