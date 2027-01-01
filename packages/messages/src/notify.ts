@@ -2,8 +2,8 @@ import { asProject, start } from "@sdk-e/sawhorse-core";
 import { z } from "zod";
 import { notification } from "./models.ts";
 
-/** A person's id, everybody with a role (with `of: who`, those in the organization this person works in), or somebody without an account. */
-export type To = string | { role: string; of?: string | undefined } | { email: string };
+/** A person's id, everybody with a role (with `of: who`, those in the organization this person works in), or somebody without an account, whose `language` you may know. */
+export type To = string | z.input<typeof role> | z.input<typeof mail>;
 /** A title is enough. */
 export type Message = Omit<z.input<typeof notification.schema>, "read" | "question"> & {
   /** The same for who reads another language: `{ fr: { title: "…" } }`. */
@@ -11,7 +11,7 @@ export type Message = Omit<z.input<typeof notification.schema>, "read" | "questi
 };
 
 const role = z.strictObject({ role: z.string().min(1), of: z.string().optional() });
-const mail = z.strictObject({ email: z.email().toLowerCase() });
+const mail = z.strictObject({ email: z.email().toLowerCase(), language: z.string().optional() });
 /** The call that tells it. Its `execute` is where the machine is. */
 export const TELL = {
   kind: "message",

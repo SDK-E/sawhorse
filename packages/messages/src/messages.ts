@@ -3,7 +3,7 @@ import { address, choice, notification, seen } from "./models.ts";
 import { WORDS, wordsFor, type Here, type MessagesOptions, type Way } from "./options.ts";
 import { connected, ownOf, stop } from "./own.ts";
 import { keysOf, makeKeys, push, safe, WORKER } from "./outside.ts";
-import { askingOf, HEAR_QUESTIONS, isOpen, sendingOf } from "./send.ts";
+import { HEAR_QUESTIONS, isOpen, sendingOf } from "./send.ts";
 
 /** Tells people what happened, and listens where they are. */
 export async function createMessages(options: MessagesOptions) {
@@ -15,14 +15,7 @@ export async function createMessages(options: MessagesOptions) {
     /** For `machine.apply`, and for whatever lists what the project remembers. */
     models: [notification, address, choice] as Model[],
     /** For the machine's `find`. Those of the kind `action` are for pages too. */
-    actions: [
-      askingOf(here),
-      ...sendingOf(here),
-      ...ownOf(here),
-      connected,
-      stop,
-      makeKeys,
-    ] as Action[],
+    actions: [...sendingOf(here), ...ownOf(here), connected, stop, makeKeys] as Action[],
     /** Answers all below `/api/messages/`, before anything asks who it is: a mail has no cookie. */
     async handler(request: Request): Promise<Response> {
       const [first = "", second = ""] = new URL(request.url).pathname.split("/").slice(3);
@@ -48,7 +41,7 @@ async function pageOf(here: Here, id: string, what: string, act: boolean): Promi
   const [found] = await seen(machine, () => notification.list({ where: { id } }));
   if (!found) return show(WORDS.over);
   const { title, text: more, question, kind, owner } = found;
-  const words = await wordsFor(here, owner);
+  const words = wordsFor(here, await here.languageOf?.(owner));
   if (what === "stop") {
     if (!act) return show(title, press("stop", words.stop));
     await machine.start(stop, { owner, off: kind ? `${kind}:mail` : "mail" }, { who: null });

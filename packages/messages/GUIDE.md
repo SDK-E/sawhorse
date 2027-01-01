@@ -6,7 +6,7 @@ Projects get this through `sawhorse`. In any action, job, workflow or listener:
 
     await notify(loan.owner, { title: "Your drill is late", url: `/loans/${loan.id}`, kind: "late-tool" });
 
-- To: a person's id, `{ role: "keeper" }`, or `{ email }` without an account.
+- To: a person's id, `{ role: "keeper" }`, or `{ email, language? }` without an account.
 - It is always in the inbox. Then it takes the first way that reaches them: browsers and accounts they connected, else mail. `channels: ["mail", "push"]` takes all of these, `[]` none.
 - `about: "loan-12"`: a newer one takes the place of one that wasn't read. `urgent`: also in quiet hours. `required`: also when they turned it off. `sender`, `replyTo`: of its mail.
 - Nothing goes when the call that says it fails. One that couldn't leave is tried again for an hour, with the same `Message-ID`.

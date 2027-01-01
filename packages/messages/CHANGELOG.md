@@ -1,5 +1,9 @@
 # What changed in messages
 
+## 0.10.0
+
+- a mail to somebody without an account is in a language that was given (#21)
+
 ## 0.9.1
 
 - push goes to the services of browsers (#20)

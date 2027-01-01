@@ -58,10 +58,9 @@ export interface MessagesOptions {
 }
 export type Here = MessagesOptions;
 export type Words = typeof WORDS;
-/** What this package says itself, in the language of this person. */
-export async function wordsFor({ languageOf, say }: Here, who: string): Promise<Words> {
+/** What this package says itself, in this language. */
+export function wordsFor({ say }: Here, language?: string): Words {
   if (!say) return WORDS;
-  const language = await languageOf?.(who);
   const all = Object.entries(WORDS).map(([key, text]) => [key, say(text, language)]);
   return Object.fromEntries(all) as Words;
 }

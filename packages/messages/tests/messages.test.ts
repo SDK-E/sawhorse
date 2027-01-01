@@ -207,3 +207,18 @@ test("each is told in their own language, also what the mail says itself", async
   expect(mails.find(({ to }) => to.startsWith("ana"))!.text).toContain("Ouvrir: https://");
   expect((await inbox("ana"))[0].title).toBe("Il est tard");
 });
+
+test("somebody without an account is told in the language that was given, else in the usual one", async () => {
+  house = await build({
+    languageOf: async () => undefined,
+    say: (text, language) => (language === "fr" && text === "Open" ? "Ouvrir" : text),
+  });
+  const { run, mails } = house;
+  const message = { title: "Sign it", url: "/", in: { fr: { title: "À signer" } } };
+  await run(null, () => notify({ email: "zoe@example.test", language: "fr" }, message));
+  await run(null, () => notify({ email: "max@example.test" }, message));
+  await expect.poll(() => mails.length).toBe(2);
+  const textOf = (who: string) => mails.find(({ to }) => to.startsWith(who))!.text;
+  expect(textOf("zoe")).toMatch(/^À signer[^]*Ouvrir: https:/);
+  expect(textOf("max")).toMatch(/^Sign it[^]*Open: https:/);
+});

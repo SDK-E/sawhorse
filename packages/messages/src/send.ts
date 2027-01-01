@@ -6,14 +6,15 @@ import { address, choiceOf, notification, quietFor, seen, type Told } from "./mo
 import { notify, TELL, type Given, type Message } from "./notify.ts";
 import { inner, wayTo, wordsFor, type Here, type Way } from "./options.ts";
 
-/** Of the `notification-address` it has the id. A mail address has none. */
-type Place = { channel: string; to: string; id?: string };
+/** Of the `notification-address` it has the id. A mail address has none, and the language of its reader. */
+type Place = { channel: string; to: string; id?: string; language?: string | undefined };
+type Due = { id: string; language?: string | undefined };
 
 /** False: this way leads nowhere any more. */
 async function send(here: Here, place: Place, told: Told, key: string, context: Context) {
-  const { channel, to, id } = place;
+  const { channel, to, id, language } = place;
   if (here.show) here.show(`${channel} to ${told.owner}: ${told.title}`);
-  else if (!id) await here.mail?.(mailOf(here, await wordsFor(here, told.owner), told, to, key));
+  else if (!id) await here.mail?.(mailOf(here, wordsFor(here, language), told, to, key));
   else if ((await wayTo(here, channel)?.execute({ ...told, to, key }, context)) === false) {
     await asProject(() => address.remove(id));
     return false;
@@ -22,7 +23,7 @@ async function send(here: Here, place: Place, told: Told, key: string, context: 
 }
 
 /** What there is to send now, and all ways to this person that they didn't turn off: the newest first, mail last. */
-async function plan(here: Here, id: string) {
+async function plan(here: Here, { id, language: known }: Due) {
   const { machine, mail, show, emailOf } = here;
   const found = await seen(machine, async () => {
     const [told] = await notification.list({ where: { id } });
@@ -39,7 +40,8 @@ async function plan(here: Here, id: string) {
   const { told, ways, wish, owner, kind = "", required, channels } = found;
   // Asked once the reading above is over: a database inside the process has one connection.
   const email = owner.startsWith("mail:") ? owner.slice(5) : await emailOf?.(owner);
-  if (email && (mail || show)) ways.push({ channel: "mail", to: email });
+  const language = known ?? (await here.languageOf?.(owner));
+  if (email && (mail || show)) ways.push({ channel: "mail", to: email, language });
   const isOff = ({ channel }: Place) =>
     !required && [kind, channel, `${kind}:${channel}`].some((one) => wish.off?.includes(one));
   const open = ways.filter((way) => channels?.includes(way.channel) !== false && !isOff(way));
@@ -64,8 +66,8 @@ async function goThrough(ways: Place[], all: boolean, go: (place: Place) => Prom
 
 /** Tried again for about an hour: after 1 second, 2, 4 and so on. */
 const deliverOf = (here: Here) =>
-  inner("deliver-notification", 11, async ({ id }: { id: string }, context) => {
-    const planned = await plan(here, id);
+  inner("deliver-notification", 11, async (due: Due, context) => {
+    const planned = await plan(here, due);
     if (!planned) return undefined;
     const { told, open, quiet } = planned;
     if (quiet > 0) await context.sleep(`quiet at ${new Date().toISOString()}`, quiet);
@@ -84,20 +86,22 @@ const ownersOf = async ({ having }: Here, to: Exclude<Given["to"], string>): Pro
 export function sendingOf(here: Here): Action[] {
   const deliver = deliverOf(here);
   const execute: Action<Given>["execute"] = async ({ to, in: other = {}, ...message }, context) => {
+    const known = typeof to === "object" && "email" in to ? to.language : undefined;
+    const languageOf = async (one: string) => known ?? here.languageOf?.(one);
     const all = await context.step("who", async () => {
       const owners = typeof to === "string" ? [to] : await ownersOf(here, to);
-      return Promise.all(owners.map(async (one) => [one, await here.languageOf?.(one)] as const));
+      return Promise.all(owners.map(async (one) => [one, await languageOf(one)] as const));
     });
     await asProject(async () => {
       for (const [owner, language = ""] of all) {
         const old = { owner, about: message.about ?? "", read: false };
         for (const { id } of await notification.list({ where: old })) await notification.remove(id);
         const { id } = await notification.create({ ...message, ...other[language], owner });
-        await start(deliver, { id });
+        await start(deliver, { id, language: known });
       }
     });
   };
-  return [{ ...TELL, execute }, deliver];
+  return [{ ...TELL, execute }, deliver, askingOf(here)];
 }
 
 /** A question is a row that begins by waiting. Each becomes a call of its own in the same transaction, so none is forgotten. */
@@ -134,12 +138,12 @@ function aboutOf(name: string): string {
 }
 
 /** Whatever waits for a yes is told to whoever may say it, without a word from the project. */
-export const askingOf = (here: Here) =>
+const askingOf = (here: Here) =>
   inner("tell-question", 3, async ({ id }: { id: string }, context) => {
     const { machine, patience = 60_000 } = here;
     const question = (await machine.get(id))!;
     const { name, input, who, asks } = question;
-    const { asks: asking } = await wordsFor(here, who ?? "");
+    const { asks: asking } = wordsFor(here, await here.languageOf?.(who ?? ""));
     const title = `${asking}: ${aboutOf(name)}`.slice(0, 200);
     const shown = { title, text: inWords(input), question: id };
     const heard = asks ? undefined : await heardIn(here, question);
