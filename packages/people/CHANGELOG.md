@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.18.1
+
+- people are found by role or mail address at once, however many there are (#31)
+
 ## 0.18.0
 
 - an organization can have more than a hundred members (#30)

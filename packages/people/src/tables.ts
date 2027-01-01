@@ -38,9 +38,9 @@ select pg_advisory_xact_lock(7295); create or replace function sawhorse.who_is(i
   if to_regclass('people."user"') is null then return; end if;
   if place is not null then ids := array(select m."userId" || '@' || place from people.member m where m."organizationId" = place);
   elsif want like 'mail:%' then ids := array(select u.id from people."user" u where lower(u.email) = lower(substr(want, 6))${auth?.organizations ? ` union all select m."userId" || '@' || m."organizationId" from people.member m join people."user" u on u.id = m."userId" where lower(u.email) = lower(substr(want, 6))` : ""});
-  elsif ids is null then ids := array(select u.id from people."user" u); end if;
+  elsif ids is null then ids := array(select u.id from people."user" u where want is null or want = 'user' or want = any(string_to_array(u.role, ','))); end if;
   return query select one, coalesce(nullif(u.name, ''), u.email), u.email, array(select distinct unnest(sawhorse.roles(one))), u.image, ${auth?.organizations ? `(select jsonb_build_object('id', o.id, 'name', o.name, 'image', o.logo) from people.organization o where o.id = split_part(one, '@', 2))` : "null::jsonb"}
-    from unnest(ids) one join people."user" u on u.id = split_part(one, '@', 1) where want is null or want like 'mail:%' or want = any(sawhorse.roles(one));
+    from unnest(ids) with ordinality all_of(one, nth) join people."user" u on u.id = split_part(one, '@', 1) where want is null or want like 'mail:%' or want = any(sawhorse.roles(one)) order by nth;
 end $$; revoke all on function sawhorse.who_is(text[], text, text) from public; select sawhorse.let('execute on function sawhorse.who_is(text[], text, text)')`;
 export const WHO_IS = "select * from sawhorse.who_is($1, $2, $3)";
 
@@ -53,7 +53,7 @@ export const COUNT_MAIL = `with gone as (delete from people.sent where at < now(
  * Its roles go to who is here already. Those it no longer names are taken back, and what an admin gave stays.
  */
 export const followText = (auth: AuthConfig = {}): string =>
-  `select pg_advisory_xact_lock(7295); ${rolesText(auth)};
+  `select pg_advisory_xact_lock(7295); ${rolesText(auth)}; create index if not exists user_by_mail on people."user" (lower(email));
   with now as (select key as role, lower(email) as email from jsonb_each('${JSON.stringify(auth.roles ?? {}).replaceAll("'", "''")}'), jsonb_array_elements_text(value) email),
   old as (delete from people.given returning *), new as (insert into people.given (email, role) select email, role from now)
   update people."user" u set role = array_to_string(array(
