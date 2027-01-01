@@ -54,7 +54,6 @@ export function Select(props: SelectProps) {
         <Label>{label}</Label>
         {options.map((option) => (
           <Checkbox key={option.value} value={option.value} className="s-option">
-            <i className="s-tick" aria-hidden />
             <Said {...option} />
           </Checkbox>
         ))}
@@ -68,14 +67,7 @@ export function Select(props: SelectProps) {
       <div className={short ? "s-segments" : undefined}>
         {options.map((option) => (
           <Radio key={option.value} value={option.value} className={short ? "" : "s-option"}>
-            {short ? (
-              option.label
-            ) : (
-              <>
-                <i className="s-tick" aria-hidden />
-                <Said {...option} />
-              </>
-            )}
+            {short ? option.label : <Said {...option} />}
           </Radio>
         ))}
       </div>

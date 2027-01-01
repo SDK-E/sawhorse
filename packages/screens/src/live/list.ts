@@ -57,7 +57,8 @@ export function useList<M extends Readable>(
         await load();
       }
     };
-    void load();
+    // The page brought its records, and the line that isn't open yet begins with "look again".
+    if (!known || close) void load();
     follow(name);
     return () => {
       here = false;
@@ -76,6 +77,8 @@ function addressOf(name: string, options: object): string {
 }
 
 const watched = new Map<string, Set<() => void>>();
+/** What the open line tells of: nothing while it is broken. */
+let heard: readonly string[] = [];
 let close: (() => void) | undefined;
 let soon: ReturnType<typeof setTimeout> | undefined;
 
@@ -95,13 +98,25 @@ export function watch(name: string, changed: () => void): () => void {
 function reopen(): void {
   clearTimeout(soon);
   soon = setTimeout(() => {
-    close?.();
-    if (watched.size === 0) return;
-    // The first word, also after a broken line, is null: look at everything again.
-    close = listen(`/api/live?of=${[...watched.keys()].join(",")}`, (name: string | null) => {
+    const names = [...watched.keys()];
+    let before = close;
+    close = undefined;
+    if (names.length === 0) return before?.();
+    const hear = (name: string | null) => {
+      // The first word, also after a broken line, is null: look at everything again.
+      // The line before stays until then, so what it told of is fresh.
+      const fresh = before ? heard : [];
+      before = before?.() as undefined;
+      heard = names;
       asking.clear();
       for (const [one, all] of watched)
-        if (name === null || name === one) for (const changed of all) changed();
-    });
+        if (name === one || (name === null && !fresh.includes(one)))
+          for (const changed of all) changed();
+    };
+    const stop = listen(`/api/live?of=${names.join(",")}`, hear, () => (heard = []));
+    close = () => {
+      stop();
+      before?.();
+    };
   }, 20);
 }

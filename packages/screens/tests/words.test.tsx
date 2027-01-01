@@ -23,6 +23,7 @@ import { renderToString } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { Approval } from "../src/live/approval.tsx";
 import { isAsked, listen, type Call } from "../src/live/client.ts";
+import { watch } from "../src/live/list.ts";
 import { useWriter, wordsOf } from "../src/values.ts";
 
 /** What a person reads. */
@@ -191,6 +192,36 @@ test("a page one left lets go of its line, and takes it up when one comes back",
   stop();
   back();
   expect(opened.length).toBe(2);
+  vi.useRealTimers();
+});
+
+test("another list on the page asks nothing again of the first one, unless the line broke", () => {
+  const { opened } = withLines();
+  const said = (at: number, word: string | null) =>
+    opened[at]!.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(word) }));
+  const [tools, loans, people] = [vi.fn(), vi.fn(), vi.fn()];
+  const stops = [watch("tool", tools)];
+  vi.advanceTimersByTime(20);
+  said(0, null);
+  expect(tools).toHaveBeenCalledTimes(1);
+
+  stops.push(watch("loan", loans));
+  vi.advanceTimersByTime(20);
+  // Until the new line speaks, the old one still tells of changes.
+  expect(opened[0]!.close).not.toHaveBeenCalled();
+  said(0, "tool");
+  said(1, null);
+  expect(opened[0]!.close).toHaveBeenCalled();
+  expect([tools.mock.calls.length, loans.mock.calls.length]).toEqual([2, 1]);
+
+  opened[1]!.dispatchEvent(new Event("error"));
+  stops.push(watch("person", people));
+  vi.advanceTimersByTime(20);
+  said(opened.length - 1, null);
+  expect([tools, loans, people].map((one) => one.mock.calls.length)).toEqual([3, 2, 1]);
+  for (const stop of stops) stop();
+  vi.advanceTimersByTime(20);
+  for (const line of opened.slice(1)) expect(line.close).toHaveBeenCalled();
   vi.useRealTimers();
 });
 

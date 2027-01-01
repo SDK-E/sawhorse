@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.32.7
+
+- a page asks only for what it doesn't have yet (#60)
+
 ## 0.32.6
 
 - a list that several parts of a page show is asked for once (#59)

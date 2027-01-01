@@ -23,15 +23,8 @@ export interface ButtonProps extends Omit<Action, "label"> {
 
 /** A button. With `href`, a link. */
 export function Button(props: ButtonProps) {
-  const {
-    children,
-    onPress,
-    href,
-    loading = false,
-    variant = "primary",
-    type = "button",
-    status,
-  } = props;
+  const { children, onPress, href, loading = false, status } = props;
+  const { variant = "primary", type = "button" } = props;
   const id = useId();
   const looks = `s-button s-${variant}`;
   const inside = loading ? <Working>{children}</Working> : children;

@@ -74,13 +74,14 @@ export function useAsk<T>(path: string): T | undefined {
 }
 
 /** Hears what the server tells. The browser opens a broken line again, but not one that was refused, as while the server is being replaced. */
-export function listen(path: string, hear: (said: any) => void): () => void {
+export function listen(path: string, hear: (said: any) => void, lost?: () => void): () => void {
   let line: EventSource;
   let again: ReturnType<typeof setTimeout>;
   const open = () => {
     line = new EventSource(path);
     line.addEventListener("message", ({ data }) => hear(JSON.parse(data)));
     line.addEventListener("error", () => {
+      lost?.();
       if (line.readyState === EventSource.CLOSED) again = setTimeout(open, 3000);
     });
   };
@@ -88,6 +89,7 @@ export function listen(path: string, hear: (said: any) => void): () => void {
   const rest = () => {
     clearTimeout(again);
     line.close();
+    lost?.();
   };
   const left = new AbortController();
   addEventListener("pagehide", rest, left);

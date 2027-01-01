@@ -192,18 +192,20 @@ export interface CheckboxProps extends Omit<FieldProps, "error"> {
 export function Checkbox({ value, onChange, ...words }: CheckboxProps) {
   return (
     <Tick className="s-option" isSelected={value} onChange={onChange}>
-      <i className="s-tick" aria-hidden />
       <Said {...words} />
     </Tick>
   );
 }
 
 type SaidProps = Pick<CheckboxProps, "label" | "description" | "status">;
-/** The name of a choice and what is said about it. */
+/** The tick of a choice, its name and what is said about it. */
 export const Said = ({ label, description, status }: SaidProps): ReactNode => (
-  <span>
-    <b>{label}</b>
-    {description && <small>{description}</small>}
-    {status && <StatusText status={status} />}
-  </span>
+  <>
+    <i className="s-tick" aria-hidden />
+    <span>
+      <b>{label}</b>
+      {description && <small>{description}</small>}
+      {status && <StatusText status={status} />}
+    </span>
+  </>
 );

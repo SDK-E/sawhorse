@@ -452,7 +452,8 @@ export const styles = `
   text-align: end;
 }
 .s-calendar th,
-.s-table thead th {
+.s-table thead th,
+.s-agent summary {
   color: var(--s-muted);
   font-size: var(--s-small);
 }
@@ -648,10 +649,6 @@ export const styles = `
   padding-inline-start: 0.55em;
   border-inline-start: 3px solid;
   line-height: 1.05;
-}
-.s-agent summary {
-  color: var(--s-muted);
-  font-size: var(--s-small);
 }
 
 /* Where there is room */
