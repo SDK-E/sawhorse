@@ -1,0 +1,65 @@
+import { Table, ThemeProvider } from "@sdk-e/sawhorse-screens";
+import { useList, VisitContext } from "@sdk-e/sawhorse-screens/live";
+import { useContext, type ReactNode } from "react";
+import { renderToString } from "react-dom/server";
+import { expect, test } from "vitest";
+
+const field = (name: string, type: string, more = {}) => ({ name, label: name, type, ...more });
+const member = {
+  name: "member",
+  title: "Members",
+  fields: [
+    field("name", "text"),
+    field("born", "date"),
+    field("kind", "choice", { options: ["full", "half-price"] }),
+    field("photo", "image"),
+  ],
+  list: (async () => []) as (options?: object) => Promise<{ id: string }[]>,
+};
+/** Draws it as a server does. */
+const Drawn = ({ children }: { children: ReactNode }) => (
+  <VisitContext value={{ ...useContext(VisitContext), known: () => [] }}>
+    <ThemeProvider locale="en">{children}</ThemeProvider>
+  </VisitContext>
+);
+const draw = (part: ReactNode): string =>
+  renderToString(<Drawn>{part}</Drawn>).replace(/<style.*?<\/style>/gs, "");
+const count = (text: string, one: RegExp) => text.match(one)?.length ?? 0;
+
+interface MembersProps {
+  limit?: number;
+  order?: string;
+  where?: object;
+  filters?: string[];
+}
+const Members = ({ filters, ...options }: MembersProps) => (
+  <Table of={useList(member, options)} {...(filters && { filters })} />
+);
+
+test("a press on the head of a column sorts the list, where its values have an order", () => {
+  const html = draw(<Members order="-born" />);
+  expect(count(html, /aria-sort=/g)).toBe(3); // a picture has no order
+  expect(html).toContain('aria-sort="descending"');
+  expect(count(draw(<Members limit={Infinity} />), /aria-sort=/g)).toBe(3);
+});
+
+test("rows of your own, and the first five of a list, stay in their order", () => {
+  expect(draw(<Members limit={5} />)).not.toContain("aria-sort=");
+  const own = draw(<Table rows={[{ id: "1", a: 2 }]} columns={["a"]} />);
+  expect(own).not.toContain("aria-sort=");
+});
+
+test("filters stand above a table, but not for what the page has decided", () => {
+  const filters = ["name", "kind"];
+  expect(draw(<Members filters={filters} />)).toContain(">All<");
+  const decided = draw(<Members filters={filters} where={{ kind: "full" }} />);
+  expect(decided).toContain('type="search"');
+  expect(decided).not.toContain(">All<");
+});
+
+test("more than four fields leave only the text above the table, and a button for the others", () => {
+  const html = draw(<Members filters={["name", "born", "kind", "photo"]} />);
+  expect(html).toContain('type="search"');
+  expect(html).toContain("Filter</button>");
+  expect(html).not.toContain(">All<");
+});

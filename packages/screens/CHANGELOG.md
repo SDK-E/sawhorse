@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.35.0
+
+- a table of a list sorts by a press on a column, and filters stand above it (#64)
+
 ## 0.34.1
 
 - the rows of useList stay the same array until something changes (#63)

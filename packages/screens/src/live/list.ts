@@ -9,6 +9,7 @@ interface Readable {
   list: (options?: any) => Promise<any[]>;
 }
 type Row<M extends Readable> = Awaited<ReturnType<M["list"]>>[number];
+type Filters = Readonly<Record<string, unknown>>;
 /** What a page has of a list. */
 export interface Listed<M extends Readable = Readable> {
   of: M;
@@ -18,6 +19,16 @@ export interface Listed<M extends Readable = Readable> {
   error: Error | undefined;
   /** Brings the next ones. Undefined when these are all. */
   more: (() => void) | undefined;
+  /** How they are ordered now: `"name"`, or `"-born"`. */
+  order: string | undefined;
+  /** Orders them in another way. */
+  sort: (order: string) => void;
+  /** What they are filtered by now, beside what the page has decided. */
+  filters: Filters;
+  /** Only those: `{ name: { has: "an" } }`. What the page has decided stays. */
+  filter: (by: Filters) => void;
+  /** What the page has decided. */
+  where: Filters;
   /** How many were asked for at once: `Infinity` for all, such as for a sum. Left out: 100, and a `Table` offers the next ones itself. */
   limit: number | undefined;
 }
@@ -36,9 +47,10 @@ const MOST = 50_000;
 /** The records of a model that this person may see. It changes by itself when anybody changes one. */
 export function useList<M extends Readable>(
   model: M,
-  options: NonNullable<Parameters<M["list"]>[0]> = {},
+  given: NonNullable<Parameters<M["list"]>[0]> = {},
 ): Listed<M> {
   const { name } = model;
+  const { options, ...asked } = useAsked(given);
   const { limit, skip = 0 } = options as { limit?: number; skip?: number };
   const size = Math.min(limit ?? 100, PIECE);
   const asks = limit === undefined ? options : { ...options, limit: size };
@@ -60,7 +72,19 @@ export function useList<M extends Readable>(
   }, [address, name, wanted]);
   const { rows, loading, isMore } = useRows(seen, size, wanted, limit);
   const more = isMore && !loading ? () => setPressed({ address, times: times + 1 }) : undefined;
-  return { of: model, rows, loading, error: seen.error, more, limit };
+  return { of: model, rows, loading, error: seen.error, more, limit, ...asked };
+}
+/** What the page asks for, and what somebody made of it since by sorting and filtering. */
+function useAsked(given: { order?: string; where?: Filters }) {
+  const { where = {} } = given;
+  const [order, sort] = useState(given.order);
+  const [filters, filter] = useState<Filters>({});
+  const options = {
+    ...given,
+    ...(order && { order }),
+    ...(Object.keys(filters).length > 0 && { where: { ...filters, ...where } }),
+  };
+  return { options, order, sort, filters, filter, where };
 }
 
 /** The rows in all pieces: the same array until something changes, because a page may hold on to it. */

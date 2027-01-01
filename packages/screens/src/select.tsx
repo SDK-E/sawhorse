@@ -76,7 +76,8 @@ export function Select(props: SelectProps) {
   );
 }
 
-function LongSelect(props: SelectProps) {
+/** The same as a line that opens, however few there are. */
+export function LongSelect(props: SelectProps) {
   const { label, options, multiple = false } = props;
   const change = (keys: unknown): void => {
     if (props.multiple) props.onChange((keys as unknown[]).map(String));

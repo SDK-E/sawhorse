@@ -8,11 +8,13 @@ import {
   Table as Grid,
   TableBody,
   TableHeader,
+  type SortDescriptor,
 } from "react-aria-components";
 import { Act, type Action } from "./button.tsx";
 import { Section } from "./layout.tsx";
 import { Anchor, useSay, useTheme } from "./provider.tsx";
 import { StatusText, type Status } from "./status.tsx";
+import { Filters } from "./live/filters.tsx";
 import { RowActions, type ActionsOf } from "./live/row-actions.tsx";
 import {
   isCurrency,
@@ -134,12 +136,19 @@ export interface TableProps<Item> {
   /** What can be done with a row, such as change and remove: each takes its `id`. */
   actions?: ActionsOf<Item>;
   empty?: ReactNode;
+  /** Fields above it by which one finds some of `of`: `["name", "kind"]`. */
+  filters?: readonly string[];
   /** There are more than these. Without it: what `of` says, unless it was asked for a number of them. */
   more?: More;
 }
 export interface ModelRows<Item> {
   more?: (() => void) | undefined;
   limit?: number | undefined;
+  order?: string | undefined;
+  sort?: (order: string) => void;
+  filters?: Readonly<Record<string, unknown>>;
+  filter?: (by: Readonly<Record<string, unknown>>) => void;
+  where?: object;
   of: { name: string; title?: string; fields?: readonly FieldInfo[] };
   rows: readonly Item[];
 }
@@ -178,29 +187,58 @@ function useColumns<Item>({ columns, of, href }: TableProps<Item>): readonly Tab
   });
 }
 
+const ORDERED = ["text", "number", "money", "date", "time", "clock", "boolean", "choice"];
+/** What a press on the head of a column does. A list of the first five stays what it is. */
+function sortingOf<Item>({ of }: TableProps<Item>) {
+  const { sort, order = "", limit = Infinity } = of ?? {};
+  if (!sort || limit < Infinity) return { isSorted: () => false };
+  const types = new Map(of?.of.fields?.map(({ name, type }) => [name, type]));
+  return {
+    isSorted: (id: string) => ORDERED.includes(types.get(id) ?? ""),
+    sortDescriptor: {
+      column: order.replace("-", ""),
+      direction: order.startsWith("-") ? ("descending" as const) : ("ascending" as const),
+    },
+    onSortChange: ({ column, direction }: SortDescriptor) =>
+      sort(`${direction === "descending" ? "-" : ""}${column}`),
+  };
+}
+
+/** Who asked for a number of them says himself when there are more. */
+const moreOf = ({ limit, more }: Pick<ModelRows<never>, "limit" | "more"> = {}) =>
+  limit === undefined ? more : undefined;
+
 /** Rows and columns, to compare. */
 export function Table<Item extends { id: string | number }>(props: TableProps<Item>) {
   const own = useSay()(props.of?.of.title ?? "");
-  const { title = own, label = title || own, of } = props;
-  const { more = of?.limit === undefined ? of?.more : undefined } = props;
+  const { title = own, label = title || own, of, filters } = props;
   const rows = (
     <>
+      {of?.filter && filters && <Filters of={of} by={filters} />}
       <Rows {...props} label={label} />
-      <GoOn more={more} />
+      <GoOn more={props.more ?? moreOf(of)} />
     </>
   );
   return title ? <Section title={title}>{rows}</Section> : rows;
 }
 function Rows<Item extends { id: string | number }>(props: TableProps<Item>) {
-  const { of, href, actions, empty = null } = props;
+  const { of, href, actions } = props;
   const { rows = of?.rows ?? [], label = "" } = props;
   const columns = useColumns(props);
-  const { more } = useTheme().strings;
+  const { more, nothingFound } = useTheme().strings;
+  const isFiltered = Object.keys(of?.filters ?? {}).length > 0;
+  const { empty = isFiltered ? nothingFound : null } = props;
+  const { isSorted, ...sorting } = sortingOf(props);
   return (
-    <Grid className="s-table" aria-label={label}>
+    <Grid className="s-table" aria-label={label} {...sorting}>
       <TableHeader>
         {columns.map((column, at) => (
-          <Column key={column.id} id={column.id} isRowHeader={at === 0}>
+          <Column
+            key={column.id}
+            id={column.id}
+            isRowHeader={at === 0}
+            allowsSorting={isSorted(column.id)}
+          >
             {column.label}
           </Column>
         ))}

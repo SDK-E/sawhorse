@@ -457,6 +457,33 @@ export const styles = `
   color: var(--s-muted);
   font-size: var(--s-small);
 }
+.s-table [aria-sort] {
+  cursor: pointer;
+  white-space: nowrap;
+}
+.s-table [aria-sort]::after {
+  content: "↑";
+  position: absolute;
+  margin-inline-start: 2px;
+  opacity: 0;
+}
+.s-table [aria-sort="descending"]::after {
+  content: "↓";
+}
+.s-table :is([aria-sort$="ending"], [aria-sort][data-hovered])::after {
+  opacity: 1;
+}
+.s-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px 22px;
+  margin-bottom: 18px;
+}
+.s-filters > .s-field {
+  flex: 1 1 9em;
+  max-width: 15em;
+}
 .s-table tr > :first-child {
   padding-inline-start: 0;
   font-weight: var(--s-strong);
@@ -718,7 +745,15 @@ export const styles = `
     border: 0;
     text-align: start;
   }
-  .s-table thead {
+  .s-table thead :not([aria-sort], tr) {
+    display: none;
+  }
+  .s-table thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+  }
+  .s-table thead:not(:has([aria-sort])) {
     display: none;
   }
   .s-table tr {

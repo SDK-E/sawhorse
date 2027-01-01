@@ -18,7 +18,7 @@
 | [messages](messages) | 0.10.1 | Tells people what happened, where they are: inbox, mail, push, any other way a project brings, their choices, and yes or no from a message |
 | [money](money) | 0.12.0 | Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in |
 | [people](people) | 0.17.3 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
-| [screens](screens) | 0.34.1 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
+| [screens](screens) | 0.35.0 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
 | [search](search) | 0.7.1 | One search over everything a person may read, from all models of a project |
 | [seo](seo) | 0.1.0 | Lets search engines and readers find a project: a sitemap, robots.txt and feeds, made from its pages and models |
 | [settings](settings) | 0.4.2 | Values a project keeps in its code and an administrator changes while it runs: settings, texts, switches, rules |
