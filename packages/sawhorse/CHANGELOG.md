@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.13
+
+- the README opens with the drawn name and an agent asking for a yes (#99)
+
 ## 0.59.12
 
 - a page may bring its own icon for the tab, and Markdown in public is served as text (#98)

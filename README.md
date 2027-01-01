@@ -1,12 +1,19 @@
-<a href="https://sawhorse.sdk.enterprises"><img src="https://github.com/SDK-E/sawhorse/raw/main/packages/sawhorse/pictures/screens.webp" alt="Three screens of an app built with Sawhorse: its admin with a table of ideas, and on a phone the page where people vote for ideas and the page of an account"></a>
+<h1 align="center">
+  <a href="https://sawhorse.sdk.enterprises"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://github.com/SDK-E/sawhorse/raw/main/packages/sawhorse/pictures/name-dark.svg">
+    <img src="https://github.com/SDK-E/sawhorse/raw/main/packages/sawhorse/pictures/name.svg" width="440" alt="Sawhorse">
+  </picture></a>
+</h1>
 
-# Sawhorse
+<p align="center"><b>The full-stack TypeScript framework with AI agents built in</b></p>
 
-**The full-stack TypeScript framework with AI agents built in**
+<p align="center">
+  <a href="https://github.com/SDK-E/sawhorse/releases/latest"><img src="https://img.shields.io/badge/dynamic/json?url=https://github.com/SDK-E/sawhorse/raw/main/packages.json&query=$.sawhorse&label=version&color=1f4bd1" alt="Version"></a>
+  <a href="https://sawhorse.sdk.enterprises/docs/start"><img src="https://img.shields.io/badge/node-26-1f4bd1" alt="Node 26"></a>
+  <a href="https://github.com/SDK-E/sawhorse/blob/main/LICENSE"><img src="https://img.shields.io/badge/licence-MIT-1f4bd1" alt="MIT licence"></a>
+</p>
 
-[![Version](https://img.shields.io/badge/dynamic/json?url=https://github.com/SDK-E/sawhorse/raw/main/packages.json&query=$.sawhorse&label=version&color=1f4bd1)](https://github.com/SDK-E/sawhorse/releases/latest)
-[![Node 26](https://img.shields.io/badge/node-26-1f4bd1)](https://sawhorse.sdk.enterprises/docs/start)
-[![MIT licence](https://img.shields.io/badge/licence-MIT-1f4bd1)](https://github.com/SDK-E/sawhorse/blob/main/LICENSE)
+<a href="https://sawhorse.sdk.enterprises/docs/agents"><img src="https://github.com/SDK-E/sawhorse/raw/main/packages/sawhorse/pictures/asks.webp" alt="On the left the code of a tool that clears a list, with the line needsApproval: true. On the right the agent that wants to use it: I need your yes for this, with the buttons Yes, do it and No"></a>
 
 Sawhorse is a framework for web apps that people and AI agents use together. You write each thing your app can do once, as an action. People get a form for it, other programs get an address, your agent gets a tool, and the same rights hold for all three. It runs on Node.js and PostgreSQL, with pages in React.
 
@@ -103,7 +110,9 @@ While you build, a window at `/_dev` shows every call, and for an agent each tho
 
 ## Add-ons
 
-The admin and the account page in the picture at the top are add-ons. Install one with `pnpm add @sdk-e/sawhorse-admin` and name it in your configuration, and it makes its pages from the models and actions you already have.
+<a href="https://sawhorse.sdk.enterprises"><img src="https://github.com/SDK-E/sawhorse/raw/main/packages/sawhorse/pictures/screens.webp" alt="Three screens of an app built with Sawhorse: its admin with a table of ideas, and on a phone the page where people vote for ideas and the page of an account"></a>
+
+The admin and the account page in this picture are add-ons. Install one with `pnpm add @sdk-e/sawhorse-admin` and name it in your configuration, and it makes its pages from the models and actions you already have.
 
 | Add-on | What it does |
 | --- | --- |
