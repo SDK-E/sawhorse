@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.70.0
+
+- pages that ask the database once, and long lists ten times faster (#121)
+
 ## 0.69.0
 
 - lists that stay fast, and answers that stay up to date (#120)

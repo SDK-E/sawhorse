@@ -1,7 +1,7 @@
-import { words, type Visit } from "@sdk-e/sawhorse-screens/live";
+import { words } from "@sdk-e/sawhorse-screens/live";
 import { flushSync } from "react-dom";
 import { createRoot, hydrateRoot } from "react-dom/client";
-import { prefetchPages } from "./prefetch.ts";
+import { knownIn, prefetchPages, type Known } from "./prefetch.ts";
 import { notFoundPageAt, pageAt, pageElement, type Pages } from "./page.tsx";
 import { translatorFor, splitPath } from "./words.ts";
 
@@ -13,13 +13,13 @@ export async function mount(all: Pages, dev: boolean): Promise<boolean> {
   const drawing = (
     page: NonNullable<typeof here>,
     { pathname: path, search }: Pick<Location, "pathname" | "search">,
-    known: Visit["known"] = () => undefined,
-  ) => pageElement(all, page, { path, search, known, language });
+    { drawn, ...known }: Known,
+  ) =>
+    pageElement(all, page, { path, search, known: (address) => known[address], drawn, language });
 
   let here = pageAt(all, location.pathname) ?? notFoundPageAt(all, location.pathname);
   if (!here) return false;
-  const said = JSON.parse(document.getElementById("known")?.textContent ?? "{}");
-  const first = await drawing(here, location, (address) => said[address]);
+  const first = await drawing(here, location, knownIn(document, 0));
   const old = place.firstChild;
   const named = document.querySelectorAll("title, meta[name]:not([name=viewport]), meta[property]");
   const typeAgain = typedIn(place);
@@ -47,9 +47,7 @@ export async function mount(all: Pages, dev: boolean): Promise<boolean> {
       here = next;
       const known = await knownAt(url.href);
       // Its script may be gone since a release. The address stands already, so loading it brings the new one.
-      const drawn = await drawing(next, url, (address) => known[address]).catch(() =>
-        location.reload(),
-      );
+      const drawn = await drawing(next, url, known).catch(() => location.reload());
       if (drawn && !event.signal.aborted) flushSync(() => root.render(drawn));
     };
     event.intercept({ handler });

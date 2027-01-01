@@ -281,3 +281,5 @@ From a built project it is `node dist/server.js migrate`. `--json` gives the SQL
 ## More than that
 
 `sql("select … from garden_tool where …", [values])` gives rows of anything PostgreSQL can do, with the rights of who asks. Tables are named like the model, with `_`; columns like the field, in quotes: `"bothSides"`.
+
+The rules of who may read go first, and that decides which index helps. A comparison with something put together, such as `n.source = 'invoice:' || t.id`, finds none, and with many records it takes minutes. Put it together before, and compare two plain columns: `with wanted as materialized (select 'invoice:' || id as source from …) select … join wanted using (source)`.

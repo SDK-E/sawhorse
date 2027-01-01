@@ -4,6 +4,7 @@ import { createElement, type ReactElement } from "react";
 import { expect, it } from "vitest";
 import { createDraw } from "../src/draw.tsx";
 import { draw as drawPage, visits } from "../src/html.ts";
+import { knownIn } from "../src/prefetch.ts";
 
 const [first, second] = ["first", "second"].map((name) =>
   model({ name, fields: { title: field.text() } }),
@@ -123,6 +124,33 @@ it("knows which visit each thing was asked for, and mixes no two visits", async 
   await Promise.all(people.map((one) => drawPage(one, paperThatTells(one, asked))));
   expect(asked).toHaveLength(4);
   for (const [of, visit] of asked) expect(visit).toBe(of);
+});
+
+it("tells the page when it was drawn and from which models, so that it asks for nothing twice", async () => {
+  const answers = { "/api/models/order": "order,garden", "/api/models/note": "note" };
+  const known = { "/api/models/order": [{ id: "a</script>" }], "/api/models/note": [] };
+  const before = Date.now();
+  const { html } = await drawPage(new Request("http://here/"), {
+    name: "Here",
+    languages: ["en"],
+    script: "/a.js",
+    path: "/",
+    draw: async () => async (_url, _language, ask) => {
+      await Promise.all(Object.keys(answers).map(ask));
+      return { head: "", body: "", known, missing: false };
+    },
+    answer: async ({ url }) => {
+      const models = answers[new URL(url).pathname as keyof typeof answers];
+      return Response.json([], { headers: { "x-models": models } });
+    },
+  });
+  const said = JSON.parse(/id="known">(.*?)<\/script>/.exec(html)![1]!);
+  const { at, from } = said.drawn;
+  expect(from).toEqual({ "/api/models/order": "order,garden" });
+  expect(at).toBeGreaterThanOrEqual(before);
+  const page = { getElementById: () => ({ textContent: JSON.stringify(said) }) };
+  expect(knownIn(page as never, 7)).toEqual({ ...known, drawn: { at, from, asked: 7 } });
+  expect(knownIn({ getElementById: () => null } as never, 7)).toEqual({});
 });
 
 // Two folders, each inside the other: the page goes down without end.

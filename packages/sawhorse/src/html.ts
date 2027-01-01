@@ -70,11 +70,16 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   const language = said ?? languageOf(asked, languages);
   const headers = new Headers(asked.headers);
   headers.set("x-language", language);
+  const at = Date.now();
+  /** Which models an answer was made from. */
+  const from: Record<string, string> = {};
   const ask = async (address: string) => {
     const request = new Request(new URL(address, url), { headers });
     visits.set(request, asked);
     const answer = await paper.answer(request);
     if (!answer.ok) throw new Error(`${address} says ${answer.status}`);
+    const models = answer.headers.get("x-models");
+    if (models?.includes(",")) from[address] = models;
     return answer.json();
   };
   const drawing = await paper
@@ -84,7 +89,12 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
       warnOnce(`${paper.path} is empty for search engines: ${error.message}`, paper.path),
     );
   return {
-    html: html(paper, language, alternateLinks(languages, url, path), drawing),
+    html: html(
+      paper,
+      language,
+      alternateLinks(languages, url, path),
+      drawing && { ...drawing, known: { ...drawing.known, drawn: { at, from } } },
+    ),
     missing: drawing?.missing,
   };
 }
