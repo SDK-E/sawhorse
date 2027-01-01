@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
-import { arrive, later } from "../src/commands/upgrade.ts";
+import { arrive, later, refuse } from "../src/commands/upgrade.ts";
 
 test("what can only mean one thing is changed by itself, and only for who comes from before", () => {
   const root = mkdtempSync(join(tmpdir(), "upgrade-"));
@@ -22,4 +22,9 @@ test("versions are compared as numbers", () => {
     false,
     false,
   ]);
+});
+
+test("a version that did harm is not taken", () => {
+  expect(() => refuse("0.73.1")).toThrow("Don't use 0.73.1. Nobody can open");
+  expect(() => refuse("0.73.2")).not.toThrow();
 });

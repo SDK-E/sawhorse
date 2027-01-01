@@ -25,4 +25,4 @@ It does this, in the project and in each that stands in it from a folder of your
 
 Nothing is committed, so `git diff` shows all it did. Then `pnpm test`, and start `pnpm dev` again. Tables change by themselves at the next start: `sawhorse docs models`.
 
-`pnpm sawhorse upgrade 0.50.0` takes that version. A project from before 0.50 doesn't have the command yet, so the first time it comes from outside: `pnpm dlx github:SDK-E/sawhorse upgrade`.
+`pnpm sawhorse upgrade 0.50.0` takes that version, unless it did harm and was withdrawn: then it says why. `CHANGELOG.md` marks those too. A project from before 0.50 doesn't have the command yet, so the first time it comes from outside: `pnpm dlx github:SDK-E/sawhorse upgrade`.

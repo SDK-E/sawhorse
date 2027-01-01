@@ -1,6 +1,6 @@
 {
   "name": "sawhorse",
-  "version": "0.73.2",
+  "version": "0.73.3",
   "description": "The full-stack TypeScript framework with AI agents built in",
   "license": "MIT",
   "author": {
@@ -48,9 +48,15 @@
     "node": ">=26"
   },
   "packageManager": "pnpm@12.31.0",
+  "withdrawn": {
+    "0.64.2": "A file that is opened and not read to its end stops the program after a while.",
+    "0.72.1": "Nobody can open a stored file of a database that was there before.",
+    "0.73.0": "Nobody can open a stored file of a database that was there before.",
+    "0.73.1": "Nobody can open a stored file of a database that was there before."
+  },
   "maker": {
     "floor": 4,
-    "lines": 4220
+    "lines": 4230
   },
   "scripts": {
     "maker": "maker"
@@ -58,7 +64,7 @@
   "devDependencies": {
     "@ai-sdk/anthropic": "^4.0.128",
     "@embedded-postgres/linux-x64": "18.7.0-beta.19",
-    "@sdk-e/sawhorse-maker": "0.19.0",
+    "@sdk-e/sawhorse-maker": "0.21.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

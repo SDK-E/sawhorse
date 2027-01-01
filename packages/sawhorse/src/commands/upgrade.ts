@@ -13,6 +13,8 @@ interface Manifest {
   version: string;
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
+  /** Versions that did harm, each with what it did. */
+  withdrawn?: Record<string, string>;
 }
 const OWN = join(import.meta.dirname, "../..");
 const US = "sawhorse";
@@ -20,7 +22,7 @@ const US = "sawhorse";
 const FROM = "github:SDK-E/sawhorse";
 const manifestOf = (folder: string): Manifest =>
   JSON.parse(readFileSync(join(folder, "package.json"), "utf8"));
-const { name: PACKAGE } = manifestOf(OWN);
+const { name: PACKAGE, withdrawn = {} } = manifestOf(OWN);
 const OURS = "@sdk-e/sawhorse-";
 
 /** Whether `a` is a later version than `b`. */
@@ -28,6 +30,13 @@ export function later(a: string, b: string): boolean {
   const [one, other] = [a, b].map((it) => it.replace(/^\D+/, "").split(/\D+/).map(Number));
   const at = one!.findIndex((it, i) => it !== other![i]);
   return at >= 0 && one![at]! > (other![at] ?? 0);
+}
+
+/** Stops before a version that did harm gets into a project. */
+export function refuse(version: string): void {
+  const why = withdrawn[version];
+  if (why)
+    throw new SawhorseError("invalid_input", `Don't use ${version}. ${why} Take the newest one.`);
 }
 
 /** Takes a project, and those joined to it, to the newest version. */
@@ -47,6 +56,7 @@ export async function upgrade(root: string, wanted = "latest"): Promise<number> 
     throw new SawhorseError("provider_unavailable", `${name} isn't found: ${stderr || stdout}`);
   };
   const version: string = ask(`${PACKAGE}@${wanted}`, "version");
+  refuse(version);
   const brings: Record<string, string> = ask(`${PACKAGE}@${version}`, "dependencies");
   const versionOf = (name: string): string =>
     name === PACKAGE ? version : (brings[name] ?? ask(`${name}@latest`, "version"));

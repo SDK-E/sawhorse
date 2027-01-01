@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.73.3
+
+- upgrade never takes a version that did harm (#128)
+
 ## 0.73.2
 
 - files of a database from before open again after an upgrade (#127)
