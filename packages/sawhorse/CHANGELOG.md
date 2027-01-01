@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.72.0
+
+- the build names the file that sends the server to browsers (#123)
+
 ## 0.71.0
 
 - packages with native code or files of their own work in a built server (#122)

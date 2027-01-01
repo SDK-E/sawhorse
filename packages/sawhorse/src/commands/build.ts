@@ -9,12 +9,12 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import { parseEnv } from "node:util";
 import { packagesOf } from "@sdk-e/sawhorse-agents";
 import { SawhorseError } from "@sdk-e/sawhorse-core";
 import { build as bundle, type Rolldown } from "vite";
-import { builtDirOf, frameOf, pagesOf, type WithFolder } from "../find.ts";
+import { builtDirOf, frameOf, isServerFile, pagesOf, type WithFolder } from "../find.ts";
 import { loadOnce, type Loaded } from "../load.ts";
 import { ownAgents, CONFIG, envFile, missingPackages, type FullConfig } from "../project.ts";
 import type { Built } from "../run.ts";
@@ -93,6 +93,7 @@ async function bundlePages(root: string, { things, config }: Loaded, dist: strin
   const groups = [together(await forBrowsers({ input: CLIENT }, false), root, config)];
   const output = { codeSplitting: { groups } };
   const made = await forBrowsers({ input: CLIENT, preserveEntrySignatures: false, output });
+  sayWhatBringsTheServer(root, made, config);
   for (const { at, dir } of config.parts) {
     const files = join(root, dir, "public");
     if (at && existsSync(files))
@@ -111,6 +112,25 @@ async function bundlePages(root: string, { things, config }: Loaded, dist: strin
     },
   });
   return filesIn(made, root, config);
+}
+
+const TAKES_THE_SERVER = /^import\s+(?!type\b)[^;]*?from\s*["']sawhorse["']/m;
+/** A plain file that takes something from "sawhorse" brings all of its server into every page that uses it. Nothing breaks, so it is said. */
+function sayWhatBringsTheServer(root: string, made: Output, { parts }: FullConfig): void {
+  const inside = made.flatMap((one) => (one.type === "chunk" ? Object.entries(one.modules) : []));
+  const isThere = ([id, { renderedLength }]: (typeof inside)[number]) =>
+    /@?sawhorse[+/]core.*\/(machine|context|save)\.js$/.test(id) && renderedLength > 0;
+  if (!inside.some(isThere)) return;
+  // Of models and actions a page only gets their names and fields, whatever they take.
+  const files = inside
+    .map(([id]) => relative(root, id.split("?")[0]!))
+    .filter((file) => !/^\0|node_modules/.test(file) && existsSync(join(root, file)))
+    .filter((file) => !isServerFile(file, parts))
+    .filter((file) => TAKES_THE_SERVER.test(readFileSync(join(root, file), "utf8")));
+  for (const file of new Set(files))
+    console.warn(
+      `  ${file} is used by a page and takes something from "sawhorse", so the whole server part goes to every browser. Take z from "zod", or put what the page needs into a file of its own. Types may stay.`,
+    );
 }
 
 /** Escapes every letter outside of ASCII. With a single one, Node keeps the whole program at two bytes a letter: 3 MB more memory. */

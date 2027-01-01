@@ -98,6 +98,7 @@ export const weeklyList = job({
 |---|---|
 | `storage.put(name, content, { owner })` | keeps a text, bytes or a `Blob`, and gives `{ id, name, size, type }`. It belongs to whoever asked. A job says whose it is |
 | `storage.get(id)` | the same with `content`: `await content.text()`, `.bytes()`, `.json()`, or `content.body` as a stream |
+| `storage.get(id, { start, end })` | only these bytes, as in `slice`: the middle of a film, or the head of a file that says what it is |
 | `storage.remove(id)` | takes it out of its record. When the record can't be without it, the record goes too |
 
 Nothing is thrown away at once: a file that no record has had for 30 days goes in the night, so `undo` still finds it. The files of a person who is forgotten go in the next night. A file from `storage.put` stays until a record had it.

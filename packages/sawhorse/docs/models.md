@@ -71,7 +71,7 @@ A group is `z.object({ opens: field.clock() })`, and `list` takes one too: a for
 
 `money("EUR")` knows its currency: no half cents are kept, and pages show "€12.50". Where each record has its own, name the field that says it: `currency: field.choice("EUR", "JPY"), price: field.money("currency")`.
 
-Each is a Zod type: `.optional()`, `.default(…)`, `.min(…)`. `.meta({ title: "Price per day" })` is what people read; left out, it comes from the name. Every record also has `id`, `owner` (who made it) and `created`.
+Each is a Zod type: `.optional()`, `.default(…)`, `.min(…)`. `.meta({ title: "Price per day" })` is what people read; left out, it comes from the name. A yes or no is false unless somebody says yes. With `.optional()` it is empty until somebody answers, and `where: { helped: null }` finds those. Every record also has `id`, `owner` (who made it) and `created`.
 
 ## In an action or a tool
 
@@ -283,3 +283,7 @@ From a built project it is `node dist/server.js migrate`. `--json` gives the SQL
 `sql("select … from garden_tool where …", [values])` gives rows of anything PostgreSQL can do, with the rights of who asks. Tables are named like the model, with `_`; columns like the field, in quotes: `"bothSides"`.
 
 The rules of who may read go first, and that decides which index helps. A comparison with something put together, such as `n.source = 'invoice:' || t.id`, finds none, and with many records it takes minutes. Put it together before, and compare two plain columns: `with wanted as materialized (select 'invoice:' || id as source from …) select … join wanted using (source)`.
+
+Each time a query names a table, PostgreSQL plans its rules anew. Twelve `exists (…)` over tables whose rules look at other tables take a second to plan, for an answer that is there in two milliseconds. So name each table once, and read first what is theirs: `with mine as materialized (select … from membership) select … join mine …`.
+
+Thousands of names go into `column in (select …)`, which looks each one up at once. `column = any(array(select …))` compares them one by one: seconds instead of milliseconds. And a rule of your own that asks who it is writes `(select coalesce(current_setting('…', true), ''))`, with the brackets: then it is read once, not for every row.

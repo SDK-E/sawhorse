@@ -828,13 +828,18 @@ test("live without a key it doesn't start, and says why in one line", () => {
 });
 
 /** What a program said, when it went wrong. */
-const complaint = (how: { cwd: string; env?: NodeJS.ProcessEnv }, ...args: string[]) =>
-  new Promise<string>((go) => {
+type How = { cwd: string; env?: NodeJS.ProcessEnv };
+const heard = (how: How, ...args: string[]) =>
+  new Promise<{ went: boolean; said: string }>((go) => {
     const running = spawn(process.execPath, args, how);
     let said = "";
     for (const line of [running.stdout, running.stderr]) line.on("data", (text) => (said += text));
-    running.on("close", (code) => go(code === 0 ? "" : said));
+    running.on("close", (code) => go({ went: code === 0, said }));
   });
+const complaint = async (how: How, ...args: string[]) => {
+  const { went, said } = await heard(how, ...args);
+  return went ? "" : said;
+};
 
 /** A package that reads a file of another one, so it can't become a part of the server's file. */
 function aDrawing(modules: string) {
@@ -849,6 +854,17 @@ exports.read = () => require("node:fs").readFileSync(at, "utf8");`,
     mkdirSync(dirname(join(modules, file)), { recursive: true });
     writeFileSync(join(modules, file), text);
   }
+}
+
+/** It works, and every browser gets the whole server part. The build says so, and which file it is. */
+function aPageThatTakesTheServer(root: string) {
+  const files = {
+    "parts/shape.ts": `import { z } from "sawhorse";\nexport const shape = z.object({ a: z.string() });\n`,
+    "pages/shape.tsx": `import { shape } from "../parts/shape.ts";
+export default () => <p>{String(shape.safeParse({}).success)}</p>;\n`,
+  };
+  mkdirSync(join(root, "src/parts"), { recursive: true });
+  for (const [file, text] of Object.entries(files)) writeFileSync(join(root, "src", file), text);
 }
 
 function anAddOn(modules: string) {
@@ -901,8 +917,11 @@ test.concurrent.each(Object.keys(TEMPLATES))(
     // With files, what makes pictures smaller goes along, and runs without the packages of the project.
     if (template === "web")
       writeFileSync(file, said.replace("config({", 'config({ files: { place: "files" },'));
-    const both = [complaint(here, compiler, "-p", "."), complaint(here, cli, "build")];
-    expect(await Promise.all(both)).toEqual(["", ""]);
+    if (template === "site") aPageThatTakesTheServer(at);
+    const both = [complaint(here, compiler, "-p", "."), heard(here, cli, "build")] as const;
+    const [mistakes, built] = await Promise.all(both);
+    expect([mistakes, built.went || built.said]).toEqual(["", true]);
+    expect(built.said.includes("src/parts/shape.ts is used by a page")).toBe(template === "site");
     const loads = ["-e", `import("sharp").then((it) => it.default.versions)`];
     if (template === "web") {
       expect(await complaint({ cwd: join(at, "dist") }, ...loads)).toBe("");
