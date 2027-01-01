@@ -69,7 +69,7 @@ async function run(built: Built): Promise<void> {
     say: (error, { id, name: what }) => unexpected(error, `${what}, call ${id}`).message,
   });
   const people = await peopleOf(machine, settled);
-  const whole = await withAddOns(machine, settled, things, people);
+  const whole = await withAddOns(machine, settled, things, people, { paths: () => pages });
   things = whole.things;
   await whole.apply(true);
   const rest = createServer({

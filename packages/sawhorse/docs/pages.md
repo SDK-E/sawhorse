@@ -61,7 +61,7 @@ The next page arrives whole, with its lists and what it asked: the server is ask
 
 ## Found by search engines
 
-Whoever has no script, such as a search engine, gets the page with its words: the title, the lists of `useList`, who is signed in. Nothing has to be switched on.
+Whoever has no script, such as a search engine, gets the page with its words: the title, the lists of `useList`, who is signed in. Nothing has to be switched on. A map of all pages for them, `robots.txt` and feeds: `sawhorse docs seo`.
 
 ```tsx
 // src/pages/read/[slug].tsx

@@ -74,7 +74,7 @@ export function open(opened: Opened): () => Promise<void> {
       ...one,
       begin: (here: Host) => begin(one.name === "messages" ? { ...here, show: undefined } : here),
     }));
-    const whole = await withAddOns(machine, { ...config, addOns }, own, people, () => {});
+    const whole = await withAddOns(machine, { ...config, addOns }, own, people, { show: nothing });
     await whole.apply();
     const app = createServer({
       machine,

@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.63.0
+
+- an add-on answers at addresses outside of /api and knows the pages of the project (#111)
+
 ## 0.62.0
 
 - a list says when there are more, goes on where it stopped, and gives all when asked (#110)

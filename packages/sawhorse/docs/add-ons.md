@@ -18,7 +18,7 @@ export default config({ addOns: [map()] });
 
 That is all. Its tools, models and addresses are there, its tables are made, and `pnpm sawhorse doctor` says which settings it needs.
 
-These exist: chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
+These exist: a map for search engines and feeds (`sawhorse docs seo`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
 
 ## Write one
 
@@ -75,6 +75,7 @@ What `begin` gives back, all of it optional:
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `things`                   | models, actions, tools, jobs, listeners, workflows, webhooks: as they would lie in the folders. Give their names a beginning of yours, `map-place`, so that they don't meet those of a project                                          |
 | `answer(request, whoAsks)` | answers `/api/<name>` and all below it, for every method, with the body unread. Nothing was asked before: no cookie, no key. `await whoAsks()` gives `{ who }`, a guest as `"guest:…"`, and throws when guests may not come in |
+| `serves`                   | where it answers too, outside of `/api/<name>`: `["/robots.txt", "/maps/:place"]` |
 | `ready()`                  | runs when the tables are there                                                                                                                                                                                                          |
 
 What it gets in `here`:
@@ -85,6 +86,7 @@ What it gets in `here`:
 | `machine`                     | `machine.read({ who }, () => garden.list())` reads as somebody, `machine.start(action, input, { who })` starts something |
 | `things()`                    | all there is in the project now, each with its `kind`, `name` and `made`                                                 |
 | `shown(thing)`                | what a page may know of one: its title and its fields, for a form or a table                                             |
+| `pages()`                     | the project's own pages, each with its `path`, `/orders/:id`, and its `languages` |
 | `emailOf(who)` `having(role)` | the mail address of a person, all with a role                                                                            |
 | `show`                        | only there in development: call it with what would leave, and send nothing                                             |
 

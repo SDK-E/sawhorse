@@ -20,7 +20,10 @@ export function languageOf(
 }
 
 /** The languages of a page. Of several beginnings the longest counts. */
-function languagesAt(path: string, { languages, translated = ["/"] }: PageRequest) {
+export function languagesAt(
+  path: string,
+  { languages, translated = ["/"] }: Pick<PageRequest, "languages" | "translated">,
+): readonly string[] {
   const said: Record<string, readonly string[]> = Array.isArray(translated)
     ? Object.fromEntries(translated.map((start) => [start, languages]))
     : translated;

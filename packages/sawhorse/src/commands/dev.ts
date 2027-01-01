@@ -159,7 +159,8 @@ export async function dev(
   const { mails, show, take, ...people } = peopleInDev(machine);
   project.apply = async ({ config: read, things }) => {
     const now = { ...read, port };
-    const next = await withAddOns(machine, now, things, await take(now), show);
+    const paths = () => pagesOf(root, now).map(({ path }) => path);
+    const next = await withAddOns(machine, now, things, await take(now), { paths, show });
     await next.apply();
     serveJoined(next.before, root, now);
     addWorkshop(next.before, { root, machine, vite, mails, ...people, whole: () => all });

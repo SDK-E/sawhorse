@@ -409,7 +409,7 @@ let ready = 0;
 export const place = model({ name: "map-place", fields: { name: field.text(), where: mapField() }, read: "everybody" });
 export const map = () => ({
   name: "map", maxSize: 3_000_000, settings: ["MAP_KEY"], react: "@you/map/react", pages: { "/map/:place": "@you/map/page" },
-  begin: ({ things, shown, url }) => ({
+  begin: ({ things, shown, url, pages }) => ({
     things: [
       place,
       tool({ name: "map-find", description: "Finds an address", execute: () => "4,5" }),
@@ -417,8 +417,9 @@ export const map = () => ({
     answer: async (request, whoAsks) => Response.json({
       url, method: request.method, path: new URL(request.url).pathname, who: (await whoAsks()).who,
       size: (await request.arrayBuffer()).byteLength, things: things().map(({ name }) => name), ready,
-      place: things().filter(({ name }) => name === "map-place").map(shown)[0],
+      place: things().filter(({ name }) => name === "map-place").map(shown)[0], pages: pages(),
     }),
+    serves: ["/maps.txt"],
     ready: async () => { ready += 1; },
   }),
 });\n`,
@@ -435,6 +436,13 @@ async function speaks(url: string): Promise<void> {
   expect(await page({ "accept-language": "de,fr;q=0.5" })).toBe('<html lang="fr" dir="ltr">');
   expect(await page({ "accept-language": "ar", cookie: "language=fr" })).toContain('"fr"');
   expect(await page({ "accept-language": "xx" })).toContain('"en"');
+}
+/** An add-on also answers outside of /api, and knows the pages of the project, not its own. */
+async function serves(url: string): Promise<void> {
+  expect(await (await fetch(`${url}/maps.txt`)).json()).toMatchObject({
+    path: "/maps.txt",
+    pages: ["/", "/terms"].map((path) => ({ path, languages: ["en", "fr", "ar"] })),
+  });
 }
 /** Nobody sends more than an add-on takes, and only the pages named in `frames` stand in other sites. */
 async function isSafe(url: string): Promise<void> {
@@ -519,7 +527,7 @@ export default config({ model: "anthropic/claude-sonnet-5-6", addOns: [map()], f
     for (let i = 0; i < 100 && (await again()).ready === ready; i++)
       await new Promise((go) => setTimeout(go, 50));
     expect((await again()).things).toContain("other");
-    await Promise.all([speaks(url), reads(url), isSafe(url)]);
+    await Promise.all([speaks(url), reads(url), isSafe(url), serves(url)]);
   } finally {
     running.kill();
     rmSync(join(project, "src/tools/other.ts"), { force: true });

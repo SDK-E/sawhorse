@@ -1,11 +1,12 @@
 import { SawhorseError, type Action, type Machine, type Model } from "@sdk-e/sawhorse-core";
 import type { Sender } from "@sdk-e/sawhorse-core/http";
 import type { AuthConfig, People } from "@sdk-e/sawhorse-people";
-import { Hono, type MiddlewareHandler } from "hono";
+import { Hono, type Handler, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { shownOf, thingOf, withoutDoubles, type Shown, type Thing } from "./find.ts";
 import { unexpected } from "./errors.ts";
+import { languagesAt } from "./html.ts";
 import { urlOf, type FullConfig } from "./project.ts";
 import { splitPath } from "./words.ts";
 
@@ -19,6 +20,8 @@ export interface Host extends Pick<People, "emailOf" | "having"> {
   things: () => readonly Thing[];
   /** What a page may know of one: its title and fields, never its code. */
   shown: (thing: Thing) => Shown;
+  /** The project's own pages, `/orders/:id`, and the languages each is in. Not those of add-ons. None in its tests. */
+  pages: () => readonly { path: string; languages: readonly string[] }[];
   /** Only in development: call it with what would be sent, and send nothing. */
   show?: ((what: string) => void) | undefined;
 }
@@ -28,6 +31,8 @@ export interface Addition {
   things?: readonly (Action | Model)[];
   /** Answers `/api/<name>` and all below it, before anything asks for a cookie or for JSON. `whoAsks` says who it is. */
   answer?: (request: Request, whoAsks: () => Promise<Sender>) => Promise<Response> | Response;
+  /** Where it answers too, outside of `/api/<name>`: `["/robots.txt", "/maps/:place"]`. */
+  serves?: readonly string[];
   /** Once the tables are made. */
   ready?: () => Promise<unknown>;
 }
@@ -90,18 +95,42 @@ function safely({ frames = [], languages }: FullConfig): MiddlewareHandler {
   };
 }
 
+/** Who asks is only looked up when the add-on wants to know, and a guest gets their cookie then. */
+const answering =
+  (answer: NonNullable<Addition["answer"]>, people: People): Handler =>
+  async ({ req }) => {
+    let cookies: readonly string[] = [];
+    const said = await answer(req.raw, async () => {
+      const asker = await people.whoAsks(req.raw);
+      cookies = asker.cookies;
+      return asker;
+    });
+    const whole = new Response(said.body, said);
+    for (const cookie of cookies) whole.headers.append("set-cookie", cookie);
+    return whole;
+  };
+
+/** The pages somebody wrote for this project. */
+const ownPages = (paths: readonly string[], config: FullConfig) => {
+  const others = new Set(config.addOns.flatMap(({ pages = {} }) => Object.keys(pages)));
+  return paths
+    .filter((path) => !["/sign-in", "/not-found"].includes(path) && !others.has(path))
+    .map((path) => ({ path, languages: languagesAt(path, config) }));
+};
+
 /** Begins the add-ons one after the other, in the order of the configuration. */
 export async function withAddOns(
   machine: Machine,
   config: FullConfig,
   own: Thing[],
   people: People,
-  show?: (text: string) => void,
+  { paths = () => [], show }: { paths?: () => readonly string[]; show?: Host["show"] } = {},
 ) {
   const { name, port, addOns } = config;
   let things = own;
   const url = urlOf(port);
-  const here: Host = { ...people, machine, name, url, show, shown: shownOf, things: () => things };
+  const about = { machine, name, url, show, shown: shownOf, things: () => things };
+  const here: Host = { ...people, ...about, pages: () => ownPages(paths(), config) };
   const before = new Hono();
   const ready: Addition["ready"][] = [];
   before.use(safely(config));
@@ -113,20 +142,12 @@ export async function withAddOns(
     );
     things = withoutDoubles([...things, ...brought]);
     ready.push(added.ready);
-    const { answer } = added;
-    if (answer && maxSize < Infinity) before.use(`/api/${by}/*`, limited(maxSize));
-    if (answer)
-      before.all(`/api/${by}/*`, async ({ req }) => {
-        let cookies: readonly string[] = [];
-        const said = await answer(req.raw, async () => {
-          const asker = await people.whoAsks(req.raw);
-          cookies = asker.cookies;
-          return asker;
-        });
-        const whole = new Response(said.body, said);
-        for (const cookie of cookies) whole.headers.append("set-cookie", cookie);
-        return whole;
-      });
+    const { answer, serves = [] } = added;
+    if (!answer) continue;
+    for (const at of [`/api/${by}/*`, ...serves]) {
+      if (maxSize < Infinity) before.use(at, limited(maxSize));
+      before.all(at, answering(answer, people));
+    }
   }
   return {
     things,
