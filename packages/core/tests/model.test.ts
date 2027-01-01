@@ -377,3 +377,22 @@ test("some fields, partly: what isn't given stays away, and no default takes its
   expect(shop.pick("open", "far").partial().parse({})).toEqual({});
   expect(some.partial({ name: true }).parse({})).toEqual({ kind: "hand", tags: [] });
 });
+
+test("a yes or no that may stay open is empty until somebody answers it", async () => {
+  const opened = {
+    helped: field.boolean().optional(),
+    small: field.boolean().meta({ title: "Small?" }).describe("x").optional(),
+  };
+  const review = model({
+    name: "review",
+    fields: { ...opened, seen: field.boolean().meta({ title: "Read" }) },
+  });
+  expect(review.fields).toMatchObject([
+    { name: "helped", type: "boolean", optional: true },
+    { name: "small", label: "Small?", optional: true },
+    { name: "seen", label: "Read", optional: false, default: false },
+  ]);
+  const input = z.object(opened);
+  expect(input.parse({})).toEqual({});
+  expect(input.parse({ helped: false })).toEqual({ helped: false });
+});

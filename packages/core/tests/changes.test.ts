@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { action, createMachine, field, model, type Machine } from "../src/index.ts";
 import { planFor } from "../src/part.ts";
@@ -90,5 +91,31 @@ test("a new name, another kind, filled from others, and gone for good, also from
     // The walls stand again.
     expect(await machine.read({ who: "bo" }, () => next.list())).toEqual([]);
     expect(await machine.read({ who: "ana" }, () => next.list())).toHaveLength(1);
+  });
+});
+
+const review = <T extends z.ZodType>(helped: T) =>
+  model({ name: "review", fields: { words: field.text(), helped } });
+const run = async (machine: Machine, does: () => Promise<unknown>) => {
+  work = does;
+  const { id } = await machine.start(anything, null, { who: "ana" });
+  return (await machine.settled(id)).output as any;
+};
+
+test("a yes or no that may stay open from now on keeps what was there, and is empty in new records", async () => {
+  const [before, after] = [review(field.boolean()), review(field.boolean().optional())];
+  await withMachine(async (machine) => {
+    machine.work();
+    await machine.apply([before]);
+    await run(machine, () => before.create({ words: "old" }));
+    await machine.apply([after]);
+    const found = await run(machine, async () => {
+      const { id } = await after.create({ words: "new" });
+      const open = await after.list({ where: { helped: null } });
+      await after.change(id, { helped: false });
+      return [open.map(({ words }) => words), await after.list({ order: "words" })];
+    });
+    expect(found[0]).toEqual(["new"]);
+    expect(found[1]).toMatchObject([{ helped: false }, { words: "old", helped: false }]);
   });
 });

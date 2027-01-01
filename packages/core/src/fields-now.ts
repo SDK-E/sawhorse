@@ -95,9 +95,10 @@ function alter(field: Field, at: Table, how: string | undefined): void {
     steps.says.push({ words: `~ ${name} is filled again, with ${how}`, held: name, loses: true });
   }
   if (had.optional === optional) return;
-  steps.first.push(
-    `alter table ${table} alter column ${column} ${optional ? "drop" : "set"} not null`,
-  );
+  const change = `alter column ${column}`;
+  // What had a default and may be empty now has none any more.
+  const now = optional ? `drop not null, ${change} drop default` : "set not null";
+  steps.first.push(`alter table ${table} ${change} ${now}`);
   steps.says.push({ words: `~ ${name} ${optional ? "may be empty" : "must be there"}` });
 }
 

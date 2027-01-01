@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.51.2
+
+- a yes or no that may stay open is empty until somebody answers it (#83)
+
 ## 0.51.1
 
 - a person's own records are found at once, also among millions (#82)

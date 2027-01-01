@@ -53,8 +53,8 @@ export const field = {
     const amount = isCurrency(currency) ? z.number().multipleOf(smallest(currency)) : z.number();
     return amount.meta({ kind: "money", currency });
   },
-  /** False unless something else is said. */
-  boolean: () => z.boolean().default(false),
+  /** False unless something else is said. With `.optional()` it is empty until somebody answers, and only then yes or no. */
+  boolean: () => yesOrNo(z.boolean().default(false)),
   /** `"2026-12-31"` */
   date: () => z.iso.date(),
   /** `"2026-12-31T18:00:00Z"` */
@@ -81,6 +81,20 @@ export const field = {
   image: () => z.string().meta({ kind: "image", link: "stored-file" }),
   list: <T extends z.ZodType>(of: T) => z.array(of),
 };
+
+/** Zod fills in a default below an `optional()` too, and then nobody can tell "no" from "not answered". */
+function yesOrNo(made: z.ZodDefault<z.ZodBoolean>): typeof made {
+  const { meta, describe } = made;
+  return Object.assign(made, {
+    optional: () =>
+      made
+        .unwrap()
+        .meta({ ...made.meta() })
+        .optional(),
+    meta: (said?: z.core.GlobalMeta) => (said ? yesOrNo(meta(said)) : meta()),
+    describe: (said: string) => yesOrNo(describe(said)),
+  });
+}
 
 const isCurrency = (name: string): boolean => /^[A-Z]{3}$/.test(name);
 const smallest = (currency: string): number => {
