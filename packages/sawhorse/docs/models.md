@@ -98,7 +98,7 @@ Every record has an `owner` too: whoever asked. What you make in `asProject` has
 
 `where: { out: false, kind: ["hand", "motor"], price: { above: 5, below: 20 }, name: { has: "saw" } }`. Comparisons: `not` `above` `below` `from` `to` `has`.
 
-What lies near a place: `where: { at: { near: here, within: 5 } }` gives what is at most five kilometres from `here`, as the crow flies, for a field `at: field.position()`.
+What lies near a place: `where: { at: { near: here, within: 5 } }` gives what is at most five kilometres from `here`, as the crow flies, for a field `at: field.position()`. Forms and pages with a map: `sawhorse docs maps`.
 
 **Two at once.** `change(id, { out: true }, { out: false })` only happens while it is still in. Of twenty people who press together one gets it, the others get `conflict`. Never read first and write after.
 

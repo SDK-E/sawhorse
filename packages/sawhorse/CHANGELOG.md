@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.73.4
+
+- the docs tell how maps work (#129)
+
 ## 0.73.3
 
 - upgrade never takes a version that did harm (#128)
@@ -10,13 +14,19 @@
 
 ## 0.73.1
 
+**Don't use this version.** Nobody can open a stored file of a database that was there before.
+
 - secondTry is in sawhorse/react, as the docs say (#126)
 
 ## 0.73.0
 
+**Don't use this version.** Nobody can open a stored file of a database that was there before.
+
 - an add-on can look at a request first, and ask for something to be done before (#125)
 
 ## 0.72.1
+
+**Don't use this version.** Nobody can open a stored file of a database that was there before.
 
 - what somebody waits for goes first, and new indexes keep nobody from signing in (#124)
 
@@ -53,6 +63,8 @@
 - an organization can have more than a hundred members, and a file is open only while somebody reads it (#116)
 
 ## 0.64.2
+
+**Don't use this version.** A file that is opened and not read to its end stops the program after a while.
 
 - a lost picture no longer ends the program, and a new project's first page is loaded once (#115)
 

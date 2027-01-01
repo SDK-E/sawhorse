@@ -1,6 +1,6 @@
 {
   "name": "sawhorse",
-  "version": "0.73.3",
+  "version": "0.73.4",
   "description": "The full-stack TypeScript framework with AI agents built in",
   "license": "MIT",
   "author": {
@@ -64,7 +64,7 @@
   "devDependencies": {
     "@ai-sdk/anthropic": "^4.0.128",
     "@embedded-postgres/linux-x64": "18.7.0-beta.19",
-    "@sdk-e/sawhorse-maker": "0.21.0",
+    "@sdk-e/sawhorse-maker": "0.22.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

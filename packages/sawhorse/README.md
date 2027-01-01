@@ -125,6 +125,7 @@ The admin and the account page in this picture are add-ons. Install one with `pn
 | [identity](https://github.com/SDK-E/sawhorse/tree/main/packages/identity) | Your app as the login for other programs, by OpenID Connect |
 | [incoming-mail](https://github.com/SDK-E/sawhorse/tree/main/packages/incoming-mail) | Mail that people write to your app becomes records |
 | [integrations](https://github.com/SDK-E/sawhorse/tree/main/packages/integrations) | Accounts at other services that people connect, for your app to read and write |
+| [maps](https://github.com/SDK-E/sawhorse/tree/main/packages/maps) | Maps on pages, a place as a field, and what lies near |
 | [money](https://github.com/SDK-E/sawhorse/tree/main/packages/money) | Payments, subscriptions, refunds and invoices |
 | [no-robots](https://github.com/SDK-E/sawhorse/tree/main/packages/no-robots) | Forms anybody may send, kept free of robots without a puzzle |
 | [outgoing-webhooks](https://github.com/SDK-E/sawhorse/tree/main/packages/outgoing-webhooks) | Your customers' programs hear what happens in your app: signed, and tried again until it arrives |
