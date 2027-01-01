@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-screens",
-  "version": "0.35.2",
+  "version": "0.35.3",
   "description": "Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria.",
   "license": "MIT",
   "author": {
@@ -51,13 +51,13 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 2,
-    "lines": 3805
+    "lines": 3822
   },
   "scripts": {
     "maker": "maker"
   },
   "devDependencies": {
-    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@sdk-e/sawhorse-maker": "0.13.0",
     "@types/react": "~19.2.0",
     "@types/react-dom": "~19.2.0",
     "diff": "^10.0.1",

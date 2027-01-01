@@ -45,15 +45,25 @@ export class AskError extends Error {
 
 /** Questions on their way: the parts of a page that want to know the same at the same moment ask once. No answer is kept, so whoever asks later gets a new one. */
 export const asking = new Map<string, Promise<Response>>();
+/** A server refuses an address of more than 16,000 letters, and some on the way much shorter ones. */
+const LONGEST = 6000;
+/** What goes out: a question about records that is too long for an address is sent, and answered the same. */
+function sending(path: string, body: unknown): [address: string, body: unknown] {
+  const at = path.indexOf("?options=");
+  if (body !== undefined || path.length <= LONGEST || at < 0) return [path, body];
+  return [path.slice(0, at), { options: JSON.parse(decodeURIComponent(path.slice(at + 9))) }];
+}
+
 /** Asks the server. An answer that isn't good is thrown with the server's own words. */
 export const ask: Ask = async (path, body, seen) => {
   const isChange = body !== undefined;
+  const [address, sent] = sending(path, body);
   const going =
     (!isChange && asking.get(path)) ||
-    fetch(path, {
-      method: isChange ? "POST" : "GET",
+    fetch(address, {
+      method: sent !== undefined ? "POST" : "GET",
       headers: { "x-language": document.documentElement.lang, "content-type": "application/json" },
-      body: JSON.stringify(body),
+      body: JSON.stringify(sent),
       // After a change, or once somebody else is signed in, nobody gets an answer to an older question.
     }).finally(() => (isChange ? asking.clear() : asking.delete(path)));
   if (!isChange) asking.set(path, going);

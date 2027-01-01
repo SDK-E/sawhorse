@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.35.3
+
+- a page may ask about thousands of records by name (#67)
+
 ## 0.35.2
 
 - a project's own part for links gets the number of the record in a table (#66)

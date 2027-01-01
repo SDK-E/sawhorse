@@ -177,10 +177,11 @@ function joined<R extends { id?: unknown }>(parts: R[][], size: number): R[] {
 }
 
 /** A model that is named in `with` is only its name there. */
-function addressOf(name: string, options: object): string {
-  const said = JSON.stringify({ names: true, next: true, ...options }, (_, one) =>
-    one?.kind === "model" ? one.name : one,
-  );
+export function addressOf(name: string, options: object): string {
+  const said = JSON.stringify({ names: true, next: true, ...options }, (_, one) => {
+    if (one === Infinity) return "all"; // JSON has no word for it
+    return one?.kind === "model" ? one.name : one;
+  });
   return `/api/models/${name}?options=${encodeURIComponent(said)}`;
 }
 
