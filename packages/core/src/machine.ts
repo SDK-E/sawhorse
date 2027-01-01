@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { checked, type Action } from "./action.ts";
 import { note, type Call } from "./call.ts";
-import { openDatabase, prepare, type Database } from "./database.ts";
+import { again, openDatabase, prepare, type Database } from "./database.ts";
 import { Ear } from "./ear.ts";
 import { SawhorseError } from "./error.ts";
 import { keepPool } from "./part.ts";
@@ -94,7 +94,7 @@ export async function createMachine(options: MachineOptions): Promise<Machine> {
   if (inside) await pool.query("delete from sawhorse.worker");
   const news = new Ear(pool);
   const rows = async <R>(text: string, values: unknown[] = []) =>
-    (await pool.query(text, values)).rows as R[];
+    (await again(() => pool.query(text, values))).rows as R[];
   const workers = new Set<() => Promise<void>>();
   const { apply, end, ...shared } = sharing(database, only);
 

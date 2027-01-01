@@ -1,3 +1,4 @@
+import { setTimeout as wait } from "node:timers/promises";
 import pg, { type Pool, type PoolClient } from "pg";
 import { SawhorseError } from "./error.ts";
 import { InsidePool } from "./inside.ts";
@@ -30,24 +31,48 @@ export function openDatabase(address: string): Database {
   return { pool, inside: false };
 }
 
-/** All of it or nothing. Programs that start at the same time wait for each other here. */
-export async function together(
-  pool: Pool,
-  work: (client: PoolClient) => Promise<void>,
-): Promise<void> {
-  const client = await pool.connect();
-  try {
-    await client.query("begin");
-    await client.query("select pg_advisory_xact_lock(7294)");
-    await work(client);
-    await client.query("commit");
-  } catch (error) {
-    await client.query("rollback");
-    throw error;
-  } finally {
-    client.release();
+const TIMES = 20;
+/**
+ * Two that wait for each other: the database ends one, and takes back all it did. So it is begun again. It happens
+ * while an index is made beside the work, which waits for everybody who was at the database before.
+ */
+export async function again<T>(work: () => Promise<T>): Promise<T> {
+  for (let time = 1; ; time++) {
+    try {
+      return await work();
+    } catch (error) {
+      if ((error as { code?: string }).code !== "40P01" || time === TIMES) throw error;
+      await wait(Math.min(time, 5) * 100 * (1 + Math.random()));
+    }
   }
 }
+
+/** Nobody waits inside the database: an index that is made beside the work would wait for whoever does. */
+async function beginAlone(client: PoolClient): Promise<void> {
+  for (;;) {
+    await client.query("begin");
+    const { rows } = await client.query("select pg_try_advisory_xact_lock(7294) as mine");
+    if (rows[0].mine) return;
+    await client.query("rollback");
+    await wait(100);
+  }
+}
+
+/** All of it or nothing. Programs that start at the same time take turns here. */
+export const together = (pool: Pool, work: (client: PoolClient) => Promise<void>): Promise<void> =>
+  again(async () => {
+    const client = await pool.connect();
+    try {
+      await beginAlone(client);
+      await work(client);
+      await client.query("commit");
+    } catch (error) {
+      await client.query("rollback");
+      throw error;
+    } finally {
+      client.release();
+    }
+  });
 
 /** Brings the machine's own tables up to date. */
 export const prepare = ({ pool }: Database): Promise<void> =>

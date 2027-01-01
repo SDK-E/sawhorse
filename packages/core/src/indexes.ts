@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 import type { Pool, PoolClient } from "pg";
+import { again } from "./database.ts";
 import { broke } from "./measures.ts";
 import { quoted, tableOf } from "./rule.ts";
 
@@ -86,7 +87,7 @@ export function indexing(pool: Pool, inside: boolean) {
   };
   return {
     async keep(models: readonly Indexed[]): Promise<void> {
-      if (!inside) return void beside(models).catch(failed);
+      if (!inside) return void again(() => beside(models)).catch(failed);
       const client = await pool.connect();
       await bring(client, models, "").finally(() => client.release());
     },

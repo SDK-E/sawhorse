@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.51.3
+
+- what PostgreSQL ends because two waited for each other is done again (#84)
+
 ## 0.51.2
 
 - a yes or no that may stay open is empty until somebody answers it (#83)
