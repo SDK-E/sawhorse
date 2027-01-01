@@ -82,6 +82,8 @@ An answer that says one of these itself, in an add-on, keeps its own word. More 
 
 ## Pages and work apart
 
+What somebody waits for goes first: what they pressed, what their page asks, and all it calls. What happens by itself (jobs, listeners, webhooks, workflows, and what an action begins with `start`) stands behind it and never takes more than half of the places, so ten thousand notices on their way keep nobody waiting.
+
 A job that calculates for a long time lets nobody else in its program have a turn: a page waits until it is over. Start the same `dist` twice then, and more often if you like:
 
 ```

@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.72.1
+
+- what somebody waits for goes first, and new indexes keep nobody from signing in (#124)
+
 ## 0.72.0
 
 - the build names the file that sends the server to browsers (#123)
