@@ -4,7 +4,8 @@ import { Table } from "../list.tsx";
 import type { FieldInfo } from "../values.ts";
 import { Steps } from "../window/calls.tsx";
 import { Chat } from "./chat.tsx";
-import { useAsk, type AgentInfo, type Call } from "./client.ts";
+import type { AgentInfo, Call } from "./client.ts";
+import { useAsk } from "./watch.ts";
 import { ActionForm } from "./form.tsx";
 
 /** Something the framework found in the project, and what a page would know of it. */

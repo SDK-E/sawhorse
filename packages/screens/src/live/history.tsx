@@ -1,9 +1,8 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { useLocale } from "react-aria-components";
 import { List, ListItem } from "../list.tsx";
 import { isCurrency, useWriter, wordsOf, type FieldInfo } from "../values.ts";
-import { useAsk } from "./client.ts";
-import { watch } from "./list.ts";
+import { useAsk } from "./watch.ts";
 
 export interface HistoryProps {
   /** The model. */
@@ -25,10 +24,7 @@ const NUMBERS = new Set(["link", "person", "file", "image"]);
 
 /** What became of a record, the newest first. Only who may change it gets to see that. */
 export function History({ of: { name, title = name, fields = [] }, id, who }: HistoryProps) {
-  const [times, setTimes] = useState(0);
-  useEffect(() => watch(name, () => setTimes((n) => n + 1)), [name]);
-  const path = `/api/models/${name}/${id}/history`;
-  const all = useAsk<Version[]>(times ? `${path}?${times}` : path) ?? [];
+  const all = useAsk<Version[]>(`/api/models/${name}/${id}/history`, { again: [{ name }] }) ?? [];
   const write = useWriter();
   const arrow = useLocale().direction === "rtl" ? "←" : "→";
   const said = ({ before, after }: Version): string => {

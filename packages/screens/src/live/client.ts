@@ -1,6 +1,6 @@
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FieldInfo } from "../values.ts";
-import { VisitContext, words } from "../visit.ts";
+import { words } from "../visit.ts";
 
 /** One thing that happened, as the server tells it. */
 export interface Call {
@@ -75,17 +75,6 @@ export const ask: Ask = async (path, body, seen) => {
   if (code === "sign_in.again" && (await words.again())) return ask(path, body, seen);
   throw new AskError(message ?? `The server said ${response.status}.`, details);
 };
-
-/** What an address of the server answers, for a page: undefined until it is known, or when it was refused. An empty one asks for nothing, such as while nobody is chosen yet. */
-export function useAsk<T>(path: string): T | undefined {
-  const { known } = useContext(VisitContext);
-  const [said, setSaid] = useState(path ? (known(path) as T | undefined) : undefined);
-  useEffect(() => {
-    if (path) void ask<T>(path).then(setSaid, () => {});
-    else setSaid(undefined);
-  }, [path]);
-  return said;
-}
 
 /** Hears what the server tells. The browser opens a broken line again, but not one that was refused, as while the server is being replaced. */
 export function listen(path: string, hear: (said: any) => void, lost?: () => void): () => void {

@@ -23,7 +23,7 @@ import { renderToString } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { Approval } from "../src/live/approval.tsx";
 import { isAsked, listen, type Call } from "../src/live/client.ts";
-import { watch } from "../src/live/list.ts";
+import { watch } from "../src/live/watch.ts";
 import { useWriter, wordsOf } from "../src/values.ts";
 
 /** What a person reads. */

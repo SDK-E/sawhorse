@@ -1,6 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { VisitContext } from "../visit.ts";
-import { ask, asking, listen } from "./client.ts";
+import { ask } from "./client.ts";
+import { inTurns, isOpen, watch } from "./watch.ts";
 
 /** A model as the code has it: what matters here is its name, and what its list takes and gives. */
 interface Readable {
@@ -133,38 +134,28 @@ export function follow<R>(
   now: boolean,
   keep: (next: Partial<Seen<R>>) => void,
 ): () => void {
-  let [here, busy, again] = [true, false, false];
+  let here = true;
   const stops = new Map<string, () => void>();
   // The server says which models it looked into: a change in any of them changes the list.
   const hear = (names: string) => {
     for (const one of names.split(","))
-      if (here && !stops.has(one))
-        stops.set(
-          one,
-          watch(one, () => void load()),
-        );
+      if (here && !stops.has(one)) stops.set(one, watch(one, load.now));
   };
   const one = (part: number) =>
     ask<R[]>(at(part), undefined, ({ headers }) => hear(headers.get("x-models") ?? name));
-  const load = async (): Promise<void> => {
-    if (busy) return void (again = true);
-    busy = true;
+  const load = inTurns(async () => {
     const next = await bring(one, { ...pieces, before }).then(
       (parts) => ((before = parts.length), { parts }),
       (error: Error) => ({ error }),
     );
-    busy = false;
     if (here) keep(next);
-    if (here && again) {
-      again = false;
-      await load();
-    }
-  };
+  });
   // The page brought its records, and the line that isn't open yet begins with "look again".
-  if (now || close) void load();
+  if (now || isOpen()) load.now();
   hear(name);
   return () => {
     here = false;
+    load.stop();
     for (const stop of stops.values()) stop();
   };
 }
@@ -185,49 +176,4 @@ export function addressOf(name: string, options: object): string {
     return one?.kind === "model" ? one.name : one;
   });
   return `/api/models/${name}?options=${encodeURIComponent(said)}`;
-}
-
-const watched = new Map<string, Set<() => void>>();
-/** What the open line tells of: nothing while it is broken. */
-let heard: readonly string[] = [];
-let close: (() => void) | undefined;
-let soon: ReturnType<typeof setTimeout> | undefined;
-
-/** One line to the server for all the lists of a page. */
-export function watch(name: string, changed: () => void): () => void {
-  const all = watched.get(name) ?? new Set();
-  if (all.size === 0) reopen();
-  watched.set(name, all.add(changed));
-  return () => {
-    all.delete(changed);
-    if (all.size > 0) return;
-    watched.delete(name);
-    reopen();
-  };
-}
-
-function reopen(): void {
-  clearTimeout(soon);
-  soon = setTimeout(() => {
-    const names = [...watched.keys()];
-    let before = close;
-    close = undefined;
-    if (names.length === 0) return before?.();
-    const hear = (name: string | null) => {
-      // The first word, also after a broken line, is null: look at everything again.
-      // The line before stays until then, so what it told of is fresh.
-      const fresh = before ? heard : [];
-      before = before?.() as undefined;
-      heard = names;
-      asking.clear();
-      for (const [one, all] of watched)
-        if (name === one || (name === null && !fresh.includes(one)))
-          for (const changed of all) changed();
-    };
-    const stop = listen(`/api/live?of=${names.join(",")}`, hear, () => (heard = []));
-    close = () => {
-      stop();
-      before?.();
-    };
-  }, 20);
 }
