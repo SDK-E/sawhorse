@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { receivedFile, receivedMail } from "../src/index.ts";
+import { incomingMail, receivedFile, receivedMail } from "../src/index.ts";
 import { build, letter, parts, type House } from "./house.ts";
 
 let house: House;
@@ -16,6 +16,10 @@ test("only who has the key hands one over", async () => {
     kind: "person",
     new: true,
   });
+});
+
+test("the framework lets a mail of this size reach it", async () => {
+  expect([incomingMail().maxSize, incomingMail({ maxSize: 5 }).maxSize]).toEqual([40_000_000, 5]);
 });
 
 test("the same mail is kept once, with what was attached", async () => {

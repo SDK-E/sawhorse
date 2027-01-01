@@ -12,7 +12,7 @@
 | [core](core) | 0.45.0 | One table of calls and the machine that works on it: queue, steps, waiting, approvals and the record, after a crash too |
 | [files](files) | 0.8.2 | Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3 |
 | [identity](identity) | 0.2.1 | Makes a project the login of other programs: they sign their people in with it, by OpenID Connect |
-| [incoming-mail](incoming-mail) | 0.1.2 | Mails that people write to a project come in as records, each once, sorted from what machines send |
+| [incoming-mail](incoming-mail) | 0.1.3 | Mails that people write to a project come in as records, each once, sorted from what machines send |
 | [integrations](integrations) | 0.2.2 | Accounts at outside services that people link, and that a project reads and writes through |
 | [maker](maker) | 0.11.1 | Makes, checks, lands, publishes and takes the parts of the framework |
 | [messages](messages) | 0.10.1 | Tells people what happened, where they are: inbox, mail, push, any other way a project brings, their choices, and yes or no from a message |

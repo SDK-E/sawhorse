@@ -1,5 +1,9 @@
 # What changed in incoming-mail
 
+## 0.1.3
+
+- a mail of more than 1 MB reaches it again (#5)
+
 ## 0.1.2
 
 - a page deep in itself is read as plain words (#4)

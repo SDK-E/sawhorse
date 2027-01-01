@@ -20,6 +20,8 @@ export interface IncomingMailOptions {
   maxSize?: number;
 }
 
+/** A mail with its papers, as most servers let through. */
+const LARGEST = 40_000_000;
 const markOf = (text: string) => createHash("sha256").update(text).digest();
 /** `Bearer key`, or the key as a password, which is all that some mail servers can say. */
 function saysKey(header: string | null, key: string): boolean {
@@ -73,8 +75,9 @@ function doorOf() {
 /** Mails become records: `addOns: [incomingMail()]`. Then listen for `receivedMail.created()`. */
 export const incomingMail = (options: IncomingMailOptions = {}): AddOn => ({
   name: "incoming-mail",
+  maxSize: options.maxSize ?? LARGEST,
   begin({ machine, url, show }) {
-    const { days = 30, maxSize = 40_000_000, refused } = options;
+    const { days = 30, maxSize = LARGEST, refused } = options;
     const mailbox = options.mailbox ?? process.env["INCOMING_MAILBOX"];
     const key = options.key ?? process.env["INCOMING_MAIL_KEY"];
     const server = options.server ?? (mailbox ? addressOf(mailbox).host : "");
@@ -110,7 +113,6 @@ export const incomingMail = (options: IncomingMailOptions = {}): AddOn => ({
     return {
       things: [receivedMail, receivedFile, take, forgetOf(days), ...reading] as Action[],
       answer,
-      largest: maxSize,
     };
   },
 });
