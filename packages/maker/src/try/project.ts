@@ -99,6 +99,8 @@ export async function start(folder: string, how: "dev" | "start"): Promise<Runni
     DATABASE_URL: `file:${join(folder, ".live")}`,
     APP_SECRET: "x".repeat(40),
     ANTHROPIC_API_KEY: "none",
+    // Nobody listens there: whoever measures has to live with that, and not keep it all.
+    OTEL_EXPORTER_OTLP_ENDPOINT: "http://127.0.0.1:9",
   };
   const clean = how === "start" ? ["--expose-gc", "--import", TIDY] : [];
   const program = spawn(process.execPath, [...clean, "node_modules/sawhorse/dist/cli.js", how], {

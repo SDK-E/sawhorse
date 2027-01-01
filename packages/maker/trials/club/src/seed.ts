@@ -2,6 +2,7 @@ import { person } from "sawhorse/test";
 import { team, contact } from "./models/contact.ts";
 import { entry } from "./models/entry.ts";
 import { idea } from "./models/idea.ts";
+import { sale } from "./models/sale.ts";
 import { vote } from "./models/vote.ts";
 
 const TITLES = [
@@ -11,11 +12,13 @@ const TITLES = [
   "Lights by the door",
 ];
 
+const SELLERS = ["Ana", "Bo", "Kim", "Somebody with a rather long name from far away", "Lu", "Mo", "Ada"];
+
 /** What `pnpm sawhorse seed` puts into the data you build with. It never runs where people are. */
 export default async () => {
   const ana = await person("ana@club.example");
   const bo = await person("bo@club.example");
-  await person("kim@club.example", "keeper"); // sign in with this address to decide
+  const kim = await person("kim@club.example", "keeper"); // sign in with this address to decide
   const ideas = await ana.run(() => Promise.all(TITLES.map((title) => idea.create({ title }))));
   for (const who of [ana, bo]) await who.run(() => vote.create({ idea: ideas[0]!.id }));
   await ana.run(async () => {
@@ -35,4 +38,17 @@ export default async () => {
     }
   });
   await bo.run(() => vote.create({ idea: ideas[1]!.id }));
+  await kim.run(async () => {
+    for (let n = 0; n < 240; n += 1) {
+      // Another number for each, the same every time. May and June stay empty, and some of it was given back.
+      const any = (n * 7919 + 13) % 1009;
+      const month = [0, 1, 2, 3, 6, 7, 8, 9, 10, 11][any % 10]!;
+      const day = new Date(Date.UTC(2026, month, 1 + (any % 28), n % 24));
+      const at = day.toISOString();
+      const kind = (["ticket", "book", "drink"] as const)[(any >> 2) % 3]!;
+      const seller = n % 7 ? SELLERS[(any * 3 + n) % SELLERS.length]! : undefined;
+      const price = n % 9 === 0 ? -30 : 4 + ((n * 37) % 90) / 2;
+      await sale.create({ on: at.slice(0, 10), at, kind, price, ...(seller && { seller }) });
+    }
+  });
 };

@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.15.0
+
+- a job that breaks is a fault in a trial (#26)
+
 ## 0.14.1
 
 - never more tests at once than the memory holds (#25)

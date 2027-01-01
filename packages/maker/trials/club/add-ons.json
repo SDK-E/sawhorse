@@ -1,6 +1,8 @@
 {
   "@sdk-e/sawhorse-accounts": "latest",
   "@sdk-e/sawhorse-admin": "latest",
+  "@sdk-e/sawhorse-charts": "latest",
+  "@sdk-e/sawhorse-outgoing-webhooks": "latest",
   "@sdk-e/sawhorse-settings": "latest",
   "@sdk-e/sawhorse-spreadsheets": "latest"
 }

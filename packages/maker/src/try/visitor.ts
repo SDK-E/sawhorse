@@ -50,8 +50,18 @@ export async function visit(
   await context.close();
   for (const [line] of said().matchAll(/^.*is empty for search engines.*$/gm))
     wrong.add(line.trim());
+  for (const line of brokenIn(said())) wrong.add(line);
   return [...wrong];
 }
+
+/** Jobs and listeners that broke with nobody looking: the program writes a line for each, and a page may never show it. */
+export const brokenIn = (said: string): string[] => [
+  ...new Set(
+    [...said.matchAll(/^\s*(\S+), call \S+: (.+)$/gm)].map(
+      ([, name, why]) => `${name} broke: ${why}`,
+    ),
+  ),
+];
 
 /** All that goes wrong in a browser without anybody pressing anything. */
 function listen(page: Page, note: (what: string) => void): void {

@@ -10,6 +10,8 @@ export default function Layout({ children }: { children: ReactNode }) {
     { label: "Contacts", href: "/contacts" },
     { label: "Many", href: "/many" },
     { label: "Seats", href: "/seats" },
+    { label: "Numbers", href: "/numbers" },
+    { label: "Webhooks", href: "/webhooks" },
     { label: "Admin", href: "/admin" },
   ];
   return (

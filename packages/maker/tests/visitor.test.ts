@@ -26,7 +26,14 @@ afterAll(async () => {
   server.close();
 });
 
-const said = () => "  /many is empty for search engines: too much\n";
+const said = () =>
+  [
+    "  /many is empty for search engines: too much",
+    "count-orders, call 7: TypeError: model.list is not a function",
+    "    at count (orders.ts:3:1)",
+    "count-orders, call 9: TypeError: model.list is not a function",
+    "",
+  ].join("\n");
 
 it("opens what is linked, presses what can be pressed, and says what was wrong", async () => {
   const at = `http://localhost:${(server.address() as AddressInfo).port}`;
@@ -38,5 +45,6 @@ it("opens what is linked, presses what can be pressed, and says what was wrong",
     "/press: ReferenceError: thing is not defined",
     "/gone: answers 404",
     "/many is empty for search engines: too much",
+    "count-orders broke: TypeError: model.list is not a function",
   ]);
 });

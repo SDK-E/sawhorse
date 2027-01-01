@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-maker",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "description": "Makes, checks, lands, publishes and takes the parts of the framework.",
   "license": "MIT",
   "author": {

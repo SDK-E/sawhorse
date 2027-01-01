@@ -1,4 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { brokenIn } from "./visitor.ts";
 import type { Running } from "./project.ts";
 
 /** So many go through it at the same time. */
@@ -78,6 +79,7 @@ export async function stay(running: Running, paths: string[], seconds: number): 
   const files = after.files - (before?.files ?? 0);
   const memory = Math.round(after.memory - (before?.memory ?? 0));
   if (/ is gone from its place/.test(said())) wrong.add("has lost files that visitors asked for");
+  for (const line of brokenIn(said())) wrong.add(line);
   if (files > MORE_FILES) wrong.add(`left ${files} files open after ${seconds} s with visitors`);
   if (memory > MORE_MEMORY) wrong.add(`took ${memory} MB more in ${seconds} s with visitors`);
   return [...wrong];

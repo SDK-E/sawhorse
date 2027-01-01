@@ -1,5 +1,6 @@
 import { config } from "sawhorse";
 import { seo } from "@sdk-e/sawhorse-seo";
+import { telemetry } from "@sdk-e/sawhorse-telemetry";
 
 export default config({
   name: "recipes",
@@ -11,6 +12,7 @@ export default config({
       feeds: { "/feed.xml": { of: "recipe", title: "New recipes", page: "/recipes/:slug" } },
       hide: ["/write"],
     }),
+    telemetry(),
   ],
   auth: { roles: { editor: [process.env.EDITOR_MAIL ?? "editor@example.com"] } },
 });
