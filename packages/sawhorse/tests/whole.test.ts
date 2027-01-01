@@ -653,6 +653,12 @@ function inFrench() {
 }
 const HELLO = `import { useSearchParams, useWords } from "sawhorse/react";\nimport words from "../words/en.ts";
 export default () => { const say = useWords(words); const to = useSearchParams().get("to") ?? ""; return <a href="/sign-in">{say.hello + to + say.end}</a>; };\n`;
+/** Files that are served as they are. */
+function withFiles(): void {
+  mkdirSync(join(project, "public"), { recursive: true });
+  writeFileSync(join(project, "public/opening höurs.txt"), "nine");
+  writeFileSync(join(project, "public/notes.md"), "# Notes");
+}
 /** A record that is gone, and what a folder says of addresses without a page. */
 function withNothing(): void {
   writeFileSync(join(project, "src/pages/gone.tsx"), GONE);
@@ -701,6 +707,8 @@ async function answersLive(url: string, script: string) {
   expect(await page.text()).toMatch(/of \["\/assets\/.*"\]\)document.*modulepreload/);
   expect(headers.get("cache-control")).toContain("immutable");
   expect(await (await fetch(`${url}/opening%20h%C3%B6urs.txt`)).text()).toBe("nine");
+  const notes = await fetch(`${url}/notes.md`);
+  expect(notes.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
   const burst = await fetch(`${url}/api/actions/burst`, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -723,8 +731,7 @@ export const burst = action({ name: "burst", execute: () => { throw new Error("i
   );
   withNothing();
   inFrench();
-  mkdirSync(join(project, "public"), { recursive: true });
-  writeFileSync(join(project, "public/opening höurs.txt"), "nine");
+  withFiles();
   expect(sawhorse("build").stderr).toBe("");
   const scripts = globSync(join(project, "dist/public/assets/*.js"));
   expect(kilobytes(globSync(join(project, "dist/server*.js")))).toBeLessThan(LIMITS.server);

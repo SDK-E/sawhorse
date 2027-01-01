@@ -1,4 +1,4 @@
-# What happens by itself
+# Jobs, workflows and webhooks
 
 Four kinds, each with its folder. Jobs, listeners and webhooks run as the project, not as a person: they see every record. A workflow runs as whoever started it. Each run is in the record and in the window like any other call, is tried again when you say so with `retries`, and goes on after a crash.
 

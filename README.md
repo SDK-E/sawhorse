@@ -1,6 +1,18 @@
+<a href="https://sawhorse.sdk.enterprises"><img src="https://github.com/SDK-E/sawhorse/raw/main/packages/sawhorse/pictures/screens.webp" alt="Three screens of an app built with Sawhorse: its admin with a table of ideas, and on a phone the page where people vote for ideas and the page of an account"></a>
+
 # Sawhorse
 
-A framework for web apps with AI agents inside. Put a file in its folder and it works.
+**The full-stack TypeScript framework with AI agents built in**
+
+[![Version](https://img.shields.io/badge/dynamic/json?url=https://github.com/SDK-E/sawhorse/raw/main/packages.json&query=$.sawhorse&label=version&color=1f4bd1)](https://github.com/SDK-E/sawhorse/releases/latest)
+[![Node 26](https://img.shields.io/badge/node-26-1f4bd1)](https://sawhorse.sdk.enterprises/docs/start)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-1f4bd1)](https://github.com/SDK-E/sawhorse/blob/main/LICENSE)
+
+Sawhorse is a framework for web apps that people and AI agents use together. You write each thing your app can do once, as an action. People get a form for it, other programs get an address, your agent gets a tool, and the same rights hold for all three. It runs on Node.js and PostgreSQL, with pages in React.
+
+[Website](https://sawhorse.sdk.enterprises) · [Build your first project](https://sawhorse.sdk.enterprises/docs/first-project) · [Documentation](https://sawhorse.sdk.enterprises/docs) · [All packages](https://github.com/SDK-E/sawhorse/tree/main/packages)
+
+## Start a project
 
 ```sh
 pnpm dlx github:SDK-E/sawhorse my-app
@@ -8,16 +20,23 @@ cd my-app
 pnpm dev
 ```
 
-You need Node 26 and pnpm. No account, no key and no database: the data lies in your project, and a stand-in answers until you put the key of a model in `.env`.
+You need Node 26 and pnpm. You don't need an account, a key or a database, because the data is kept in your project while you build, and a stand-in answers until you put the key of a model in `.env`.
 
-The packages aren't on npm yet. The first line takes them from the [releases](https://github.com/SDK-E/sawhorse/releases) of this repository and puts them into your project, in `vendor/`, half a megabyte in all. Don't install `sawhorse` from npm: what lies there under that name isn't ours.
+It asks which starter you want. Choose `agent` and you get this:
 
-[Build your first project](https://sawhorse.sdk.enterprises/docs/first-project) · [Read the docs](https://sawhorse.sdk.enterprises/docs)
+<p align="center">
+  <a href="https://sawhorse.sdk.enterprises/docs/agents"><img src="https://github.com/SDK-E/sawhorse/raw/main/packages/sawhorse/pictures/agent.gif" width="820" alt="Somebody asks an agent to add two tasks and then to clear the list. The agent asks for a yes before it clears the list."></a>
+</p>
 
-## What it looks like
+> [!NOTE]
+> The packages aren't on npm yet. The line above takes them from the [releases](https://github.com/SDK-E/sawhorse/releases) of this repository and puts them into your project, in `vendor/`. Please don't install `sawhorse` from npm, because what you find there under that name isn't ours.
+
+## What you write
+
+A model says what your app remembers.
 
 ```ts
-// src/models/task.ts: what is remembered
+// src/models/task.ts
 import { field, model } from "sawhorse";
 
 export const task = model({
@@ -27,8 +46,10 @@ export const task = model({
 });
 ```
 
+An action says what can be done with it.
+
 ```ts
-// src/actions/add-task.ts: what can be done
+// src/actions/add-task.ts
 import { action } from "sawhorse";
 import { task } from "../models/task.ts";
 
@@ -40,8 +61,10 @@ export const addTask = action({
 });
 ```
 
+And an agent can use both.
+
 ```ts
-// src/agents/planner.ts: who thinks
+// src/agents/planner.ts
 import { agent } from "sawhorse";
 import { addTask } from "../actions/add-task.ts";
 import { task } from "../models/task.ts";
@@ -54,44 +77,76 @@ export const planner = agent({
 });
 ```
 
-`addTask` is now a form and a button on a page, an address for other programs, and a tool for your agent and for Claude or ChatGPT over MCP. Each time the same check, the same rights and the same record of what happened. Nobody sees a task but the one who made it, and PostgreSQL itself holds to that.
+That's all the code. `addTask` is now a form on a page, an address with an OpenAPI description, and a tool for your agent and for Claude or ChatGPT over MCP. Nobody sees a task but the person who made it, and it's PostgreSQL that refuses, so a check you forget doesn't let anybody in.
 
-## What is in it
+## What's in the box
 
-- **Agents** with tools, memory, documents, a limit in money, and a question to a person before something grave. What strangers wrote gives them no orders.
-- **Pages** in React, drawn on the server, with lists that change by themselves.
-- **Sign-in** by mail, passkey or another service, with roles, organizations and keys for programs.
-- **Work that goes on after a crash**: jobs, workflows that wait for days, webhooks, listeners. All of it lies in PostgreSQL, there is no other service to run.
-- **Files, messages** by mail and push, several **languages**, **tests** and sample data.
-- **A window** at `/_dev` that shows what happened, step by step, while you build.
-- **Going live** on a server of your own with one command: `pnpm sawhorse ship`.
+| Part | What it does |
+| --- | --- |
+| [Agents](https://sawhorse.sdk.enterprises/docs/agents) | Tools, memory, documents and a limit in money. An agent [asks a person](https://sawhorse.sdk.enterprises/docs/tools) before it does something serious, and text from strangers can't give it orders. |
+| [Pages](https://sawhorse.sdk.enterprises/docs/pages) | React, drawn on the server first. Lists change by themselves when somebody changes a record. |
+| [Sign-in](https://sawhorse.sdk.enterprises/docs/sign-in) | A code by mail, a passkey, or Google and thirty others. Roles, organizations and keys for programs. |
+| [Jobs and workflows](https://sawhorse.sdk.enterprises/docs/jobs) | On a schedule, after a change, or over several days. They go on after a crash and live in PostgreSQL, so there's no queue to run beside it. |
+| [Undo](https://sawhorse.sdk.enterprises/docs/models) | Every change is written down with who made it, and one line takes back all that a call did. |
+| [Files](https://sawhorse.sdk.enterprises/docs/files) | Uploads that go on after a lost connection, on disk or on storage that speaks S3. |
+| [Messages](https://sawhorse.sdk.enterprises/docs/messages) | By mail, push, an inbox in the app, or in Slack. People choose. |
+| [API and MCP](https://sawhorse.sdk.enterprises/docs/programs) | Every action has both, with the same rights as on the page. |
+| [Languages](https://sawhorse.sdk.enterprises/docs/languages) | Put a file of words in a folder and the app speaks it. |
+| [Tests](https://sawhorse.sdk.enterprises/docs/tests) | Each test file gets the whole app with a database of its own. |
+| [Going live](https://sawhorse.sdk.enterprises/docs/live) | `pnpm sawhorse ship` puts it on a server of yours, with HTTPS and a copy of the data every night. |
 
-As add-ons: `@sdk-e/sawhorse-admin`, `accounts`, `settings`, `search`, `integrations`, `chats` (Slack, Telegram), `incoming-mail`, `money` and `stripe`.
+While you build, a window at `/_dev` shows every call, and for an agent each thought and tool with the time and the tokens it took.
 
-Read on: [Start](https://github.com/SDK-E/sawhorse/blob/main/packages/sawhorse/docs/start.md) · [Your first project](https://github.com/SDK-E/sawhorse/blob/main/packages/sawhorse/docs/first-project.md), twenty minutes · [All pages](https://github.com/SDK-E/sawhorse/tree/main/packages/sawhorse/docs), which are in your project too: `pnpm sawhorse docs`.
+<p align="center">
+  <a href="https://sawhorse.sdk.enterprises"><img src="https://github.com/SDK-E/sawhorse/raw/main/packages/sawhorse/pictures/window.webp" width="820" alt="The window for developers: a list of calls, one of them opened to show two thoughts of an agent and the tool between them on a line of time"></a>
+</p>
+
+## Add-ons
+
+The admin and the account page in the picture at the top are add-ons. Install one with `pnpm add @sdk-e/sawhorse-admin` and name it in your configuration, and it makes its pages from the models and actions you already have.
+
+| Add-on | What it does |
+| --- | --- |
+| [accounts](https://github.com/SDK-E/sawhorse/tree/main/packages/accounts) | Pages where people change their name, passkeys, devices and keys, get a copy of their data or delete their account |
+| [admin](https://github.com/SDK-E/sawhorse/tree/main/packages/admin) | Tables and forms for every model, what failed, what waits for a yes, and what your agents cost |
+| [chats](https://github.com/SDK-E/sawhorse/tree/main/packages/chats) | Your agents in Slack, Telegram and other chats |
+| [identity](https://github.com/SDK-E/sawhorse/tree/main/packages/identity) | Your app as the login for other programs, by OpenID Connect |
+| [incoming-mail](https://github.com/SDK-E/sawhorse/tree/main/packages/incoming-mail) | Mail that people write to your app becomes records |
+| [integrations](https://github.com/SDK-E/sawhorse/tree/main/packages/integrations) | Accounts at other services that people connect, for your app to read and write |
+| [money](https://github.com/SDK-E/sawhorse/tree/main/packages/money) | Payments, subscriptions, refunds and invoices |
+| [search](https://github.com/SDK-E/sawhorse/tree/main/packages/search) | One search over everything a person may read |
+| [settings](https://github.com/SDK-E/sawhorse/tree/main/packages/settings) | Settings, texts and switches that an administrator changes while the app runs |
+| [stripe](https://github.com/SDK-E/sawhorse/tree/main/packages/stripe) | Stripe as the company behind the payments of `money` |
+
+Anybody can [write one and publish it](https://sawhorse.sdk.enterprises/docs/add-ons) without asking us.
 
 ## Before you build on it
 
-Sawhorse is very young. Its first line was written on 30 December 2026, most of its code by AI, and it changes every day. Until 1.0 a new version may ask you to change something; `pnpm sawhorse upgrade` says what.
+Sawhorse is very young. We wrote the first line on 30 December 2026, AI wrote most of the code, and it changes every day. Until 1.0 a new version may ask you to change something in your project, and `pnpm sawhorse upgrade` tells you what.
 
-**Tried:** each part has tests against a real PostgreSQL. Programs and the database were killed in the middle of thousands of pieces of work, and all of them were finished. Projects that have nothing to do with each other were built with it by AIs that had only the documentation.
+Every package has tests that run against a real PostgreSQL. We also killed the program and the database in the middle of thousands of pieces of work, and all of them were finished afterwards. Several projects with nothing in common were built with it by AIs that had only the documentation to go by.
 
-**Never tried so far:**
+Here is what nobody has tried so far:
 
-- a real AI model: everything ran with the stand-in and with answers written beforehand
+- a real AI model, because everything ran with the stand-in and with answers written beforehand
 - days or weeks of running
 - a real phone in the hand
 - many people on live pages at once
-- `ship` to a server on the internet: only to a trial server in a container
+- `ship` to a server on the internet (we used a trial server in a container)
 - Stripe itself, and the S3 of Amazon or Cloudflare
 - a look at its security by somebody from outside
 
-Something your business hangs on should wait. If you try one of these, [tell us how it went](https://github.com/SDK-E/sawhorse/issues).
+So wait before you hang your business on it. If you try something on this list, please [tell us how it went](https://github.com/SDK-E/sawhorse/issues/new/choose).
 
-One thing no framework can promise: when a program dies between sending something and writing down that it was sent, it is sent again, with the same key. Pass that key on, so the other side recognises it.
+And there is one thing no framework can promise. When a program dies after it sent something and before it wrote that down, it sends it again with the same key. Pass that key on, so the other side can tell.
 
-## Help
+## Get help, or help us
 
-[Change something](https://github.com/SDK-E/sawhorse/blob/main/CONTRIBUTING.md) · [Where things are in the code](https://github.com/SDK-E/sawhorse/blob/main/packages/sawhorse/src/README.md) · [Report a security hole](https://github.com/SDK-E/sawhorse/security/advisories/new) · [What changed](https://github.com/SDK-E/sawhorse/blob/main/packages/sawhorse/CHANGELOG.md)
+- Something broke, or you miss something? [Open an issue](https://github.com/SDK-E/sawhorse/issues/new/choose).
+- You'd like to change the code? [CONTRIBUTING.md](https://github.com/SDK-E/sawhorse/blob/main/CONTRIBUTING.md) says how, and [this map](https://github.com/SDK-E/sawhorse/blob/main/packages/sawhorse/src/README.md) shows where things are.
+- You found a security hole? [Tell us in private](https://github.com/SDK-E/sawhorse/security/advisories/new).
+- What changed lately is in the [changelog](https://github.com/SDK-E/sawhorse/blob/main/packages/sawhorse/CHANGELOG.md).
 
-[MIT licence](https://github.com/SDK-E/sawhorse/blob/main/LICENSE)
+## Who makes it
+
+[SDK Enterprises](https://sdk.enterprises), a software company in France. We build our own products on Sawhorse, and everybody may use it under the [MIT licence](https://github.com/SDK-E/sawhorse/blob/main/LICENSE).

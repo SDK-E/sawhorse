@@ -3,6 +3,10 @@
   "version": "0.0.0",
   "description": "Starts a project: pnpm dlx github:SDK-E/sawhorse my-app",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",

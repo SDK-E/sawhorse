@@ -92,3 +92,22 @@ test("where only a part is translated, the other pages stay in the usual languag
   for (const path of ["/", "/shopping"])
     expect(await page(path)).toMatch(/lang="en"(?!.*hreflang)/s);
 });
+
+const icons = async (head: string) => {
+  const bare = {
+    name: "shop",
+    languages: ["en"],
+    path: "/",
+    script: "/s.js",
+    answer: () => new Response(),
+    draw: async () => async () => ({ head, body: "", known: {}, missing: false }),
+  };
+  const { html } = await draw(new Request("http://x/"), bare);
+  return html.match(/<link rel="icon"[^>]*>/g);
+};
+
+test("a page that brings its own sign for the tab gets no empty one beside it", async () => {
+  expect(await icons("")).toEqual(['<link rel="icon" href="data:," />']);
+  const own = '<link rel="icon" href="/sign.svg"/>';
+  expect(await icons(own)).toEqual([own]);
+});

@@ -1,8 +1,12 @@
 {
   "name": "sawhorse",
-  "version": "0.59.11",
-  "description": "A framework for products with AI agents: put a file in its folder and it works",
+  "version": "0.59.12",
+  "description": "The full-stack TypeScript framework with AI agents built in",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",
@@ -54,7 +58,7 @@
   "devDependencies": {
     "@ai-sdk/anthropic": "^4.0.128",
     "@embedded-postgres/linux-x64": "18.7.0-beta.19",
-    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@sdk-e/sawhorse-maker": "0.11.1",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

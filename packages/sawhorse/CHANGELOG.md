@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.12
+
+- a page may bring its own icon for the tab, and Markdown in public is served as text (#98)
+
 ## 0.59.11
 
 - a page asks for all its scripts at once, and can be pressed a fifth sooner on a slow phone (#97)

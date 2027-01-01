@@ -91,8 +91,7 @@ const html = (
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     ${head.includes("<title>") ? "" : `<title>${name.replace(/[<&]/g, "")}</title>`}
     ${style ? `<link rel="stylesheet" href="${style}" onerror="${RELOAD}" />` : ""}
-    ${head}${links}
-    <link rel="icon" href="data:," />
+    ${head}${links}${head.includes('rel="icon"') ? "" : `<link rel="icon" href="data:," />`}
     ${body === EMPTY.body ? "" : EARLY}
     ${more ? askEarly(more[path]) : ""}
     <script type="module" src="${script}" onerror="${RELOAD}"></script>

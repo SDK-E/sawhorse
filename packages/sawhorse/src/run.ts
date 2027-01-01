@@ -150,6 +150,7 @@ export const publicFiles = (folder: string) =>
   serveStatic({
     root: join(folder, "public"),
     join,
+    mimes: { md: "text/markdown; charset=utf-8" },
     getContent: (file) => readFile(file).catch(() => null),
     onFound: (file, { header }) => {
       const age = file.includes("/public/assets/") ? "max-age=31536000, immutable" : "max-age=300";
