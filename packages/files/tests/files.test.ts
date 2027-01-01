@@ -265,3 +265,16 @@ test("a file that nobody reads is not open, and one that somebody stops reading 
   }
   await vi.waitFor(() => expect(openNow()).toEqual([]));
 });
+
+test("a part of a file is read from the middle, as slice does, and only by who may have the file", async () => {
+  const kept = await house.run("ana", () => storage.put("film.txt", "0123456789"));
+  const read = (part: object, who = "ana") =>
+    house.run(who, async () => (await storage.get(kept.id, part)).content.text());
+  expect(await read({ start: 3, end: 6 })).toBe("345");
+  expect(await read({ start: 7 })).toBe("789");
+  expect(await read({ end: 2 })).toBe("01");
+  expect(await read({ start: 8, end: 99 })).toBe("89");
+  expect(await read({ start: 10 })).toBe("");
+  await expect(read({ start: -1 })).rejects.toThrow("whole numbers");
+  await expect(read({ start: 1 }, "ben")).rejects.toThrow("no such");
+});

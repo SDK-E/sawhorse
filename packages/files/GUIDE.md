@@ -13,14 +13,14 @@ Projects get this through `sawhorse`. A field of a model or of an input takes on
 - The bytes say what it is, not the name. A page may show pictures, sound, films and PDF. All else, SVG and HTML too, is only downloaded.
 - Many files of one record: a model of their own, with a `field.link` to it.
 
-In any action, job or workflow:
+In an action, job or workflow:
 
     const file = await storage.put("invoice.pdf", bytes);        // a job says whose: { owner }
     await invoice.change(id, { paper: file.id });
-    const { name, content } = await storage.get(file.id);        // await content.text(), .bytes()
+    const { name, content } = await storage.get(file.id);        // await content.text(), .bytes(); { start, end } for a part
     await storage.remove(file.id);                               // leaves the record, or takes it along when it needs one
 
-- A file that no record has had for 30 days goes, so `undo` still finds it. One from `storage.put` stays until a record had it. After `forget`, its content goes in the next night.
+- A file that no record has had for 30 days goes: `undo` still finds it. One from `storage.put` stays until a record had it. After `forget`, its content goes the next night.
 
 `fields` from `/react`, draws them (`<FieldKinds>`). By hand: `await sendFile(file, { onProgress })`.
 

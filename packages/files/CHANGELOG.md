@@ -1,5 +1,9 @@
 # What changed in files
 
+## 0.9.0
+
+- storage.get reads a part of a file, from the middle too (#20)
+
 ## 0.8.4
 
 - a file is open only while somebody reads it (#19)

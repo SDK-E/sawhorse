@@ -1,5 +1,5 @@
 import { Readable } from "node:stream";
-import { field, model } from "@sdk-e/sawhorse-core";
+import { field, model, SawhorseError } from "@sdk-e/sawhorse-core";
 import { storeAt, onceRead, webOf, type Place, type Store } from "./store.ts";
 
 /** A file is a record like any other. Its content lies elsewhere, under the same id. */
@@ -53,12 +53,28 @@ export const storage = {
     await store.write(Readable.fromWeb(all.stream() as never), file.id, 0);
     return file;
   },
-  /** A file, with its `content` to read: `await file.content.text()`, `.bytes()`, or as a stream in `.body`. Throws `not_found` for one this person may not have. */
-  async get(id: string): Promise<StoredFile & { content: Response }> {
+  /**
+   * A file, with its `content` to read: `await file.content.text()`, `.bytes()`, or as a stream in `.body`. With a `part` only its
+   * bytes from `start` up to and without `end`, as in `slice`. Throws `not_found` for one this person may not have.
+   */
+  async get(
+    id: string,
+    part?: { start?: number; end?: number },
+  ): Promise<StoredFile & { content: Response }> {
     const file = await storedFile.get(id);
     const store = await theStore();
     await store.has(id);
-    return { ...file, content: new Response(webOf(onceRead(() => store.open(id)))) };
+    const { start = 0, end = file.size } = part ?? {};
+    const last = Math.min(end, file.size) - 1;
+    if (!(Number.isInteger(start) && Number.isInteger(end) && start >= 0))
+      throw new SawhorseError(
+        "invalid_input",
+        "A part of a file begins and ends at whole numbers of bytes.",
+      );
+    const open = () => store.open(id, part && { start, end: last });
+    // From its end on there is nothing, and a store would call that a mistake.
+    const content = start > last ? null : webOf(onceRead(open));
+    return { ...file, content: new Response(content) };
   },
   /** Removes a file. Only its owner may. Its content stays for 30 days, so that it can be taken back. */
   remove: (id: string): Promise<void> => storedFile.remove(id),
