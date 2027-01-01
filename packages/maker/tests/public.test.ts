@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test as always, vi } from "vitest";
 import { whatChanged, writePublic } from "../src/commands/mirror.ts";
-import { hasHome, identity } from "../src/identity.ts";
+import { author, hasHome, identity } from "../src/identity.ts";
 import { inPublic, lockfileInPublic } from "../src/names.ts";
 import { filesIn, privateFiles, privateIn, publicFiles, publicForm } from "../src/public.ts";
 import { commit, emptyPart, scratchFolder } from "./scratch.ts";
@@ -75,7 +75,53 @@ test("a package leads to the documentation, whose address may be said and no oth
   vi.unstubAllEnvs();
   expect(found).toEqual([0, 0, 0, 1, 1]);
   const packed = publicForm("package.json")('{\n  "name": "a",\n  "repository": {}\n}\n');
-  expect(JSON.parse(packed)).toEqual({ name: "a", homepage: site, repository: {} });
+  expect(JSON.parse(packed)).toEqual({ name: "a", author, homepage: site, repository: {} });
+});
+
+const refused = (text: string, file?: string) => privateIn(text, file).length > 0;
+
+test("our pages may name who makes it with one link, and a package as its author", () => {
+  const { madeBy, site } = identity;
+  const { name, url } = author;
+  vi.stubEnv("FORBIDDEN_WORDS", `${name},${new URL(url).host.replaceAll(".", "\\.")}`);
+  const packed = publicForm("package.json")('{\n  "name": "a",\n  "repository": {}\n}\n');
+  const through = [
+    refused(`Made by ${madeBy}.`, "README.md"),
+    refused(packed, "package.json"),
+    refused(JSON.stringify({ author }), "create/package.json"),
+  ];
+  const host = new URL(url).host;
+  const near = [
+    name,
+    url,
+    `Made by ${name}, ${url}`,
+    `[${name}](${url}/)`,
+    `[${name}](${url}/team)`,
+    `[${name}](${url}.example)`,
+    `[${name}](${url.replace("//", "//dock.")})`,
+    `[${name}](${url.replace("https", "http")})`,
+    `[Our company](${url})`,
+    `[${name} team](${url})`,
+    `<a href="${url}">${name}</a>`,
+    `hello@${host}`,
+    `https://dock.${host}`,
+    `${site.replace("//", "//old.")}`,
+    `${madeBy} and ${name}`,
+    `${madeBy}, hello@${host}`,
+  ].filter((text) => !refused(text, "README.md"));
+  const nearAuthors = [
+    JSON.stringify({ author: name }),
+    JSON.stringify({ author: { ...author, email: `hello@${host}` } }),
+    JSON.stringify({ author: { name, url: `${url}/team` } }),
+    JSON.stringify({ author, bugs: `hello@${host}` }),
+    JSON.stringify({ contributors: [author] }),
+  ].filter((text) => !refused(text, "package.json"));
+  const elsewhere = refused(JSON.stringify({ author }), "src/part.ts");
+  vi.unstubAllEnvs();
+  expect(through).toEqual([false, false, false]);
+  expect(near).toEqual([]);
+  expect(nearAuthors).toEqual([]);
+  expect(elsewhere).toBe(true);
 });
 
 test("a release says what changed, without the numbers of changes at home", () => {
@@ -138,6 +184,18 @@ test("until npm has them, the copy says which versions go together and hands not
     [`${publicPrefix}core`]: "2.0.0",
     [`${publicPrefix}admin`]: "3.0.0",
   });
+  const list = String(files.get("packages/README.md"));
+  expect(list.match(/^\| \[.+$/gm)?.map((row) => row.split(" | ").slice(0, 2).join(" "))).toEqual([
+    `| [${framework}](${framework}) 1.0.0`,
+    "| [admin](admin) 3.0.0",
+    "| [core](core) 2.1.0",
+  ]);
+  const page = String(files.get("packages/admin/README.md"));
+  expect(page).toMatch(/^<a href=".+<picture>/);
+  vi.stubEnv("FORBIDDEN_WORDS", `${author.name},${identity.path.split("/")[0]}`);
+  expect(refused(page, "README.md")).toBe(false);
+  vi.unstubAllEnvs();
+  expect(page.trimEnd().endsWith(`Made by ${identity.madeBy}.`)).toBe(true);
   if (npm) return;
   expect(String(files.get("packages/admin/README.md"))).toContain("aren't on npm yet");
   expect(String(files.get(".github/workflows/release.yml"))).not.toMatch(/npm publish|id-token/);

@@ -1,0 +1,21 @@
+name: Something is missing
+description: You want to build something and the framework gets in the way.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: building
+    attributes:
+      label: What are you building?
+      description: The app itself, in a few words. It helps us more than the name of a feature.
+    validations:
+      required: true
+  - type: textarea
+    id: write
+    attributes:
+      label: What would you like to write?
+      description: An example of the code you wish would work.
+      render: ts
+  - type: textarea
+    id: today
+    attributes:
+      label: How do you get around it today?

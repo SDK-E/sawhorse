@@ -1,4 +1,4 @@
-import { identity } from "./identity.ts";
+import { author, identity } from "./identity.ts";
 
 /*
  * At home every package lies under one scope. In public the framework itself has the plain name that people
@@ -42,28 +42,49 @@ const changed = (text: string, changes: readonly Change[]): string =>
   changes.reduce((now, [find, to]) => now.replace(find, to), text);
 
 export const inPublic = (text: string): string => changed(text, CHANGES);
-/** A package of ours also says where its documentation is. */
+/** A package of ours also says where its documentation is, and who makes it. */
 export const packageInPublic = (text: string): string =>
-  text.includes('"homepage":')
-    ? inPublic(text)
-    : inPublic(text).replace(/^( +)"repository":/m, `$1"homepage": "${identity.site}",\n$&`);
+  [["author", author] as const, ["homepage", identity.site] as const].reduce(
+    (now, [name, value]) =>
+      now.includes(`"${name}":`)
+        ? now
+        : now.replace(
+            /^( +)"repository":/m,
+            `$1"${name}": ${JSON.stringify(value, null, 2).replaceAll("\n", "\n  ")},\n$&`,
+          ),
+    inPublic(text),
+  );
 export const lockfileInPublic = (text: string): string => inPublic(changed(text, IN_LOCKFILE));
 
-/** The first page of an add-on, which says how to add it. */
-export const pageInPublic = (text: string): string =>
-  ON_NPM
-    ? inPublic(text)
-    : inPublic(text).replace(
+const PICTURES = `${identity.public}/raw/main/packages/${NAME}/pictures`;
+/** The sign above a page, for a light screen and for a dark one. */
+const SIGN = `<a href="${identity.site}"><picture><source media="(prefers-color-scheme: dark)" srcset="${PICTURES}/sign-dark.svg"><img src="${PICTURES}/sign.svg" alt="Sawhorse" height="32"></picture></a>`;
+
+/** The first page of an add-on, which says how to add it. The framework's own has all this already. */
+export const pageInPublic = (text: string): string => {
+  const page = inPublic(text);
+  if (page.includes(identity.madeBy)) return page;
+  const added = ON_NPM
+    ? page
+    : page.replace(
         /^pnpm add .+\n```\n/m,
-        `$&\nThe packages aren't on npm yet. In a project [started from this repository](${identity.public}#readme) this line works all the same: they lie in it already.\n`,
+        `$&\nThe packages aren't on npm yet. In a project [started from this repository](${identity.public}#readme) the line works anyway, because they're in it already.\n`,
       );
+  return `${SIGN}\n\n${added.trimEnd()}\n\nMade by ${identity.madeBy}.\n`;
+};
 
 /** Whether a name of home was left standing, which would lead people to a package that isn't ours. */
 export const namesHome = (text: string): boolean => all(`${HOME}(?![\\w-])`).test(text);
 
-/** What our public names and address say about their owner, which may be said nowhere else. */
-export const withoutOwner = (text: string): string =>
-  text
+const { name: MAKER, url: MAKERS } = author;
+const [AS_NAME, AS_URL] = [MAKER, MAKERS].map((one) => RegExp.escape(JSON.stringify(one)));
+/** The author of a package: both lines, and nothing else between the brackets. */
+const AS_AUTHOR = all(`"author": ?\\{\\s*"name": ?${AS_NAME},\\s*"url": ?${AS_URL}\\s*\\}`);
+
+/** A text without the places where it may name our owner: our public names and addresses, the one link to them, and the author of a package. */
+export const withoutOwner = (text: string, file = ""): string =>
+  (/(^|\/)package\.json$/.test(file) ? text.replaceAll(AS_AUTHOR, "") : text)
+    .replaceAll(identity.madeBy, "")
     .replaceAll(all(`${RegExp.escape(FROM_GITHUB)}(?![\\w-])`), "")
     .replaceAll(all(`${RegExp.escape(identity.public)}(?![\\w-])`), "")
     .replaceAll(all(`${RegExp.escape(identity.site)}(?![\\w-]|\\.\\w)`), "")

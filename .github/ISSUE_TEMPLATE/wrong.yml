@@ -1,0 +1,27 @@
+name: Something is wrong
+description: It broke, or it did something else than the documentation says.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: If there was a message, paste all of it.
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can we see it too?
+      description: The smallest file that shows it, or a link to a project. Without one we often can't find it.
+      render: ts
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: What `pnpm list sawhorse` and `node --version` say, and your system.
+      placeholder: "sawhorse 0.60.0, Node 26.1, macOS 27"
+    validations:
+      required: true

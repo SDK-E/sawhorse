@@ -1,0 +1,15 @@
+name: We tried something you never did
+description: A real model, weeks of running, a phone, many people at once. Good or bad, we'd like to know.
+body:
+  - type: textarea
+    id: tried
+    attributes:
+      label: What did you try, and how did it go?
+      description: The list of what nobody has tried is in the README, under "Before you build on it".
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What `pnpm list [[framework]]` says.

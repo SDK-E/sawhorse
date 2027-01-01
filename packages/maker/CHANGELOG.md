@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.11.0
+
+- the public copy says who makes it and lists all its packages (#19)
+
 ## 0.10.0
 
 - projects start from the public copy while npm waits (#18)

@@ -36,6 +36,10 @@ jobs:
             git log -1 --format=%b "refs/tags/$TAG" > ../notes
             # "Latest" is the framework itself, not whichever part came last.
             case "$TAG" in "${GITHUB_REPOSITORY#*/}@"*) latest=true ;; *) latest=false ;; esac
-            gh release create "$TAG" --verify-tag --title "$TAG" --notes-file ../notes --latest="$latest" ../packages/*.tgz
+            part="${TAG%@*}"
+            address="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/packages/$part"
+            { printf '## What changed\n\n'; cat ../notes; printf '\n\nRun `pnpm sawhorse upgrade` in your project to get it. [All changes of %s](%s/CHANGELOG.md)\n' "$part" "$address"; } > ../page
+            title="$(printf '%s' "$part" | sed 's/^./\U&/; s/-/ /g') ${TAG#*@}"
+            gh release create "$TAG" --verify-tag --title "$title" --notes-file ../page --latest="$latest" ../packages/*.tgz
             git push --quiet origin ":refs/packages/$TAG"
           fi

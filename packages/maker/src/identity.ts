@@ -6,6 +6,7 @@ interface MakerPackage {
   /** pnpm takes it out when it publishes. */
   packageManager?: string;
   homepage: string;
+  author: { name: string; url: string };
   repository: { url: string };
   /** `npm`: whether strangers find the packages there. Until then they take them from the public copy. */
   maker: { publicPrefix: string; npm: boolean };
@@ -33,6 +34,9 @@ const registry = home ? new URL(home) : undefined;
 
 export const hasHome = registry !== undefined;
 
+/** Who makes it. Strangers may read this as the author of a package and as `madeBy` below, and nowhere else. */
+export const { author } = own;
+
 /** The framework's name and its public address. They stand in one place only: Maker's own package.json. */
 export const identity = {
   scope,
@@ -47,6 +51,8 @@ export const identity = {
   path: new URL(address).pathname.slice(1),
   /** Where strangers read how to use it. The packages lead there. */
   site: own.homepage,
+  /** The one link to who makes it, as it stands in our pages. */
+  madeBy: `[${author.name}](${author.url})`,
   framework,
   publicPrefix: own.maker.publicPrefix,
   npm: own.maker.npm,

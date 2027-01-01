@@ -1,0 +1,24 @@
+# All packages
+
+`sawhorse` is the one you install, and it brings the ones it needs. The add-ons you choose yourself: [how to add one](https://sawhorse.sdk.enterprises/docs/add-ons).
+
+| Package | Version | What it does |
+| --- | --- | --- |
+| [sawhorse](sawhorse) | 0.59.11 | A framework for products with AI agents: put a file in its folder and it works |
+| [accounts](accounts) | 0.3.2 | Pages for one's account: name, devices, passkeys, keys for programs, organizations, a copy of one's data and closing it |
+| [admin](admin) | 0.4.0 | Pages for whoever runs a project: every model, action, person, queue and agent of it, made from what the project already says |
+| [agents](agents) | 0.20.1 | An agent is an action whose steps are thought up while it runs: tools, a yes from a person, a thread that is remembered |
+| [chats](chats) | 0.2.1 | People write to the agents of a project in Slack, Telegram and other chats, and are told things there |
+| [core](core) | 0.44.6 | One table of calls and the machine that works on it: queue, steps, waiting, approvals and the record, after a crash too |
+| [files](files) | 0.8.2 | Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3 |
+| [identity](identity) | 0.2.1 | Makes a project the login of other programs: they sign their people in with it, by OpenID Connect |
+| [incoming-mail](incoming-mail) | 0.1.1 | Mails that people write to a project come in as records, each once, sorted from what machines send |
+| [integrations](integrations) | 0.2.2 | Accounts at outside services that people link, and that a project reads and writes through |
+| [maker](maker) | 0.11.0 | Makes, checks, lands, publishes and takes the parts of the framework |
+| [messages](messages) | 0.9.0 | Tells people what happened, where they are: inbox, mail, push, any other way a project brings, their choices, and yes or no from a message |
+| [money](money) | 0.11.2 | Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in |
+| [people](people) | 0.17.2 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
+| [screens](screens) | 0.32.6 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
+| [search](search) | 0.7.1 | One search over everything a person may read, from all models of a project |
+| [settings](settings) | 0.4.1 | Values a project keeps in its code and an administrator changes while it runs: settings, texts, switches, rules |
+| [stripe](stripe) | 0.2.1 | Stripe for the payments of a project: a plug-in for the money add-on, never tried against Stripe itself |

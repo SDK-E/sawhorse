@@ -201,6 +201,8 @@ export function writePublic(repository: Repository, folder: string, printOf: Pri
     mkdirSync(dirname(join(place, file)), { recursive: true });
     writeFileSync(join(place, file), content);
   }
+  // All of this folder comes from here, so what was renamed doesn't stay beside its new form.
+  rmSync(join(folder, ".github"), { recursive: true, force: true });
   writeFiles(folder, aroundAll());
   const copy = new Repository(place);
   if (copy.has(LOCKFILE)) copy.write(LOCKFILE, withPrints(copy.read(LOCKFILE), printOf));
@@ -217,14 +219,33 @@ export function writePublic(repository: Repository, folder: string, printOf: Pri
   // The framework itself speaks for all parts, so its first page is that of the public copy.
   if (repository.part === identity.framework)
     writeFileSync(join(folder, "README.md"), copy.read("README.md"));
+  writeFileSync(join(folder, "packages/README.md"), listOf(folder));
   writeFileSync(join(folder, "packages.json"), `${JSON.stringify(versionsIn(folder), null, 2)}\n`);
+}
+
+const partsIn = (folder: string): Manifest[] =>
+  readdirSync(join(folder, "packages"), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map(({ name }) => new Repository(join(folder, "packages", name)).manifest);
+
+const notFirst = ({ name }: Manifest) => Number(name !== identity.framework);
+
+/** The page of the folder with all parts: the framework first, then the others by name. */
+function listOf(folder: string): string {
+  const rows = partsIn(folder)
+    .toSorted((a, b) => notFirst(a) - notFirst(b) || a.name.localeCompare(b.name))
+    .map(({ name, version, description = "" }) => {
+      const part = name.slice(
+        name.startsWith(identity.publicPrefix) ? identity.publicPrefix.length : 0,
+      );
+      return `| [${part}](${part}) | ${version} | ${description.replace(/\.$/, "")} |`;
+    });
+  return `# All packages\n\n\`${identity.framework}\` is the one you install, and it brings the ones it needs. The add-ons you choose yourself: [how to add one](${identity.site}/docs/add-ons).\n\n| Package | Version | What it does |\n| --- | --- | --- |\n${rows.join("\n")}\n`;
 }
 
 /** Which version of each part goes together: the framework names those it was tested with, of the others it is the newest. */
 function versionsIn(folder: string): Record<string, string> {
-  const parts = readdirSync(join(folder, "packages"))
-    .map((part) => new Repository(join(folder, "packages", part)).manifest)
-    .map(({ name, version, dependencies }) => ({ name, version, dependencies }));
+  const parts = partsIn(folder);
   const tested = parts.find(({ name }) => name === identity.framework)?.dependencies ?? {};
   return Object.fromEntries(parts.map(({ name, version }) => [name, tested[name] ?? version]));
 }

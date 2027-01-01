@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
-  - name: A security hole
+  - name: Read the documentation
+    url: [[site]]/docs
+    about: Every page is in your project too. `pnpm sawhorse docs` and a word finds it.
+  - name: Report a security hole
     url: [[public]]/security/advisories/new
-    about: Tell us in private, never in an issue.
+    about: Please tell us in private and don't open an issue for it.

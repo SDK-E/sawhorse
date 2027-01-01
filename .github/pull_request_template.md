@@ -1,6 +1,8 @@
-**What changes for users**
+**What changes for people who use it?**
 
-**Which part** (`packages/…`)
 
-- [ ] A test shows it
-- [ ] `pnpm maker check` is green in that folder
+**Which package is it in?**
+
+
+- [ ] There's a test that fails without this change
+- [ ] `pnpm maker check` passes in the folder of that package

@@ -54,8 +54,8 @@ export function publicForm(file: string): (text: string) => string {
 }
 
 /** The words of the machine's settings that a text holds, and what is never for strangers. */
-export function privateIn(whole: string): string[] {
-  const text = withoutOwner(whole);
+export function privateIn(whole: string, file?: string): string[] {
+  const text = withoutOwner(whole, file);
   const words = (process.env["FORBIDDEN_WORDS"] ?? "")
     .split(",")
     .map((word) => word.trim())
@@ -74,7 +74,7 @@ export function privateFiles(files: Map<string, Buffer>): string[] {
   return [...files]
     .filter(([file]) => !/(^|\/)LICENSE$/.test(file) && !NOT_TEXT.test(file))
     .flatMap(([file, content]) =>
-      privateIn(content.toString()).map((what) => `${file} ${what}. Strangers will read it.`),
+      privateIn(content.toString(), file).map((what) => `${file} ${what}. Strangers will read it.`),
     );
 }
 

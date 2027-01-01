@@ -1,30 +1,38 @@
-# Changing something
+# Contributing to Sawhorse
 
-**Where to look first:** [the map of the code](packages/sawhorse/src/README.md). It says which file does what, and what lies in the other parts.
+Thank you for wanting to help. You don't have to write code for it: an [issue]([[public]]/issues/new/choose) that says where you got stuck is worth a lot to us, and so is a note on how it went when you [tried something we never did]([[public]]#before-you-build-on-it).
 
-**How this repository works.** Sawhorse is made of parts, each in its folder under `packages/`. We work on them in another place, and every release arrives here by itself, as one commit. So a pull request isn't merged with the button: we take your change over with your name on it, it goes through the same tests as ours, and it comes back with the next release. Then we close the pull request with a link to it.
+## Before a large change
 
-**Before a large change, open an issue.** Sawhorse is kept small on purpose: each part has a limit in lines, and what only one kind of project needs becomes an add-on. Anybody can publish add-ons, there is nothing to ask for: `packages/sawhorse/docs/add-ons.md`.
+Please open an issue first. We keep Sawhorse small, and every package has a limit in lines that it may not pass. If only one kind of project needs a thing, it should be an add-on, and [anybody can publish one]([[site]]/docs/add-ons) without asking us.
+
+## Find your way
+
+The framework is made of packages, each in its own folder under [`packages/`](packages). [This map](packages/sawhorse/src/README.md) says which file does what.
 
 ## Try a change
 
-You need Node 26 or newer and pnpm. Each part stands alone, and names the others by version. They aren't on npm yet, so the first line brings them from the releases:
+You need Node 26 and pnpm. The packages name each other by version and aren't on npm yet, so the first line fetches them from the releases:
 
-```
+```sh
 node start.mjs part core
 cd packages/core
 pnpm maker check            # rules, types, layout and tests. --repair puts the layout right
 ```
 
-The tests bring their own PostgreSQL; it runs on Linux with an Intel or AMD processor. On another system `pnpm maker check` still says whether types and layout are right.
+The tests bring their own PostgreSQL, which runs on Linux with an Intel or AMD processor. On other systems `pnpm maker check` still checks the types and the layout.
 
-To use a changed part in a project: `pnpm --dir packages/core exec tsc --project tsconfig.build.json`, then `pnpm link <path to packages/core>` in the project.
+To use your changed package in a project, run `pnpm --dir packages/core exec tsc --project tsconfig.build.json`, and then `pnpm link <path to packages/core>` in the project.
 
-## What we look at
+## Send it
 
-- One change, with a test that fails without it.
-- What others may use stands in `src/index.ts`, with a sentence in `/** */` above each name.
-- Plain words, in the code and to people who use it. A message says what to do next.
-- No change to `CHANGELOG.md` or a version: they are written when it lands.
+- Keep it to one change, with a test that fails without it.
+- What others may use is in `src/index.ts`. Write a sentence in `/** */` above each name there.
+- Use plain words, in the code and in messages. A message should tell people what to do next.
+- Leave `CHANGELOG.md` and the version alone. We write them when it lands.
 
-By sending a change you agree that it is given to everybody under the [MIT licence](LICENSE).
+We don't press the merge button here. Work on Sawhorse happens in another place, and each release arrives in this repository as one commit. So we take your change over with your name on it and run the same tests as for our own. It comes back with the next release, and then we close your pull request with a link to it.
+
+By sending a change you agree that everybody gets it under the [MIT licence](LICENSE).
+
+[[madeBy]] makes Sawhorse and looks after it.
