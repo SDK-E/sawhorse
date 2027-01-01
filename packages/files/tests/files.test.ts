@@ -94,6 +94,14 @@ test("the rule for files asks with the rights of whoever asks, and lets nobody r
   expect(rule).toEqual({ asOwner: false });
 });
 
+test("files open again where a step of the framework took everybody's rights to its functions", async () => {
+  const id = (await house.run("ana", () => storage.put("open.txt", "hello"))).id;
+  await house.machine.rows("revoke execute on all functions in schema sawhorse from public");
+  await house.files.guard(); // as at each start
+  expect(await (await get(id, "ana")).text()).toBe("hello");
+  expect((await get(id, "ben")).status).toBe(404);
+});
+
 test("what could do harm in a page is only downloaded, whatever it says it is", async () => {
   const page = Buffer.from("<script>alert(1)</script>");
   const id = await send("ana", page, { filename: "x.png", filetype: "image/png" });

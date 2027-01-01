@@ -1,5 +1,9 @@
 # What changed in files
 
+## 0.9.1
+
+- files of a database from before open again after an upgrade (#21)
+
 ## 0.9.0
 
 - storage.get reads a part of a file, from the middle too (#20)

@@ -211,11 +211,11 @@ importers:
         specifier: 18.7.0-beta.19
         version: 18.7.0-beta.19
       '@sdk-e/sawhorse-core':
-        specifier: 0.44.6
-        version: 0.44.6
+        specifier: 0.52.0
+        version: 0.52.0
       '@sdk-e/sawhorse-maker':
-        specifier: 0.17.0
-        version: 0.17.0(vite@8.4.6(@types/node@26.6.12))
+        specifier: 0.19.0
+        version: 0.19.0(vite@8.4.6(@types/node@26.6.12))
       '@sdk-e/sawhorse-screens':
         specifier: 0.32.3
         version: 0.32.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -880,11 +880,11 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@sdk-e/sawhorse-core@0.44.6':
-    resolution: {integrity: sha512-NVuNFa57WONeki5q89yc5L8DDnuQa2aN6jDrAnq7aQIyYOa9vr50LCoR8317h+HiT1wTMB6bUgD+Hym6Dbcjrw==}
+  '@sdk-e/sawhorse-core@0.52.0':
+    resolution: {integrity: sha512-wUdOXcY59xRQfo35rt9cGUHj+zJnGlUWzqvs8YeuvQHpwZAHaCPEbjnm9cdKoY8wesVWEg02xc7U+FLAaDgK6g==}
 
-  '@sdk-e/sawhorse-maker@0.17.0':
-    resolution: {integrity: sha512-uhnbbEnYYAYzy/vL/NRP/19AlRhMPbaZUaBwTQEklQXsrG6tb0fzuokTEVvDdaoBzPQ8wvfokGzCpFVP8W1kvw==}
+  '@sdk-e/sawhorse-maker@0.19.0':
+    resolution: {integrity: sha512-hcJ8ZLxGj//opmWPl2lQCwPMgd0A8nMfkh178qa9RdEv2cMDE9K4atzqkObaIesNlbqUonw2JfBCLwlMz4Gp1g==}
     hasBin: true
 
   '@sdk-e/sawhorse-screens@0.32.3':
@@ -2195,7 +2195,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@sdk-e/sawhorse-core@0.44.6':
+  '@sdk-e/sawhorse-core@0.52.0':
     dependencies:
       '@electric-sql/pglite': 0.6.4
       croner: 11.2.0
@@ -2205,7 +2205,7 @@ snapshots:
     transitivePeerDependencies:
       - pg-native
 
-  '@sdk-e/sawhorse-maker@0.17.0(vite@8.4.6(@types/node@26.6.12))':
+  '@sdk-e/sawhorse-maker@0.19.0(vite@8.4.6(@types/node@26.6.12))':
     dependencies:
       '@types/node': 26.6.12
       oxfmt: 0.84.0

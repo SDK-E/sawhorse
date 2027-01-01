@@ -34,6 +34,7 @@ export async function guard(machine: Machine, models: readonly Fields[]): Promis
       drop policy if exists "with its record" on stored_file;
       create policy "with a record" on stored_file for select using (sawhorse.with_record(id));
     end if;
+    perform sawhorse.let('execute on function sawhorse.with_record(text)');
   end $do$`);
 }
 
