@@ -49,7 +49,7 @@ function valuesFor(made: Made, { language, ...asks }: Whom) {
 }
 
 type Option = { value: string; label: string };
-const PLACES = `select id as value, name as label from people.organization order by name limit 1000`;
+const PLACES = `select id as value, name as label from people.organization order by name`;
 /** What there is to pick for each word. For a person there is no list. */
 async function knownFor({ machine }: Here, { by }: Setting["options"], more: Options["choices"]) {
   const known: Record<string, readonly Option[]> = {};

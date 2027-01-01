@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-settings",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Values a project keeps in its code and an administrator changes while it runs: settings, texts, switches, rules",
   "license": "MIT",
   "author": {
@@ -39,13 +39,13 @@
   },
   "devDependencies": {
     "@embedded-postgres/linux-x64": "18.7.0-beta.19",
-    "@sdk-e/sawhorse-core": "0.44.6",
-    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@sdk-e/sawhorse-core": "0.47.0",
+    "@sdk-e/sawhorse-maker": "0.14.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sawhorse": "0.59.5"
+    "sawhorse": "0.66.0"
   },
   "peerDependencies": {
     "react": "^19",

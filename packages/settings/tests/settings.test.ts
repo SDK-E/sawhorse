@@ -185,3 +185,11 @@ test("asked too early it says so", () => {
   expect(() => setting(field.number().default(1)).get()).toThrow("isn't known yet");
   expect(() => setting(field.number())).toThrow("needs how it comes");
 });
+
+test("every place can be picked, however many there are", async () => {
+  await house.machine.rows(
+    "insert into people.organization select 'place' || n, 'Place ' || n from generate_series(1, 1100) n",
+  );
+  const { known } = await house.visit("all/open");
+  expect(known.organization).toHaveLength(1101);
+});

@@ -1,5 +1,9 @@
 # What changed in settings
 
+## 0.4.3
+
+- every place can be picked, however many there are (#10)
+
 ## 0.4.2
 
 - the settings of a page are put together once, however many parts ask for them (#9)
