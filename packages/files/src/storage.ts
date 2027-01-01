@@ -1,6 +1,6 @@
 import { Readable } from "node:stream";
 import { field, model } from "@sdk-e/sawhorse-core";
-import { storeAt, webOf, type Place, type Store } from "./store.ts";
+import { storeAt, onceRead, webOf, type Place, type Store } from "./store.ts";
 
 /** A file is a record like any other. Its content lies elsewhere, under the same id. */
 export const storedFile = model({
@@ -56,7 +56,9 @@ export const storage = {
   /** A file, with its `content` to read: `await file.content.text()`, `.bytes()`, or as a stream in `.body`. Throws `not_found` for one this person may not have. */
   async get(id: string): Promise<StoredFile & { content: Response }> {
     const file = await storedFile.get(id);
-    return { ...file, content: new Response(webOf(await (await theStore()).open(id))) };
+    const store = await theStore();
+    await store.has(id);
+    return { ...file, content: new Response(webOf(onceRead(() => store.open(id)))) };
   },
   /** Removes a file. Only its owner may. Its content stays for 30 days, so that it can be taken back. */
   remove: (id: string): Promise<void> => storedFile.remove(id),

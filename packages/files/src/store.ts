@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { open as openFile, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { access, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { SawhorseError } from "@sdk-e/sawhorse-core";
@@ -14,6 +15,9 @@ export type Place = string | Bucket | undefined;
 export type Part = { start: number; end: number };
 /** Where the contents lie, each under the id of its record. */
 export type Store = DataStore & {
+  /** Throws `not_found` when it is gone. */
+  has(id: string): Promise<unknown>;
+  /** For who reads it now. */
   open(id: string, part?: Part): Promise<Readable>;
   /** Something small under this name, whole or not there at all. */
   find(name: string): Promise<Uint8Array<ArrayBuffer> | undefined>;
@@ -30,7 +34,7 @@ export const storeAt = async (place: Place): Promise<Store> => {
 const told = new Set<string>();
 /** A file that should lie here and doesn't is not found, and the log says it once. Any other trouble stays what it is. */
 const isLost = (id: string) => (error: Error & { code?: string }) => {
-  if (error.code !== "ENOENT" && error.name !== "NoSuchKey") throw error;
+  if (error.code !== "ENOENT" && !/^(NoSuchKey|NotFound)$/.test(error.name)) throw error;
   if (!told.has(id)) console.warn(`The content of the file ${id} is gone from its place.`);
   told.add(id);
   throw new SawhorseError("not_found", "The content of this file is gone.");
@@ -38,10 +42,13 @@ const isLost = (id: string) => (error: Error & { code?: string }) => {
 
 async function inFolder(directory: string): Promise<Store> {
   const { FileStore } = await import("@tus/file-store");
-  // Opened before anybody reads: a stream would only find out later that there is no file, where nobody hears it.
-  const open: Store["open"] = (id, part) =>
-    openFile(join(directory, id)).then((file) => file.createReadStream(part), isLost(id));
+  const has = (id: string) => access(join(directory, id)).catch(isLost(id));
+  const open: Store["open"] = async (id, part) => {
+    await has(id); // a stream would only find out later, where nobody hears it
+    return onceRead(async () => createReadStream(join(directory, id), part));
+  };
   return Object.assign(new FileStore({ directory }), {
+    has,
     open,
     find: (name: string) => readFile(join(directory, name)).catch(() => undefined),
     // Under another name first: nobody reads half of it.
@@ -57,6 +64,7 @@ async function inFolder(directory: string): Promise<Store> {
 async function inBucket(config: Bucket): Promise<Store> {
   const { S3Store: Kept } = await import("@tus/s3-store");
   class InBucket extends Kept {
+    has = (Key: string) => this.client.headObject({ Bucket: this.bucket, Key }).catch(isLost(Key));
     async open(Key: string, part?: Part): Promise<Readable> {
       const Range = part && `bytes=${part.start}-${part.end}`;
       const found = this.client.getObject({ Bucket: this.bucket, Key, Range });
@@ -80,9 +88,18 @@ async function inBucket(config: Bucket): Promise<Store> {
   return new InBucket({ s3ClientConfig: { forcePathStyle: true, ...config }, useTags: false });
 }
 
-/** As a web page and `fetch` take it. */
+/** Opens something only when somebody begins to read. What nobody reads would stay open for good. */
+export const onceRead = (open: () => Promise<Readable>): Readable =>
+  Readable.from(
+    (async function* () {
+      yield* await open();
+    })(),
+    { objectMode: false },
+  );
+
+/** As a web page and `fetch` take it. Nothing is read ahead. */
 export const webOf = (content: Readable): ReadableStream<Uint8Array<ArrayBuffer>> =>
-  Readable.toWeb(content) as never;
+  Readable.toWeb(content, { strategy: { highWaterMark: 0 } }) as never;
 /** What isn't there needs no removing. */
 export const mustBeGone = (error: { status_code?: number }): void => {
   if (error.status_code !== 404 && error.status_code !== 410) throw error;

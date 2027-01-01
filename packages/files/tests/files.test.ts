@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { rmSync } from "node:fs";
+import { readdirSync, readlinkSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { forget, sql, undo } from "@sdk-e/sawhorse-core";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
@@ -234,4 +234,34 @@ test("a picture whose content is lost is not found, and the program goes on", as
   const other = await house.run("eva", () => storage.put("b.png", PIXEL));
   expect((await get(other.id, "eva")).status).toBe(200);
   warned.mockRestore();
+});
+
+/** The files of this house that are open in this program. */
+const openNow = () =>
+  readdirSync("/proc/self/fd").filter((one) => {
+    try {
+      return readlinkSync(`/proc/self/fd/${one}`).startsWith(house.folder);
+    } catch {
+      return false; // closed meanwhile
+    }
+  });
+
+test("a file that nobody reads is not open, and one that somebody stops reading is closed", async () => {
+  const large = Buffer.concat([PIXEL, randomBytes(4_000_000)]);
+  const { id } = await house.run("eva", () => storage.put("a.png", new Blob([large])));
+  const seen = await house.run("eva", async () => {
+    const got = await Promise.all(Array.from({ length: 50 }, () => storage.get(id)));
+    await new Promise((done) => setTimeout(done, 100));
+    return { open: openNow(), bytes: (await got[0]!.content.bytes()).length };
+  });
+  expect(seen).toEqual({ open: [], bytes: large.length });
+
+  for (let n = 0; n < 20; n++) {
+    const stop = new AbortController();
+    const headers = { "x-who": "eva" };
+    const answer = await fetch(`${house.url}/${id}`, { headers, signal: stop.signal });
+    if (n % 2) await answer.body!.getReader().read();
+    stop.abort();
+  }
+  await vi.waitFor(() => expect(openNow()).toEqual([]));
 });

@@ -1,5 +1,9 @@
 # What changed in files
 
+## 0.8.4
+
+- a file is open only while somebody reads it (#19)
+
 ## 0.8.3
 
 - a file that is gone from its place is not found, and no longer ends the program (#18)

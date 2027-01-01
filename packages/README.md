@@ -10,7 +10,7 @@
 | [agents](agents) | 0.20.1 | An agent is an action whose steps are thought up while it runs: tools, a yes from a person, a thread that is remembered |
 | [chats](chats) | 0.2.1 | People write to the agents of a project in Slack, Telegram and other chats, and are told things there |
 | [core](core) | 0.45.0 | One table of calls and the machine that works on it: queue, steps, waiting, approvals and the record, after a crash too |
-| [files](files) | 0.8.3 | Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3 |
+| [files](files) | 0.8.4 | Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3 |
 | [identity](identity) | 0.2.1 | Makes a project the login of other programs: they sign their people in with it, by OpenID Connect |
 | [incoming-mail](incoming-mail) | 0.1.3 | Mails that people write to a project come in as records, each once, sorted from what machines send |
 | [integrations](integrations) | 0.2.2 | Accounts at outside services that people link, and that a project reads and writes through |
