@@ -10,7 +10,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { createServer as createHttp, get } from "node:http";
+import { createServer as createHttp, get, request } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -408,7 +408,7 @@ export const mapField = () => z.string().meta({ kind: "map" });
 let ready = 0;
 export const place = model({ name: "map-place", fields: { name: field.text(), where: mapField() }, read: "everybody" });
 export const map = () => ({
-  name: "map", settings: ["MAP_KEY"], react: "@you/map/react", pages: { "/map/:place": "@you/map/page" },
+  name: "map", maxSize: 3_000_000, settings: ["MAP_KEY"], react: "@you/map/react", pages: { "/map/:place": "@you/map/page" },
   begin: ({ things, shown, url }) => ({
     things: [
       place,
@@ -436,6 +436,28 @@ async function speaks(url: string): Promise<void> {
   expect(await page({ "accept-language": "ar", cookie: "language=fr" })).toContain('"fr"');
   expect(await page({ "accept-language": "xx" })).toContain('"en"');
 }
+/** Nobody sends more than an add-on takes, and only the pages named in `frames` stand in other sites. */
+async function isSafe(url: string): Promise<void> {
+  // It says no to the length alone, before anything of it has come.
+  const sends = (to: string, size: number) =>
+    new Promise((go, no) => {
+      const headers = { "content-length": size };
+      const asked = request(`${url}/api/${to}`, { method: "POST", headers }, ({ statusCode }) => {
+        go(statusCode);
+        asked.destroy();
+      });
+      asked.on("error", no).flushHeaders();
+    });
+  expect([await sends("map", 3_000_001), await sends("messages/x", 1_000_001)]).toEqual([413, 413]);
+  const told = async (path: string) => (await fetch(url + path)).headers;
+  const first = await told("/");
+  expect(first.get("x-content-type-options")).toBe("nosniff");
+  expect(first.get("referrer-policy")).toBe("strict-origin-when-cross-origin");
+  const frames = ["/", "/mapped", "/map/berlin", "/fr/map/berlin", "/api/calls"];
+  expect(
+    await Promise.all(frames.map(async (path) => (await told(path)).get("x-frame-options"))),
+  ).toEqual(["SAMEORIGIN", "SAMEORIGIN", null, null, "SAMEORIGIN"]);
+}
 /** A text is a page, without a line of code. */
 async function reads(url: string): Promise<void> {
   const page = await (await fetch(`${url}/terms`)).text();
@@ -458,7 +480,7 @@ test("an add-on brings models, tools, an address and a kind of field", async () 
   writeFileSync(
     join(project, "sawhorse.config.ts"),
     `import { config } from "sawhorse";\nimport { map } from "@you/map";
-export default config({ model: "anthropic/claude-sonnet-5-6", addOns: [map()], languages: ["en", "fr", "ar"] });\n`,
+export default config({ model: "anthropic/claude-sonnet-5-6", addOns: [map()], frames: ["/map"], languages: ["en", "fr", "ar"] });\n`,
   );
   expect(sawhorse("list").stderr).toBe(
     "  ✗ @you/map is missing. sawhorse.config.ts uses it. Run: pnpm add @you/map\n",
@@ -497,8 +519,7 @@ export default config({ model: "anthropic/claude-sonnet-5-6", addOns: [map()], l
     for (let i = 0; i < 100 && (await again()).ready === ready; i++)
       await new Promise((go) => setTimeout(go, 50));
     expect((await again()).things).toContain("other");
-    await speaks(url);
-    await reads(url);
+    await Promise.all([speaks(url), reads(url), isSafe(url)]);
   } finally {
     running.kill();
     rmSync(join(project, "src/tools/other.ts"), { force: true });

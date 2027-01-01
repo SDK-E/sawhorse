@@ -20,4 +20,9 @@ export const MOVES: readonly Move[] = [
     find: /<NumberField[^>]*\bcurrency=/g,
     says: "A sum on a page is in whole units, as in a model: 12.5, where it was 1250. Take out what multiplied or divided by 100.",
   },
+  {
+    since: "0.61.0",
+    find: /\bwindow\.(parent|top)\b/g,
+    says: 'Other sites can no longer show a page in a frame, unless sawhorse.config.ts names it: frames: ["/box"].',
+  },
 ];

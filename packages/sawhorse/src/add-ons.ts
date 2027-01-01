@@ -1,10 +1,13 @@
 import { SawhorseError, type Action, type Machine, type Model } from "@sdk-e/sawhorse-core";
 import type { Sender } from "@sdk-e/sawhorse-core/http";
 import type { AuthConfig, People } from "@sdk-e/sawhorse-people";
-import { Hono } from "hono";
+import { Hono, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { secureHeaders } from "hono/secure-headers";
 import { shownOf, thingOf, withoutDoubles, type Shown, type Thing } from "./find.ts";
 import { unexpected } from "./errors.ts";
 import { urlOf, type FullConfig } from "./project.ts";
+import { splitPath } from "./words.ts";
 
 /** What an add-on gets when it begins. */
 export interface Host extends Pick<People, "emailOf" | "having"> {
@@ -33,6 +36,8 @@ export interface AddOn {
   name: string;
   /** Settings it can't go live without: `["MAP_KEY"]`. */
   settings?: readonly string[];
+  /** The most that its addresses take at once, in bytes. Left out: 1 MB. `Infinity`: it stops by itself. */
+  maxSize?: number;
   /** Where people write to the agents through it: `["slack"]`. It brings a way with the name of each. */
   channels?: readonly string[];
   /** Its module for pages: `"@you/map/react"`. What it exports as `fields` draws kinds of field. */
@@ -56,21 +61,52 @@ export type Assembled = Awaited<ReturnType<typeof withAddOns>>;
 const failed = (error: Error, by: string): Response =>
   (SawhorseError.is(error) ? error : unexpected(error, by)).toResponse();
 
+const limited = (maxSize: number) =>
+  bodyLimit({
+    maxSize,
+    onError: () => {
+      throw new SawhorseError("invalid_input", "This is too big.", { status: 413 });
+    },
+  });
+
+/** What a browser is told with every answer that doesn't say it itself. */
+const SAFELY = {
+  overwrite: false,
+  referrerPolicy: "strict-origin-when-cross-origin",
+  strictTransportSecurity: "max-age=31536000",
+  // Pictures and sign-in windows of other sites need these two.
+  crossOriginResourcePolicy: false,
+  crossOriginOpenerPolicy: false,
+} as const;
+
+/** Nobody else shows our pages in a frame of theirs, where a press could mean something other than it seems. */
+function safely({ frames = [], languages }: FullConfig): MiddlewareHandler {
+  const alone = secureHeaders(SAFELY);
+  const framed = secureHeaders({ ...SAFELY, xFrameOptions: false });
+  return (context, next) => {
+    const { path } = splitPath(context.req.path, languages);
+    const isFramed = frames.some((one) => `${path}/`.startsWith(`${one}/`));
+    return (isFramed ? framed : alone)(context, next);
+  };
+}
+
 /** Begins the add-ons one after the other, in the order of the configuration. */
 export async function withAddOns(
   machine: Machine,
-  { name, port, addOns }: FullConfig,
+  config: FullConfig,
   own: Thing[],
   people: People,
   show?: (text: string) => void,
 ) {
+  const { name, port, addOns } = config;
   let things = own;
   const url = urlOf(port);
   const here: Host = { ...people, machine, name, url, show, shown: shownOf, things: () => things };
   const before = new Hono();
   const ready: Addition["ready"][] = [];
+  before.use(safely(config));
   before.onError((error, { req }) => failed(error, req.path));
-  for (const { name: by, begin } of addOns) {
+  for (const { name: by, begin, maxSize = 1_000_000 } of addOns) {
     const added = await begin(here);
     const brought = (added.things ?? []).map((made) =>
       thingOf(made, { file: `add-on ${by}`, exported: made.name }),
@@ -78,6 +114,7 @@ export async function withAddOns(
     things = withoutDoubles([...things, ...brought]);
     ready.push(added.ready);
     const { answer } = added;
+    if (answer && maxSize < Infinity) before.use(`/api/${by}/*`, limited(maxSize));
     if (answer)
       before.all(`/api/${by}/*`, async ({ req }) => {
         let cookies: readonly string[] = [];

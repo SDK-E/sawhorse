@@ -63,6 +63,19 @@ Several projects can stand on one PostgreSQL, each with a database and an accoun
 
 Run it as often as you like on one PostgreSQL: the programs share the work. When one dies, the others take over what it was doing after about four seconds, or eleven when its whole machine went silent, and nothing that was written down is done again. Should it come back, what it still says counts for nothing.
 
+## What every answer says
+
+A browser is told to open the project only over `https` from now on, to trust no file to be something else than it says, and to show no page of it in a frame of another site: there a press could mean something other than it seems. A page that is made to stand elsewhere, such as a chat in the corner of a shop, is named in the configuration, with its whole address. All below it may too:
+
+```ts
+// sawhorse.config.ts
+import { config } from "sawhorse";
+
+export default config({ frames: ["/box"] });
+```
+
+An answer that says one of these itself, in an add-on, keeps its own word. More than 1 MB at once is refused everywhere but where files come in, and where an add-on says so with `maxSize`.
+
 ## Pages and work apart
 
 A job that calculates for a long time lets nobody else in its program have a turn: a page waits until it is over. Start the same `dist` twice then, and more often if you like:

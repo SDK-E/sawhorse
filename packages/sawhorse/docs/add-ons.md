@@ -60,6 +60,7 @@ export const map = ({ zoom = 14 } = {}): AddOn => ({
 | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `name`          | its own, short. Its addresses begin with it                                                                                                                                                       |
 | `settings`      | what must stand in `.env` before it goes live. Without it the live project doesn't start and says so                                                                                              |
+| `maxSize`       | the most its addresses take at once, in bytes. Left out: 1 MB. `Infinity` when it counts by itself |
 | `channels`      | where people write to agents through it: `["slack"]`                                                                                                                                              |
 | `react`         | the module with its parts for pages, below                                                                                                                                                        |
 | `pages`         | addresses and the module that draws each, below                                                                                                                                                   |
@@ -73,7 +74,7 @@ What `begin` gives back, all of it optional:
 |                            |                                                                                                                                                                                                                                         |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `things`                   | models, actions, tools, jobs, listeners, workflows, webhooks: as they would lie in the folders. Give their names a beginning of yours, `map-place`, so that they don't meet those of a project                                          |
-| `answer(request, whoAsks)` | answers `/api/<name>` and all below it, for every method, with the body unread. Nothing was asked before: no cookie, no key, no size. `await whoAsks()` gives `{ who }`, a guest as `"guest:…"`, and throws when guests may not come in |
+| `answer(request, whoAsks)` | answers `/api/<name>` and all below it, for every method, with the body unread. Nothing was asked before: no cookie, no key. `await whoAsks()` gives `{ who }`, a guest as `"guest:…"`, and throws when guests may not come in |
 | `ready()`                  | runs when the tables are there                                                                                                                                                                                                          |
 
 What it gets in `here`:

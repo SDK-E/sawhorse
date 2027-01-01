@@ -1,6 +1,4 @@
 import { createMessages, type Way } from "@sdk-e/sawhorse-messages";
-import { Hono } from "hono";
-import { bodyLimit } from "hono/body-limit";
 import type { AddOn } from "./add-ons.ts";
 import type { Config } from "./config.ts";
 import { translatorFor } from "./words.ts";
@@ -28,8 +26,6 @@ export const messagesOf = ({ mail }: Config): AddOn => ({
           .filter(({ kind }) => kind === "way")
           .map(({ made }) => made as Way),
     });
-    const small = new Hono().use(bodyLimit({ maxSize: 1_000_000 }));
-    small.all("*", ({ req }) => handler(req.raw));
-    return { things: [...models, ...actions], answer: (request) => small.fetch(request) };
+    return { things: [...models, ...actions], answer: handler };
   },
 });

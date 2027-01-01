@@ -19,6 +19,8 @@ export interface Config extends Models {
   addOns?: readonly AddOn[];
   /** Whole projects that stand in this one, each at its address: `{ "/shop": "../shop", "/quiz": "@you/quiz" }`. A folder or a package. */
   projects?: Readonly<Record<string, string>>;
+  /** Pages that other sites may show in a frame, with all below them: `["/box"]`. No other page can stand in one. */
+  frames?: readonly string[];
   /** Signing in. With nothing here: a code by mail, and guests may come in. */
   auth?: AuthConfig;
   /** How mails leave once it is live. In development they are shown in the terminal and the window. */

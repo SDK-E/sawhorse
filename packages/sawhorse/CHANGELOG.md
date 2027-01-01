@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.61.0
+
+- answers tell a browser to be careful, and an add-on receives 1 MB unless it says more (#109)
+
 ## 0.60.2
 
 - a page finds out once who is looking, however much it asks for (#108)

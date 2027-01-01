@@ -15,6 +15,7 @@ export type FilesConfig = Partial<
 /** Files are part of every project. They are added the way an add-on is. */
 export const storageOf = (root: string, { files = {} }: Config): AddOn => ({
   name: "files",
+  maxSize: Infinity, // an upload counts its own bytes
   begin({ machine, show, things }) {
     useFiles(storage.get);
     const { models, actions, guard, handler } = createFiles({
