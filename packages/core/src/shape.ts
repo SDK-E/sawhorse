@@ -6,6 +6,7 @@ import { keepApart, type Apart } from "./apart.ts";
 import { SawhorseError } from "./error.ts";
 import type { Field, FieldType } from "./field.ts";
 import { applyHappenings } from "./happens.ts";
+import type { Index } from "./indexes.ts";
 import { conditionOf, quoted, tableOf, text, type Rules } from "./rule.ts";
 
 /** What the database has to know of a model. */
@@ -15,6 +16,7 @@ export interface Described {
   readonly read: Rules;
   readonly write: Rules;
   readonly unique: readonly (readonly string[])[];
+  readonly index?: readonly Index[] | undefined;
   readonly noOverlap?: Apart | undefined;
   readonly forGood?: boolean | undefined;
   readonly changes?: Readonly<Record<string, string | null>>;
@@ -25,6 +27,7 @@ export interface Shape {
   fields: Record<string, { type: FieldType; optional: boolean; link?: string; gone?: true }>;
   rules: string[];
   unique: string[];
+  index?: string[];
   apart?: string;
   forGood?: boolean;
   /** What `changes` said and was done. */
@@ -181,16 +184,8 @@ function stepsFor(model: Described, before: Shape | undefined): Steps {
   if (isOther || steps.first.some((step) => step.includes("drop policy")))
     steps.later.push(...wall(table, rules));
 
-  const unique = model.unique.map((names) => names.map(quoted).join(", "));
-  for (const one of old.unique.filter((it) => !unique.includes(it))) {
-    steps.first.push(`drop index if exists ${indexOf(table, one)}`);
-    says.push({ words: `~ ${one} may be there several times` });
-  }
-  for (const one of unique.filter((it) => !old.unique.includes(it))) {
-    steps.later.push(`create unique index ${indexOf(table, one)} on ${table} (${one})`);
-    says.push({ words: `~ ${one} only once` });
-  }
-
+  const unique = keepUnique(model, old.unique, steps);
+  const index = keepIndex(model, old.index, steps);
   const forGood = keepForGood(model, old.forGood, steps);
   const apart = keepApart(model, old.apart, steps);
   // Last: rules and indexes lean on it no more.
@@ -200,6 +195,7 @@ function stepsFor(model: Described, before: Shape | undefined): Steps {
     fields: fields.kept,
     rules,
     unique,
+    ...index,
     apart,
     ...forGood,
     changed,
@@ -209,6 +205,28 @@ function stepsFor(model: Described, before: Shape | undefined): Steps {
       `insert into sawhorse.model values (${text(model.name)}, ${text(shape)}) on conflict (name) do update set shape = excluded.shape`,
     );
   return steps;
+}
+
+function keepUnique(model: Described, before: string[], { first, later, says }: Steps) {
+  const table = tableOf(model.name);
+  const unique = model.unique.map((names) => names.map(quoted).join(", "));
+  for (const one of before.filter((it) => !unique.includes(it))) {
+    first.push(`drop index if exists ${indexOf(table, one)}`);
+    says.push({ words: `~ ${one} may be there several times` });
+  }
+  for (const one of unique.filter((it) => !before.includes(it))) {
+    later.push(`create unique index ${indexOf(table, one)} on ${table} (${one})`);
+    says.push({ words: `~ ${one} only once` });
+  }
+  return unique;
+}
+
+/** Only what is said of them: they are made beside the work, in `indexes.ts`. */
+function keepIndex(model: Described, before: string[] = [], { says }: Steps) {
+  const index = (model.index ?? []).map((one) => one.join(", "));
+  for (const one of index.filter((it) => !before.includes(it)))
+    says.push({ words: `+ an index by ${one}, made once it runs` });
+  return index.length > 0 ? { index } : {};
 }
 
 /** The wall in front of records that are written once. */

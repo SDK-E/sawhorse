@@ -4,6 +4,7 @@ import { SawhorseError } from "./error.ts";
 import { historyOf, type Version } from "./history.ts";
 import { fieldsOf, wordsOf, type Field } from "./field.ts";
 import type { Happening } from "./happens.ts";
+import type { Index } from "./indexes.ts";
 import { quoted, tableOf, type Rule, type Rules } from "./rule.ts";
 import { sql } from "./save.ts";
 import type { Apart } from "./apart.ts";
@@ -41,6 +42,8 @@ export interface ModelOptions<F extends z.ZodRawShape> {
   untrusted?: boolean;
   /** What there can be only once: `["code", ["game", "nick"]]`. */
   unique?: readonly (keyof F | "owner" | readonly (keyof F | "owner")[])[];
+  /** What it is often looked up by, so that a large table answers fast: `[["place", "-issued"], ["email"]]`. What is the same comes first, then the field of `order` with its minus. */
+  index?: readonly (readonly IndexBy<keyof F & string>[])[];
   /** What never happens at the same time: `{ of: ["starts", "ends"], for: "room", where: { cancelled: false } }`. One may begin when the other ends. */
   noOverlap?: Apart<keyof F & string>;
   /** Written once: PostgreSQL lets nobody change or remove one, not even the project. What moves on later stands in another model. */
@@ -51,6 +54,8 @@ export interface ModelOptions<F extends z.ZodRawShape> {
    */
   changes?: Readonly<Record<string, string | null>>;
 }
+
+type IndexBy<K extends string> = K | "owner" | "created" | `-${K | "owner" | "created"}`;
 
 /** What the database adds to every record. */
 interface Added {
@@ -155,6 +160,7 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
   readonly read: Rules;
   readonly write: Rules;
   readonly unique: readonly (readonly string[])[];
+  readonly index: readonly Index[];
   readonly noOverlap: Apart | undefined;
   readonly forGood: boolean;
   readonly changes: Readonly<Record<string, string | null>>;
@@ -174,12 +180,13 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     this.read = listOf(options.read);
     this.write = listOf(options.write);
     this.unique = (options.unique ?? []).map((one) => [one].flat() as string[]);
+    this.index = options.index ?? [];
     this.noOverlap = options.noOverlap;
     this.forGood = options.forGood ?? false;
     this.changes = options.changes ?? {};
-    mustBeGood(name, this.fields);
-    this.#table = tableOf(name);
     this.all = [...this.fields, ...ADDED];
+    mustBeGood(this);
+    this.#table = tableOf(name);
     const { untrusted = this.read.some(isFar) && this.write.some(isAnybody) } = options;
     this.tools = toolsOf(this as unknown as Model, untrusted);
     known.set(name, this);
@@ -509,7 +516,7 @@ async function asked<R>(name: string, text: string, values: unknown[]): Promise<
 const notYours = (name: string): SawhorseError =>
   new SawhorseError("forbidden", `This person may not write this ${name}.`);
 
-function mustBeGood(name: string, fields: readonly Field[]): void {
+function mustBeGood({ name, fields, index = [] }: Described): void {
   const bad = (why: string) => new SawhorseError("not_configured", `The model "${name}": ${why}`);
   if (!/^[a-z][a-z0-9-]{0,50}$/.test(name))
     throw bad('a name has small letters, digits and "-", and begins with a letter.');
@@ -518,5 +525,11 @@ function mustBeGood(name: string, fields: readonly Field[]): void {
       throw bad(`the field "${field.name}" needs a name of letters and digits.`);
     if (ADDED.some((one) => one.name === field.name))
       throw bad(`every record has a field "${field.name}" already.`);
+  }
+  for (const by of index.flat()) {
+    const field = [...fields, ...ADDED].find((one) => one.name === by.replace("-", ""));
+    if (!field) throw bad(`there is no field "${by}" for index.`);
+    if (["list", "other"].includes(field.type))
+      throw bad(`the field "${by}" is a list, and an index can't look into one.`);
   }
 }

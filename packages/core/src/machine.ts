@@ -8,6 +8,7 @@ import { keepPool } from "./part.ts";
 import { forbidden, isAgent, withRoles } from "./rights.ts";
 import { looking, Save } from "./save.ts";
 import { followJobs } from "./happens.ts";
+import { indexing } from "./indexes.ts";
 import { applyAll, type Described } from "./shape.ts";
 import { work } from "./work.ts";
 
@@ -90,7 +91,7 @@ export async function createMachine(options: MachineOptions): Promise<Machine> {
   const rows = async <R>(text: string, values: unknown[] = []) =>
     (await pool.query(text, values)).rows as R[];
   const workers = new Set<() => Promise<void>>();
-  const { apply, ...shared } = sharing(pool, only);
+  const { apply, end, ...shared } = sharing(database, only);
 
   return keepPool(
     {
@@ -122,6 +123,7 @@ export async function createMachine(options: MachineOptions): Promise<Machine> {
       async close() {
         for (const stop of workers) await stop();
         news.close();
+        end();
         await pool.end();
       },
     },
@@ -133,16 +135,19 @@ export async function createMachine(options: MachineOptions): Promise<Machine> {
 const BY_ITSELF = new Set(["job", "listener", "webhook", "workflow"]);
 
 /** Which calls are for this program. What it applies says what there is. */
-function sharing(pool: Database["pool"], only: MachineOptions["only"]) {
+function sharing({ pool, inside }: Database, only: MachineOptions["only"]) {
+  const { keep, end } = indexing(pool, inside);
   let apart: string[] | null = null;
   let follow: ReturnType<typeof followJobs> | undefined;
-  const apply: Machine["apply"] = (made, careful) => {
+  const apply: Machine["apply"] = async (made, careful) => {
     const kinds = made.filter((one) => "kind" in one && BY_ITSELF.has(one.kind));
     if (only) apart = kinds.map(({ name }) => name);
     follow = followJobs(pool, made);
-    return applyAll(pool, made, careful);
+    await applyAll(pool, made, careful);
+    await keep(made.filter((one): one is Described => "fields" in one));
   };
-  return { apply, follow: async () => follow?.(), share: () => [apart, only === "work"] as const };
+  const share = () => [apart, only === "work"] as const;
+  return { apply, end, follow: async () => follow?.(), share };
 }
 
 /** What persons do with what waits for them. */

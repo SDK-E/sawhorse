@@ -1,0 +1,156 @@
+import pg from "pg";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { createMachine, field, model, type Machine } from "../src/index.ts";
+import { startPostgres } from "./postgres.ts";
+
+let database: Awaited<ReturnType<typeof startPostgres>>;
+let outside: pg.Pool;
+const soon = { timeout: 8000 };
+const open: Machine[] = [];
+beforeAll(async () => {
+  database = await startPostgres();
+  outside = new pg.Pool({ connectionString: database.url });
+  outside.on("error", () => {}); // the server is stopped at the end
+}, 60_000);
+vi.setConfig({ testTimeout: 20_000 });
+afterAll(async () => {
+  await Promise.all(open.map((one) => one.close()));
+  await outside.end();
+  await database.stop();
+});
+const start = async (url = database.url) => {
+  const machine = await createMachine({ database: url, find: () => undefined });
+  open.push(machine);
+  return machine;
+};
+/** The same model as its code was at one time and another. */
+const invoice = (index?: readonly (readonly any[])[]) =>
+  model({
+    name: "big-invoice",
+    read: "everybody",
+    fields: { place: field.text(), state: field.choice("open", "paid"), issued: field.date() },
+    ...(index && { index }),
+  });
+const BY = "select indexname as name from pg_indexes where indexname like '% by %' order by 1";
+const names = async () => (await outside.query(BY)).rows.map(({ name }) => name as string);
+
+test("a list is read straight from an index, in its order and behind the rules of who may read", async () => {
+  const machine = await start();
+  const made = invoice([["place", "-issued"]]);
+  await machine.apply([made]);
+  await vi.waitFor(
+    async () => expect(await names()).toEqual(["big_invoice by place -issued"]),
+    soon,
+  );
+  await outside.query(`set session_replication_role = replica; insert into big_invoice (owner, place, state, issued)
+    select 'ana', 'p' || n % 20, 'open', date '2020-01-01' + n % 2000 from generate_series(1, 40000) n; analyze big_invoice; reset session_replication_role`);
+  const asked: string[] = [];
+  const { query } = pg.Client.prototype;
+  const spy = vi.spyOn(pg.Client.prototype, "query").mockImplementation(function (
+    this: pg.Client,
+    ...given: any[]
+  ) {
+    const text = String(given[0]?.text ?? given[0]);
+    if (text.includes("limit") && text.includes("big_invoice")) {
+      asked.push(JSON.stringify([text, given[1] ?? given[0].values]));
+    }
+    return (query as any).apply(this, given);
+  } as any);
+  const rows = await machine.read({ who: "bo" }, () =>
+    made.list({ where: { place: "p1", state: "open" }, order: "-issued", limit: 50 }),
+  );
+  spy.mockRestore();
+  expect(rows).toHaveLength(50);
+  const [text, values] = JSON.parse(asked[0]!);
+  const client = await outside.connect();
+  await client.query("begin; select sawhorse.enter(null, 'bo', null, true)");
+  const { rows: plan } = await client.query(`explain ${text}`, values);
+  await client.query("rollback");
+  client.release();
+  const said = plan.map((one) => one["QUERY PLAN"]).join("\n");
+  expect(said).toContain("big_invoice by place -issued");
+  expect(said).not.toContain("Sort");
+});
+
+test("it comes and goes with the model, and what isn't ours stays", async () => {
+  await outside.query("create index by_hand on big_invoice (state)");
+  const machine = await start();
+  await machine.apply([invoice([["state", "place"], ["-created"]])]);
+  const both = ["big_invoice by -created", "big_invoice by state place"];
+  await vi.waitFor(async () => expect(await names()).toEqual(both), soon);
+  await machine.apply([invoice()]);
+  await vi.waitFor(async () => expect(await names()).toEqual([]), soon);
+  const { rows } = await outside.query("select to_regclass('by_hand') as it");
+  expect(rows[0].it).toBe("by_hand");
+});
+
+test("while it is made on a large table everybody goes on writing, and a start doesn't wait for it", async () => {
+  // Somebody's long transaction: an index that is made beside the others waits for it before it is done.
+  const long = await outside.connect();
+  await long.query(
+    "begin; set local session_replication_role = replica; insert into big_invoice (owner, place, state, issued) values ('bo', 'x', 'open', now())",
+  );
+  const machine = await start();
+  const made = invoice([["place", "state"]]);
+  await machine.apply([made]);
+  await vi.waitFor(async () => expect(await names()).toHaveLength(1), soon);
+  await machine.read({ who: null }, async () => void (await made.count()));
+  await outside.query(
+    "begin; set local session_replication_role = replica; insert into big_invoice (owner, place, state, issued) values ('bo', 'y', 'open', now()); commit",
+  );
+  await long.query("commit");
+  long.release();
+  const good =
+    "select indisvalid as good from pg_index where indexrelid = '\"big_invoice by place state\"'::regclass";
+  await vi.waitFor(
+    async () => expect((await outside.query(good)).rows).toEqual([{ good: true }]),
+    soon,
+  );
+});
+
+test("one that was cut off half made is made again, by one of several programs", async () => {
+  await outside.query(
+    `update pg_index set indisvalid = false where indexrelid = '"big_invoice by place state"'::regclass`,
+  );
+  const two = await Promise.all([start(), start()]);
+  await Promise.all(two.map((one) => one.apply([invoice([["place", "state"]])])));
+  const good = `select indisvalid as good from pg_index where indexrelid = '"big_invoice by place state"'::regclass`;
+  await vi.waitFor(
+    async () => expect((await outside.query(good)).rows).toEqual([{ good: true }]),
+    soon,
+  );
+});
+
+test("in the database inside the process it is there at once", async () => {
+  const machine = await start("memory:");
+  await machine.apply([invoice([["place", "-issued"]])]);
+  expect(await machine.rows(BY)).toEqual([{ name: "big_invoice by place -issued" }]);
+  await machine.apply([invoice([["-issued"]])]);
+  expect(await machine.rows(BY)).toEqual([{ name: "big_invoice by -issued" }]);
+});
+
+const listed = () =>
+  model({ name: "listed", fields: { tags: field.list(field.text()) }, index: [["tags"]] });
+
+test("a field that isn't there, or that has no order, is refused", () => {
+  expect(() => invoice([["plcae"]])).toThrow('there is no field "plcae" for index');
+  expect(listed).toThrow('the field "tags" is a list');
+});
+
+test("a line that breaks while it waits for its turn ends nothing but that", async () => {
+  const held = await outside.connect();
+  await held.query("select pg_advisory_lock(7295)");
+  const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const machine = await start();
+  await machine.apply([invoice([["place", "state"]])]);
+  const waiting = `select pg_terminate_backend(pid) from pg_stat_activity
+    where datname = current_database() and query like '%pg_try_advisory_lock(7295)%' and pid <> pg_backend_pid()`;
+  await vi.waitFor(async () => expect((await outside.query(waiting)).rows).not.toEqual([]), soon);
+  await vi.waitFor(
+    () => expect(warned).toHaveBeenCalledWith(expect.stringContaining("An index can't be made")),
+    soon,
+  );
+  await held.query("select pg_advisory_unlock(7295)");
+  held.release();
+  warned.mockRestore();
+});

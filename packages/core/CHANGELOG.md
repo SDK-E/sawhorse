@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.49.0
+
+- an index in a model, for lists that grow large (#79)
+
 ## 0.48.0
 
 - whoever measures hears of each call and each error (#78)
