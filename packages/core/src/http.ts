@@ -8,7 +8,7 @@ import { errorOf, type Call } from "./call.ts";
 import { SawhorseError } from "./error.ts";
 import type { Webhook } from "./happens.ts";
 import type { Asker, Machine } from "./machine.ts";
-import { asksOf, type Model } from "./model.ts";
+import { asksGroupsOf, asksOf, type Model } from "./model.ts";
 import { meant } from "./nearest.ts";
 import { describeOffers, offersIn, type Offer } from "./offer.ts";
 import { withRoles } from "./rights.ts";
@@ -396,6 +396,14 @@ function addModels(app: Hono<Env>, machine: Machine, project: () => Project): vo
     c.header("x-models", all.join(","));
     const limit = options.limit + (next ? 1 : 0);
     return c.json(await machine.read(c.var.by, () => made.list({ ...options, limit })));
+  });
+  app.get("/api/models/:name/groups", async (c) => {
+    const made = find(c.req.param("name"));
+    const { limit: _, ...options } = asked(c.req.query("options"));
+    const names = [made.name, ...asksGroupsOf(made, options).models];
+    for (const name of names) c.var.may(`list-${name}`);
+    c.header("x-models", names.join(","));
+    return c.json(await machine.read(c.var.by, () => made.groups(options as object)));
   });
   app.get("/api/models/:name/:id/history", async (c) => {
     const made = find(c.req.param("name"));

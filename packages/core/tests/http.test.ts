@@ -176,6 +176,17 @@ test("a page lists what is one's own, hears when it changes, and can't write by 
     { words: "buy seeds" },
   ]);
   expect((await list({ where: { secret: 1 } })).status).toBe(400);
+  const groups = async (options: object) =>
+    live.request(
+      `/api/models/thought/groups?options=${encodeURIComponent(JSON.stringify(options))}`,
+      {
+        headers: ana,
+      },
+    );
+  const counted = await groups({ by: "done" });
+  expect(counted.headers.get("x-models")).toBe("thought");
+  expect(await counted.json()).toEqual([{ done: false, count: 1 }]);
+  expect((await groups({ by: "secret" })).status).toBe(400);
   const along = await list({ with: { answers: "answer" } });
   expect(along.headers.get("x-models")).toBe("thought,answer");
   expect(await along.json()).toMatchObject([{ words: "buy seeds", answers: [] }]);
@@ -230,6 +241,8 @@ test("with sign-in, a page leads there and back, and a key does only its own", a
   const more = encodeURIComponent('{"with":{"answers":"answer"}}');
   expect((await ask("/api/models/thought", "reader")).status).toBe(200);
   expect((await ask(`/api/models/thought?options=${more}`, "reader")).status).toBe(403);
+  expect((await ask("/api/models/thought/groups", "reader")).status).toBe(200);
+  expect((await ask("/api/models/thought/groups", "key")).status).toBe(403);
 });
 
 test("what is grave asks who signed in long ago to do it again, and so does saying yes to it", async () => {

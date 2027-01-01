@@ -8,6 +8,7 @@ import { quoted, tableOf, type Rule, type Rules } from "./rule.ts";
 import { sql } from "./save.ts";
 import type { Apart } from "./apart.ts";
 import type { Described } from "./shape.ts";
+import { groupsText, MOST_GROUPS, type Group, type GroupBy, type GroupOptions } from "./groups.ts";
 import { orderText, Question, whereText, type Asked } from "./where.ts";
 import {
   clean,
@@ -18,6 +19,7 @@ import {
   type WhereOf,
   type With,
   upTo,
+  titleOf,
 } from "./with.ts";
 
 export interface ModelOptions<F extends z.ZodRawShape> {
@@ -94,6 +96,10 @@ export interface Model<F extends z.ZodRawShape = any> extends Described {
     options?: ListOptions<RecordOf<F>, WhereOf<F>, W>,
   ): Promise<Joined<F, W>[]>;
   count(where?: WhereOf<F>): Promise<number>;
+  /** Counts and adds up, in groups: `{ by: ["paidOn:month", "kind"], sum: "price" }`. As the list: only what this person may see. */
+  groups<const B extends GroupBy<RecordOf<F>> = never, const S extends keyof F & string = never>(
+    options?: GroupOptions<WhereOf<F>, B, S>,
+  ): Promise<Group<RecordOf<F>, B, S>[]>;
   /** Null empties a field. With `where` it only happens while that is so, else it throws `conflict`: of many at once, one wins. */
   change(id: string, values: Changes<F>, where?: WhereOf<F>): Promise<RecordOf<F>>;
   remove(id: string): Promise<void>;
@@ -104,7 +110,9 @@ export interface Model<F extends z.ZodRawShape = any> extends Described {
   changed(field?: keyof F & string): Happening<RecordOf<F>>;
   removed(): Happening<RecordOf<F>>;
   /** For agents: give one only what it needs. For pages: hand on in `src/actions` those that people may use. */
-  readonly tools: Readonly<Record<"list" | "get" | "create" | "change" | "remove", Action>>;
+  readonly tools: Readonly<
+    Record<"list" | "get" | "groups" | "create" | "change" | "remove", Action>
+  >;
 }
 
 const ADDED: readonly Field[] = [
@@ -237,6 +245,22 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     return (await asked<{ n: number }>(this.name, text, question.values))[0]!.n;
   };
 
+  asksGroups = (options: object = {}): Question & { text: string } => {
+    const question = new Question(find);
+    const text = groupsText(this, options, question, (link) => titleOf(find(link)));
+    return Object.assign(question, { text });
+  };
+
+  groups = async (options?: object): Promise<any> => {
+    const { text, values } = this.asksGroups(options);
+    const rows = await asked<object>(this.name, text, values);
+    if (rows.length > MOST_GROUPS)
+      throw new SawhorseError("invalid_input", `These are more than ${MOST_GROUPS} groups.`);
+    return rows.map((row) =>
+      Object.fromEntries(Object.entries(row).filter(([, value]) => value !== null)),
+    );
+  };
+
   change = async (id: string, values: Changes<F>, where?: WhereOf<F>): Promise<RecordOf<F>> => {
     const good = await this.#checked(values, false);
     if (Object.keys(good).length === 0) return this.get(id);
@@ -346,13 +370,11 @@ function someOf({ shape }: z.ZodObject): z.ZodObject {
   return z.strictObject(Object.fromEntries(some));
 }
 
-function toolsOf(made: Model, untrusted: boolean): Model["tools"] {
-  const { name, schema, description } = made;
-  // What others get to see has left the house.
-  const effect = made.read.some(isFar) ? undefined : "write";
-  const id = z.object({ id: z.string() });
-  const some = someOf(schema);
-  const about = (what: string) => `${what} ${description}`.trim();
+type Tools = Model["tools"];
+function readersOf(made: Model, untrusted: boolean): Pick<Tools, "list" | "get" | "groups"> {
+  const { name } = made;
+  const some = someOf(made.schema);
+  const about = aboutOf(made);
   return {
     list: tool({
       name: `list-${name}`,
@@ -370,9 +392,40 @@ function toolsOf(made: Model, untrusted: boolean): Model["tools"] {
       description: about(`Reads one "${name}".`),
       effect: "read",
       untrusted,
-      inputSchema: id,
+      inputSchema: z.object({ id: z.string() }),
       execute: (input) => made.get(input.id),
     }),
+    groups: tool({
+      name: `groups-${name}`,
+      description: about(
+        `Counts records of "${name}" and adds up numbers, in groups: by a field, or by "field:month" of a time (day, week, month, quarter, year).`,
+      ),
+      effect: "read",
+      untrusted,
+      inputSchema: z.object({
+        by: z.array(z.string()).default([]),
+        sum: z.array(z.string()).default([]),
+        where: some.optional(),
+      }),
+      execute: (input) => made.groups(input as object),
+    }),
+  };
+}
+
+const aboutOf =
+  ({ description }: Model) =>
+  (what: string) =>
+    `${what} ${description}`.trim();
+
+function toolsOf(made: Model, untrusted: boolean): Tools {
+  const { name, schema } = made;
+  // What others get to see has left the house.
+  const effect = made.read.some(isFar) ? undefined : "write";
+  const id = z.object({ id: z.string() });
+  const some = someOf(schema);
+  const about = aboutOf(made);
+  return {
+    ...readersOf(made, untrusted),
     create: tool({
       name: `create-${name}`,
       description: about(`Makes a "${name}".`),
@@ -399,6 +452,8 @@ function toolsOf(made: Model, untrusted: boolean): Model["tools"] {
 /** What a list would look into, before it does. */
 export const asksOf = (made: Model, options: object): Question =>
   (made as unknown as Kept<any>).asks(options);
+export const asksGroupsOf = (made: Model, options: object): Question =>
+  (made as unknown as Kept<any>).asksGroups(options);
 
 /** What PostgreSQL refuses, in words a person can use. */
 async function asked<R>(name: string, text: string, values: unknown[]): Promise<R[]> {

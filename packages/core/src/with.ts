@@ -131,7 +131,7 @@ export const someText = (model: Asked, all: With | undefined, question: Question
 
 const TITLES = ["name", "title"];
 /** What people call a record of this model. */
-const titleOf = ({ all }: Asked): string | undefined =>
+export const titleOf = ({ all }: Asked): string | undefined =>
   all.find(({ name }) => TITLES.includes(name))?.name ??
   all.find(({ type }) => type === "text")?.name;
 
