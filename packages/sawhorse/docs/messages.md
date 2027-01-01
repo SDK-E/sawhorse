@@ -41,7 +41,7 @@ export const loan = model({
 | `record.owner`, `context.who` | one person. `null`, as when a job does it, is nobody |
 | `{ role: "keeper" }` | everybody with this role. `{ role: "user" }` is everybody who signed in |
 | `{ role: "organization:owner", of: context.who }` | those of this person's organization |
-| `{ email: "ana@example.com" }` | somebody without an account: only by mail |
+| `{ email: "ana@example.com", language: "fr" }` | somebody without an account: only by mail. `language` may be left out |
 
 | the message | |
 |---|---|

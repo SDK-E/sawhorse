@@ -1,6 +1,6 @@
 {
   "name": "sawhorse",
-  "version": "0.59.19",
+  "version": "0.60.0",
   "description": "The full-stack TypeScript framework with AI agents built in",
   "license": "MIT",
   "author": {
@@ -70,7 +70,7 @@
     "@sdk-e/sawhorse-agents": "0.20.1",
     "@sdk-e/sawhorse-core": "0.44.7",
     "@sdk-e/sawhorse-files": "0.8.2",
-    "@sdk-e/sawhorse-messages": "0.9.1",
+    "@sdk-e/sawhorse-messages": "0.10.0",
     "@sdk-e/sawhorse-people": "0.17.3",
     "@sdk-e/sawhorse-screens": "0.32.7",
     "@vitejs/plugin-react": "^6.4.0",

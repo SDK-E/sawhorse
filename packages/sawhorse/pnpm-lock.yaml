@@ -198,8 +198,8 @@ importers:
         specifier: 0.8.2
         version: 0.8.2(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.44.7)(@sdk-e/sawhorse-screens@0.32.7(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@26.6.12)(react@19.3.1)
       '@sdk-e/sawhorse-messages':
-        specifier: 0.9.1
-        version: 0.9.1(@sdk-e/sawhorse-core@0.44.7)(@sdk-e/sawhorse-screens@0.32.7(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        specifier: 0.10.0
+        version: 0.10.0(@sdk-e/sawhorse-core@0.44.7)(@sdk-e/sawhorse-screens@0.32.7(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@sdk-e/sawhorse-people':
         specifier: 0.17.3
         version: 0.17.3(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.44.7)(@sdk-e/sawhorse-screens@0.32.7(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1)))
@@ -1114,8 +1114,8 @@ packages:
     resolution: {integrity: sha512-wdzapOMxzxlsqLTtmWYbPOBpkemim8IioSbiBNeNdT4FDbQOxC4phl2YDgFUul3Cg4lykWla0YXdtfavhczomA==}
     hasBin: true
 
-  '@sdk-e/sawhorse-messages@0.9.1':
-    resolution: {integrity: sha512-keUETruZWtjX0I6maKUJp/IWR06gGn058uRRykJqEO9+x+EdNbT14LMOfy4FtKhx3qzdFDuFqY6m33MhS/4vmg==}
+  '@sdk-e/sawhorse-messages@0.10.0':
+    resolution: {integrity: sha512-7sbPQt5A4JZdK/TOQEyY6SZ+zEhCiN5L/F8OFIdX2MAk97fqYZl8BXzlBlZpaBx4ISyGBEWQOpe53JwE8Codcg==}
     peerDependencies:
       '@sdk-e/sawhorse-core': '>=0.30.0'
       '@sdk-e/sawhorse-screens': '>=0.20.0'
@@ -3029,7 +3029,7 @@ snapshots:
       - vite
       - vite-plus
 
-  '@sdk-e/sawhorse-messages@0.9.1(@sdk-e/sawhorse-core@0.44.7)(@sdk-e/sawhorse-screens@0.32.7(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@sdk-e/sawhorse-messages@0.10.0(@sdk-e/sawhorse-core@0.44.7)(@sdk-e/sawhorse-screens@0.32.7(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@sdk-e/sawhorse-core': 0.44.7
       '@sdk-e/sawhorse-screens': 0.32.7(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.60.0
+
+- a mail to somebody without an account is in a language that was given (#106)
+
 ## 0.59.19
 
 - a page asks for a few files at once, not for hundreds (#105)
