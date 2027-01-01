@@ -199,14 +199,14 @@ importers:
         specifier: 18.7.0-beta.19
         version: 18.7.0-beta.19
       '@sdk-e/sawhorse-core':
-        specifier: 0.44.6
-        version: 0.44.6
+        specifier: 0.45.0
+        version: 0.45.0
       '@sdk-e/sawhorse-maker':
         specifier: 0.10.0
         version: 0.10.0(vite@8.4.5(@types/node@26.6.12))
       '@sdk-e/sawhorse-screens':
-        specifier: 0.32.3
-        version: 0.32.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.33.0
+        version: 0.33.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@types/nodemailer':
         specifier: ^8.0.2
         version: 8.0.2
@@ -619,15 +619,15 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@sdk-e/sawhorse-core@0.44.6':
-    resolution: {integrity: sha512-NVuNFa57WONeki5q89yc5L8DDnuQa2aN6jDrAnq7aQIyYOa9vr50LCoR8317h+HiT1wTMB6bUgD+Hym6Dbcjrw==}
+  '@sdk-e/sawhorse-core@0.45.0':
+    resolution: {integrity: sha512-1HJDSYElRONDKCL0HndDXWZBd846V+AmesnbpMumbREI43AFbLk0xHFzErUlK3zcSfe6sWGfCg6zOfqNEva/vA==}
 
   '@sdk-e/sawhorse-maker@0.10.0':
     resolution: {integrity: sha512-MUxYHxHfNm8Mg+oGLRfuKJk8Z97yBTY9FcVekc6QFHU3JrVZTxHY3tGWe1AmGQMHSaJP3nrhcWGRSJ3k7/+Cgg==}
     hasBin: true
 
-  '@sdk-e/sawhorse-screens@0.32.3':
-    resolution: {integrity: sha512-a4ZU7mCb5rnMhvnhye9Fi0E1kK1xzVlYxtdmTkBMiijLhPX4mU/fy57l5Ecdi0qXUZmhO9XK2WlK6aFuMWZhbg==}
+  '@sdk-e/sawhorse-screens@0.33.0':
+    resolution: {integrity: sha512-SQX1SVp93Q9PbS/Fts6MYBJ6djJC7tTQwNJcmRH3nYB1WUTvC4cKi11EgOm8rz2haC7eKHwYb+2CF2ptdjqREg==}
     peerDependencies:
       react: '>=19'
       react-dom: '>=19'
@@ -1507,7 +1507,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@sdk-e/sawhorse-core@0.44.6':
+  '@sdk-e/sawhorse-core@0.45.0':
     dependencies:
       '@electric-sql/pglite': 0.6.4
       croner: 11.2.0
@@ -1543,7 +1543,7 @@ snapshots:
       - vite
       - vite-plus
 
-  '@sdk-e/sawhorse-screens@0.32.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@sdk-e/sawhorse-screens@0.33.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@internationalized/date': 3.12.4
       react: 19.3.1

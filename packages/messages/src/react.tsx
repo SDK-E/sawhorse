@@ -31,11 +31,14 @@ export function Inbox(props: { title?: string }) {
   const say = useSay();
   const { language } = useContext(VisitContext);
   const { title = say("Notifications") } = props;
-  const { rows, loading } = useList(TOLD);
+  const { rows, loading, more } = useList(TOLD);
   const action = { label: say("All read"), onPress: () => void press("read-notifications") };
   return (
     <Section title={title} {...(rows.some((one) => !one.read) && { action })}>
-      <List label={title} empty={<EmptyState title={say("Nothing here yet")} loading={loading} />}>
+      <List
+        {...{ label: title, more }}
+        empty={<EmptyState title={say("Nothing here yet")} loading={loading} />}
+      >
         {rows.map(({ id, title: says, text = "", created, question, url, read }) => (
           <ListItem
             key={id}

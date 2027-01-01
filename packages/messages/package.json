@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-messages",
-  "version": "0.10.0",
+  "version": "0.10.1",
   "description": "Tells people what happened, where they are: inbox, mail, push, any other way a project brings, their choices, and yes or no from a message",
   "license": "MIT",
   "author": {
@@ -37,9 +37,9 @@
   },
   "devDependencies": {
     "@embedded-postgres/linux-x64": "18.7.0-beta.19",
-    "@sdk-e/sawhorse-core": "0.44.6",
+    "@sdk-e/sawhorse-core": "0.45.0",
     "@sdk-e/sawhorse-maker": "0.10.0",
-    "@sdk-e/sawhorse-screens": "0.32.3",
+    "@sdk-e/sawhorse-screens": "0.33.0",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "8.23.1",
     "@types/react": "^19.3.4",

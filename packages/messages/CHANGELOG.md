@@ -1,5 +1,9 @@
 # What changed in messages
 
+## 0.10.1
+
+- the inbox goes on after a hundred notifications (#22)
+
 ## 0.10.0
 
 - a mail to somebody without an account is in a language that was given (#21)
