@@ -35,7 +35,9 @@ export function pageAt({ pages, languages }: Pages, address: string): PageAt | u
   const plain = splitPath(address, languages).path;
   // Every link asks this, and a large project has hundreds of pages: most are ruled out by how they begin.
   const begins = `/${plain.split("/")[1]}`;
-  const isNear = (path: string) => path.startsWith(begins) || path.startsWith("/:");
+  // What is joined at "/" has two slashes in front.
+  const isNear = (path: string) =>
+    [begins, "/:"].some((start) => path.startsWith(start, path.startsWith("//") ? 1 : 0));
   return pages.find(({ path }) => isNear(path) && match(path, plain));
 }
 

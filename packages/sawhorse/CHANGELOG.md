@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.18
+
+- pages of a project joined at the root are found again (#104)
+
 ## 0.59.17
 
 - a page loads only its own styles, and finds its links at once (#101)

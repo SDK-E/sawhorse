@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 import { draw } from "../src/html.ts";
 import { ALONE, isServerFile, pagesOf, thingsIn } from "../src/find.ts";
 import { match } from "../src/match.ts";
+import { pageAt } from "../src/page.tsx";
 import { splitPath, translator } from "../src/words.ts";
 
 const roll = tool({ name: "roll", execute: () => 4 });
@@ -67,6 +68,23 @@ test("an address without a blank is found before one with it, also when an add-o
     ({ path }) => path,
   );
   expect(paths).toEqual(["/admin", "/admin/settings", "/admin/:part", "/sign-in"]);
+});
+
+const load = async () => ({ default: () => null });
+test("a page is found in a project joined at its own place, and in one joined at the root", () => {
+  const paths = ["/", "/shop/orders/:id", "//prices", "//:town", "/:any/more"];
+  const all = {
+    pages: paths.map((path) => ({ path, load })),
+    frames: {},
+    kinds: {},
+    languages: ["en", "fr"],
+    words: [],
+  };
+  const at = (address: string) => pageAt(all, address)?.path;
+  expect(
+    ["/", "/fr", "/shop/orders/7", "/prices", "/fr/prices", "/rome", "/x/more"].map(at),
+  ).toEqual(["/", "/", "/shop/orders/:id", "//prices", "//prices", "//:town", "/:any/more"]);
+  expect(at("/shop/nothing")).toBeUndefined();
 });
 
 test("a sentence is said in another language, with what changes in its place", () => {
