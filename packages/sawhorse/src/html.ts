@@ -2,6 +2,7 @@ import { hash } from "node:crypto";
 import type { Drawn } from "@sdk-e/sawhorse-core/http";
 import { parseAccept } from "hono/utils/accept";
 import { parse } from "hono/utils/cookie";
+import type { Config } from "./config.ts";
 import type { Draw, Drawing } from "./draw.tsx";
 import { splitPath } from "./words.ts";
 
@@ -18,13 +19,23 @@ export function languageOf(
   return ours.find(Boolean) ?? languages[0]!;
 }
 
+/** The languages of a page. Of several beginnings the longest counts. */
+function languagesAt(path: string, { languages, translated = ["/"] }: PageRequest) {
+  const isList = Array.isArray(translated);
+  const starts: readonly string[] = isList ? translated : Object.keys(translated);
+  const isIn = (start: string) => `${path}/`.startsWith(`${start.replace(/\/$/, "")}/`);
+  const nearest = starts.filter(isIn).toSorted((a, b) => b.length - a.length)[0];
+  if (nearest === undefined) return languages.slice(0, 1);
+  return isList ? languages : (translated as Record<string, readonly string[]>)[nearest]!;
+}
+
 export type Answer = (request: Request) => Response | Promise<Response>;
 /** What is needed to answer with a page. */
 export interface PageRequest {
   name: string;
   languages: readonly string[];
-  /** The beginnings of addresses whose pages are translated: `["/help"]`. Without it all are. */
-  translated?: readonly string[] | undefined;
+  /** The beginnings of addresses whose pages are translated: `["/help"]`, or `{ "/help": ["en", "fr"] }`. Without it all are. */
+  translated?: Config["translated"] | undefined;
   /** The one script of all pages, and their one file of styles. */
   script: string;
   style?: string | undefined;
@@ -41,9 +52,7 @@ export interface PageRequest {
 export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   const url = new URL(asked.url);
   const { language: said, path } = splitPath(url.pathname, paper.languages);
-  const isIn = (start: string) => `${path}/`.startsWith(`${start.replace(/\/$/, "")}/`);
-  const isTranslated = paper.translated?.some(isIn) ?? true;
-  const languages = isTranslated ? paper.languages : paper.languages.slice(0, 1);
+  const languages = languagesAt(path, paper);
   const language = said ?? languageOf(asked, languages);
   const headers = new Headers(asked.headers);
   headers.set("x-language", language);

@@ -47,7 +47,7 @@ What the framework says itself is there in French, Spanish, German and Arabic: t
 3. What their browser asks for.
 4. The usual one: the first of `languages: ["fr", "en"]` in `sawhorse.config.ts`. Without that line it is English.
 
-When only a part of the project is translated, say where it begins: `languages: ["en", "fr"], translated: ["/shop"]`. All other pages stay in the usual language, whatever a browser asks for.
+When only a part of the project is translated, say where it begins: `languages: ["en", "fr"], translated: ["/shop"]`. All other pages stay in the usual language, whatever a browser asks for. When the parts have different languages, name them: `translated: { "/": ["en", "fr"], "/shop": ["en", "fr", "ar"] }`. The longest beginning counts.
 
 Dates, numbers and money are written the way of the language, and Arabic, Hebrew, Persian and Urdu go from right to left.
 

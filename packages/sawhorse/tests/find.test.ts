@@ -93,6 +93,24 @@ test("where only a part is translated, the other pages stay in the usual languag
     expect(await page(path)).toMatch(/lang="en"(?!.*hreflang)/s);
 });
 
+test("each part of a project may have its own languages", async () => {
+  const bare = {
+    name: "shop",
+    languages: ["en", "fr", "ar"],
+    translated: { "/": ["en", "fr"], "/shop": ["en", "fr", "ar"] },
+    script: "/s.js",
+    answer: () => new Response(),
+    draw: async () => Promise.reject(new Error("bare")),
+  };
+  const spoken = async (path: string, asks: string) => {
+    const asked = new Request(`http://x${path}`, { headers: { "accept-language": asks } });
+    return /lang="(..)"/.exec((await draw(asked, { ...bare, path })).html)?.[1];
+  };
+  expect(await spoken("/shop/one", "ar")).toBe("ar");
+  expect(await spoken("/shopping", "ar")).toBe("en");
+  expect(await spoken("/shopping", "fr")).toBe("fr");
+});
+
 const icons = async (head: string) => {
   const bare = {
     name: "shop",

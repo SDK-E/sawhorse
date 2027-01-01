@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.15
+
+- each part of a project may have languages of its own (#102)
+
 ## 0.59.14
 
 - a page loads only the words of its own project and the main one (#100)

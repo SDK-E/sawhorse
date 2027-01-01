@@ -11,8 +11,8 @@ export interface Config extends Models {
   port?: number;
   /** The languages, the usual one first: `["en", "fr", "ar"]`. Without it: English, and those in `src/words`. */
   languages?: readonly string[];
-  /** Where the pages in these languages begin, when not all are: `["/shop"]`. The others stay in the usual one. */
-  translated?: readonly string[];
+  /** Where the pages in these languages begin, when not all are: `["/shop"]`. The others stay in the usual one. Each place may have its own: `{ "/": ["en", "fr"], "/shop": ["en", "fr", "ar"] }`. */
+  translated?: readonly string[] | Readonly<Record<string, readonly string[]>>;
   /** How long calls are kept, with the history and the undo they carry: `"2 years"`. Without it: for ever. */
   keep?: string;
   /** Packages that add to the project: `[map()]`. */
