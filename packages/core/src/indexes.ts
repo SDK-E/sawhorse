@@ -52,8 +52,8 @@ async function bring(client: PoolClient, models: readonly Indexed[], how: string
   }
 }
 
-const LOCK = 7295;
-/** One program makes them, and the others look again later. They must not wait in the database: the one that makes an index waits for whoever waits there. */
+const LOCK = 7299;
+/** One program makes them, and the others look again later. They must not wait in the database: the one that makes an index waits for whoever waits there. So the number is for this alone. */
 async function inTurn(client: PoolClient, signal: AbortSignal, work: () => Promise<void>) {
   const isMine = async () =>
     (await client.query(`select pg_try_advisory_lock(${LOCK}) as mine`)).rows[0].mine as boolean;

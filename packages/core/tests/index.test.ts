@@ -143,18 +143,55 @@ test("a field that isn't there, or that is a list, is refused", () => {
 
 test("a line that breaks while it waits for its turn ends nothing but that", async () => {
   const held = await outside.connect();
-  await held.query("select pg_advisory_lock(7295)");
+  await held.query("select pg_advisory_lock(7299)");
   const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
   const machine = await start();
   await machine.apply([invoice([["place", "state"]])]);
   const waiting = `select pg_terminate_backend(pid) from pg_stat_activity
-    where datname = current_database() and query like '%pg_try_advisory_lock(7295)%' and pid <> pg_backend_pid()`;
+    where datname = current_database() and query like '%pg_try_advisory_lock(7299)%' and pid <> pg_backend_pid()`;
   await vi.waitFor(async () => expect((await outside.query(waiting)).rows).not.toEqual([]), soon);
   await vi.waitFor(
     () => expect(warned).toHaveBeenCalledWith(expect.stringContaining("An index can't be made")),
     soon,
   );
-  await held.query("select pg_advisory_unlock(7295)");
+  await held.query("select pg_advisory_unlock(7299)");
   held.release();
   warned.mockRestore();
+});
+
+test("of a model that is everybody's own, only the records of whoever asks are looked at", async () => {
+  const machine = await start();
+  const note = model({ name: "note", fields: { text: field.text(), read: field.boolean() } });
+  const page = model({ name: "page", fields: { note: field.link(note), text: field.text() } });
+  await machine.apply([note, page]);
+  await outside.query(`set session_replication_role = replica;
+    insert into note (id, owner, text, read) select 'n' || n, 'u' || n % 5000, 'x', true from generate_series(1, 40000) n;
+    insert into note (id, owner, text) select 'b' || n, 'bo', 'x' from generate_series(1, 3) n;
+    insert into page (owner, note, text) select 'bo', 'b' || n, 'x' from generate_series(1, 3) n;
+    analyze note; analyze page; reset session_replication_role`);
+  const lists = [{ where: { read: false } }, {}, { with: { pages: page } }] as const;
+  for (const options of lists) {
+    const [rows, plan] = await planned(machine, () => note.list(options));
+    expect(rows).toHaveLength(3);
+    expect(plan).toMatch(/Index Cond: \(owner = /);
+    expect(plan).not.toContain("Seq Scan on note");
+  }
+  const everything = () => machine.read({ who: null }, () => note.count());
+  expect(await everything()).toBe(40_003);
+});
+
+test("who may see the records of others still sees them, also when that stands in who may change them", async () => {
+  const machine = await start();
+  const text = { text: field.text() };
+  const shown = [
+    model({ name: "seen-a", read: ["own", "everybody"], fields: text }),
+    model({ name: "seen-b", write: ["own", "everybody"], fields: text }),
+    model({ name: "seen-c", read: [["own"], ["signed-in"]], fields: text }),
+  ];
+  await machine.apply(shown);
+  for (const one of shown) {
+    await outside.query(`set session_replication_role = replica;
+      insert into ${one.name.replace("-", "_")} (owner, text) values ('ana', 'x'); reset session_replication_role`);
+    expect(await machine.read({ who: "bo" }, () => one.list())).toHaveLength(1);
+  }
 });

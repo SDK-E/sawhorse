@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.51.1
+
+- a person's own records are found at once, also among millions (#82)
+
 ## 0.51.0
 
 - long lists ten times faster, and a line that says what changed since (#81)

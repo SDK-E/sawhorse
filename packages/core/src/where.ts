@@ -1,6 +1,7 @@
 import { SawhorseError } from "./error.ts";
 import type { Field } from "./field.ts";
-import { tableOf } from "./rule.ts";
+import { tableOf, type Rules } from "./rule.ts";
+import { whoNow } from "./save.ts";
 import { columnOf } from "./shape.ts";
 
 /**
@@ -26,6 +27,8 @@ export interface Asked {
   readonly name: string;
   /** With those every record has. */
   readonly all: readonly Field[];
+  readonly read: Rules;
+  readonly write: Rules;
 }
 /** One question while it is put into words. What is compared goes into `values`, never into the text. */
 export class Question {
@@ -43,6 +46,10 @@ export class Question {
   give = (value: unknown, as: string): string =>
     `$${this.values.push(as === "jsonb" ? JSON.stringify(value) : value)}::${as}`;
 }
+
+/** Nobody sees or changes one of somebody else. */
+const isPrivate = ({ read, write }: Asked): boolean =>
+  [...read, ...write].every((one) => [one].flat().includes("own"));
 
 const SIGNS: Record<string, string> = {
   not: "is distinct from",
@@ -79,6 +86,9 @@ export function whereText(
         return `${column} ${SIGNS[how]} ${give(value, as)}`;
       });
     });
+  // The rules of the table say it too, but PostgreSQL finds no index by them: they also let the project in.
+  const who = isPrivate(model) && whoNow();
+  if (who) parts.push(`${at}.owner = ${give(who, "text")}`);
   return parts.length > 0 ? parts.join(" and ") : "true";
 }
 

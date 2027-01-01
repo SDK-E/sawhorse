@@ -29,6 +29,10 @@ export class Save {
     this.#most = most;
   }
 
+  get who(): string | null {
+    return this.#call.who;
+  }
+
   get language(): string | null | undefined {
     return this.#call.language;
   }
@@ -143,6 +147,11 @@ export async function sql<R = Record<string, unknown>>(
 export const asProject = <T>(work: () => T): T =>
   now.run({ ...here("asProject"), project: true }, work);
 
+/** Who asks. Null: the project itself, or it isn't known here. */
+export const whoNow = (): string | null => {
+  const store = now.getStore();
+  return !store || store.project ? null : store.save.who;
+};
 /** The language of whoever asks, as far as it is known. */
 export const languageNow = (): string | null | undefined => {
   const store = now.getStore();

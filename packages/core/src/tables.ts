@@ -477,6 +477,12 @@ do $$ begin execute replace(pg_get_functiondef('sawhorse.forget(text[])'::regpro
     union all select c.name, c.parent, c.who from sawhorse.call c join up on c.id = up.parent)
   select bool_or(name = any (names) or who is null) from up $$;
 `,
+  // What happened in the last days, and what may be forgotten.
+  `
+create index on sawhorse.call (at);
+create index on sawhorse.call_old (at);
+create index on sawhorse.call_old (ended);
+`,
 ];
 
 /** The role the project's own code runs as. Roles belong to the whole server, so each database has one of its own; one that is there already keeps its first. */
