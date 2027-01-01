@@ -1,7 +1,8 @@
 import { job, type AddOn, type Model } from "sawhorse";
 import { reading } from "./documents.ts";
 import { send, type Engine } from "./engine.ts";
-import { find, searchIn, type Searched } from "./find.ts";
+import { find, searchIn, type Helpers, type Searched } from "./find.ts";
+import { learn, type MeaningModel } from "./meaning.ts";
 import { TABLES } from "./tables.ts";
 
 /** What an owner may say about it. Nothing is needed. */
@@ -10,6 +11,8 @@ export interface SearchOptions {
   pages?: Readonly<Record<string, string>>;
   /** For very many records: a search engine of its own. Left out: PostgreSQL alone. */
   engine?: Engine;
+  /** A model that says what texts mean, so that "car" finds "automobile" too. Left out: only words count. */
+  meaning?: MeaningModel;
 }
 type Machine = Parameters<AddOn["begin"]>[0]["machine"];
 /** Words that stand in no record any more, as after somebody was forgotten. */
@@ -19,11 +22,14 @@ const GONE = "delete from search.entry where words = ''";
 const WORDS = new Set(["text", "longText"]);
 
 /** One search over all models that say `search: true`. */
-export const search = ({ pages = {}, engine }: SearchOptions = {}): AddOn => ({
+export const search = ({ pages = {}, ...helpers }: SearchOptions = {}): AddOn => ({
   name: "search",
   begin({ machine, things }) {
     return {
-      things: [...reading(), ...jobsFor(machine, () => searchedIn(things, pages).values(), engine)],
+      things: [
+        ...reading(),
+        ...jobsFor(machine, () => searchedIn(things, pages).values(), helpers),
+      ],
       /** `/api/search?text=…&in=note,post&limit=10` */
       async answer(request, whoAsks) {
         const by = await whoAsks();
@@ -40,7 +46,7 @@ export const search = ({ pages = {}, engine }: SearchOptions = {}): AddOn => ({
       },
       async ready() {
         const all = searchedIn(things, pages);
-        searchIn(all, engine);
+        searchIn(all, helpers);
         const begin = [...all.values()].map(({ model, fields }) => {
           const list = fields.map((name) => `'${name}'`).join(", ");
           return `perform search.follow('${model.name.replaceAll("-", "_")}', array[${list}]);`;
@@ -49,7 +55,8 @@ export const search = ({ pages = {}, engine }: SearchOptions = {}): AddOn => ({
         await machine.rows(`do $do$ begin perform pg_advisory_xact_lock(hashtext('search'));
           ${TABLES}
           ${begin.join("\n")}
-          ${engine ? "create index if not exists entry_unsent on search.entry (model) where not sent;" : ""} end $do$`);
+          ${helpers.meaning ? `perform search.reads('${helpers.meaning.modelId.replaceAll("'", "''")}');` : ""}
+          ${helpers.engine ? "create index if not exists entry_unsent on search.entry (model) where not sent;" : ""} end $do$`);
         for (const one of reading()) await machine.start(one, {}, { who: null });
       },
     };
@@ -57,18 +64,24 @@ export const search = ({ pages = {}, engine }: SearchOptions = {}): AddOn => ({
 });
 
 /** What runs beside it: once a day it forgets, and an engine hears each minute what changed. */
-function jobsFor(machine: Machine, all: () => Iterable<Searched>, engine?: Engine) {
+function jobsFor(machine: Machine, all: () => Iterable<Searched>, { engine, meaning }: Helpers) {
   const tidy = job({
     name: "search-tidy",
     schedule: "every day at 3:40",
     async execute() {
-      await machine.rows(engine ? `${GONE} and sent` : GONE);
+      await machine.rows(GONE + (engine ? " and sent" : "") + (meaning ? " and meant" : ""));
       await machine.rows(UNUSED);
     },
   });
   const tell = (by: Engine) =>
     job({ name: "search-send", schedule: "* * * * *", execute: () => send(machine, by, all()) });
-  return engine ? [tidy, tell(engine)] : [tidy];
+  const understand = (by: MeaningModel) =>
+    job({
+      name: "search-meaning",
+      schedule: "* * * * *",
+      execute: () => learn(machine, by, all()),
+    });
+  return [tidy, ...(engine ? [tell(engine)] : []), ...(meaning ? [understand(meaning)] : [])];
 }
 
 type Known = { name: string; kind: string; made: unknown };

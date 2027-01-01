@@ -7,13 +7,13 @@ One search over all a person may read. An add-on, on PostgreSQL alone.
 export const note = model({ name: "note", fields: { title: field.text(), body: field.longText() }, search: true });
 
 // sawhorse.config.ts
-export default config({ addOns: [search({ pages: { note: "/notes/:id" } })] });
+addOns: [search({ pages: { note: "/notes/:id" } })]
 
 // on a page
 <SearchBox in={["note"]} />   // from "@sdk-e/sawhorse-search/react"
 
 // in code
-const found = await find("red lantern", { in: [note], limit: 10 }); // title, text, address …
+const found = await find("red lantern", { in: [note], limit: 10 });
 
 // for an agent
 tools: { findInHandbook: finder({ name: "find-in-handbook", in: [handbook] }) }
@@ -23,14 +23,12 @@ export const handbook = documents({ name: "handbook", folder: "docs/handbook" })
 export const papers = documents({ name: "contract-paper", of: contract });
 ```
 
-- Documents: Markdown, text and PDF, in pieces: `pages: { handbook: "/handbook/:file#:part" }`. An upload is found within a minute, by who may read its record.
+- Documents: Markdown, text and PDF, in pieces: `pages: { handbook: "/handbook/:file#:part" }`. An upload, and what it means, is found within a minute.
 - Nobody finds what they may not read. A change counts at once.
-- Accents, capitals and a typing mistake don't matter, the last word may be half typed.
-- All words have to fit. `any: true`: one is enough, as in `finder`.
-- `text` is where it fits, 200 letters or `length`.
-- "car" doesn't find "automobile".
-- Projects inside this one are searched too: `pages: { product: "/shop/products/:id" }`.
+- Accents, capitals, a typing mistake and a last word half typed don't matter.
+- All words have to fit, or one with `any: true`, as in `finder`.
+- Projects inside this one are searched too.
 
-## Very many records
+**By meaning.** `search({ meaning: meaning() })`, from `@sdk-e/sawhorse-meaning`, a small model in your project: "how do I get my money back" finds "Returns and refunds", in other languages too. Any embedding model of the AI SDK does it; its maker gets every text..
 
-With 100,000, a word that stands in all takes a second. `search({ engine })` puts one of your own in front: `put`, `drop`, `find`. Keep it as closed as the database..
+**Very many records.** `search({ engine })` puts your own search engine in front. Keep it as closed as your database.

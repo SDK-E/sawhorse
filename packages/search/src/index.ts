@@ -6,3 +6,4 @@ export { documents } from "./documents.ts"; // for: support desk, learning platf
 export type { SearchOptions } from "./search.ts"; // for: support desk, internal tool
 export type { FindOptions, Found } from "./find.ts"; // for: online shop, support desk
 export type { Engine, EngineRecord } from "./engine.ts"; // for: online shop, support desk
+export type { MeaningModel } from "./meaning.ts"; // for: support desk, online shop

@@ -1,5 +1,9 @@
 # What changed in search
 
+## 0.8.0
+
+- a search that understands what is meant (#11)
+
 ## 0.7.1
 
 - the newest parts (#8)

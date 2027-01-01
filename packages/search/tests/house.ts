@@ -48,7 +48,7 @@ export async function build(models: Model[], options: SearchOptions = {}, databa
     by: Partial<Omit<Asker, "agent">> & { agent?: string } & { actions?: string[] },
   ): Promise<any> => {
     const request = new Request(`https://house.example/api/search?${query}`);
-    return (await added.answer!(request, async () => ({ roles: [], who: null, ...by }))).json();
+    return (await added.answer!(request, async () => ({ roles: [], who: null, ...by })))!.json();
   };
   /** Runs one of its jobs now. */
   const run = async (name: string): Promise<void> => {

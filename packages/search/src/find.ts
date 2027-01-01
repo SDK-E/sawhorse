@@ -1,5 +1,6 @@
 import { SawhorseError, sql, tool, z, type Action, type Model } from "sawhorse";
 import type { Engine } from "./engine.ts";
+import { close, type Close, type MeaningModel } from "./meaning.ts";
 import { understand, type Asked } from "./words.ts";
 
 /** Where to look, and how much to give back. Nothing is needed. */
@@ -32,10 +33,15 @@ export interface Searched {
   page?: string | undefined;
 }
 let searched: ReadonlyMap<string, Searched> | undefined;
-let engine: Engine | undefined;
-export function searchIn(all: ReadonlyMap<string, Searched>, by?: Engine): void {
+/** What else helps to find, beside the words in PostgreSQL. */
+export interface Helpers {
+  engine?: Engine | undefined;
+  meaning?: MeaningModel | undefined;
+}
+let by: Helpers = {};
+export function searchIn(all: ReadonlyMap<string, Searched>, helpers: Helpers = {}): void {
   searched = all;
-  engine = by;
+  by = helpers;
 }
 export const tableOf = (name: string): string => name.replaceAll("-", "_");
 type Row = { model: string; row: Record<string, unknown> & { id: string } };
@@ -54,9 +60,11 @@ function insideOf(only: FindOptions["in"]): Searched[] {
  */
 export async function find(text: string, options: FindOptions = {}): Promise<Found[]> {
   const { limit = 20, any = false, length = 200 } = options;
-  const inside = insideOf(options.in).map(({ model }) => model.name);
+  const models = insideOf(options.in);
+  const inside = models.map(({ model }) => model.name);
   const asked = await understand(text);
   if (asked.words.length === 0 || inside.length === 0) return [];
+  const most = Math.min(Math.max(1, Math.trunc(limit)), 100);
   const [hits, values] = (await byEngine(text, inside)) ?? byWords(asked, inside, !any);
   const each = inside.map((name) => {
     const table = tableOf(name);
@@ -64,10 +72,46 @@ export async function find(text: string, options: FindOptions = {}): Promise<Fou
   });
   const rows = await sql<Row>(
     `with hits as materialized (${hits})
-     select model, row from (${each.join(" union all ")}) one order by rank desc, row->>'created' desc limit ${Math.min(Math.max(1, Math.trunc(limit)), 100)}`,
+     select model, row from (${each.join(" union all ")}) one order by rank desc, row->>'created' desc limit ${most}`,
     values,
   );
-  return rows.map(({ model, row }) => foundOf(searched!.get(model)!, row, asked.words, length));
+  const meant = await byMeaning(text, models, most);
+  // Of a question most words say nothing: "is" and "my" stand everywhere. So it counts how much of it fits.
+  const part = ({ row }: Row) => (any && by.meaning ? partOf(asked.words, textOf(row)) : 1);
+  return together(
+    rows.map((one) => ({ one, counts: part(one) })),
+    meant.map((one) => ({ one, counts: 1 })),
+  )
+    .slice(0, most)
+    .map((one) => foundOf(searched!.get(one.model)!, one, asked.words, length));
+}
+
+/** How much of what was asked stands there, from 0 to 1. A long word says more than a short one. */
+function partOf(words: readonly string[], text: string): number {
+  const plain = plainOf(text);
+  return words.filter((word) => plain.includes(word)).join("").length / words.join("").length;
+}
+
+type Listed = { one: Row & Partial<Close>; counts: number };
+/** What both found comes first, then in turn what one of them put in front. */
+function together(...lists: readonly Listed[][]): Listed["one"][] {
+  const all = new Map<string, Listed>();
+  for (const list of lists)
+    for (const [n, { one, counts }] of list.entries()) {
+      const key = `${one.model} ${one.row.id}`;
+      const had = all.get(key);
+      all.set(key, { one: had?.one ?? one, counts: (had?.counts ?? 0) + counts / (20 + n) });
+    }
+  return [...all.values()].toSorted((a, b) => b.counts - a.counts).map(({ one }) => one);
+}
+
+async function byMeaning(text: string, inside: Searched[], limit: number): Promise<Close[]> {
+  try {
+    return by.meaning ? await close(by.meaning, text, inside, limit) : [];
+  } catch (error) {
+    console.warn(`What was asked isn't understood, only its words are searched: ${String(error)}`);
+    return [];
+  }
 }
 
 type Hits = [query: string, values: unknown[]];
@@ -77,7 +121,7 @@ const byWords = ({ exact, loose }: Asked, inside: string[], every: boolean): Hit
 ];
 async function byEngine(text: string, inside: string[]): Promise<Hits | undefined> {
   try {
-    const found = await engine?.find(text, inside, 1000);
+    const found = await by.engine?.find(text, inside, 1000);
     return (
       found && [
         "select model, record, -n as rank from unnest($1::text[], $2::text[]) with ordinality one (model, record, n)",
@@ -106,7 +150,7 @@ export function titleAndText(row: Record<string, unknown>, fields: readonly stri
 
 function foundOf(
   { model, fields, page }: Searched,
-  row: Row["row"],
+  { row, from }: Row & Partial<Close>,
   words: readonly string[],
   length: number,
 ): Found {
@@ -116,22 +160,26 @@ function foundOf(
     kind: model.title,
     id: row.id,
     title: title.slice(0, 200),
-    text: around(text, words, length),
+    text: from === undefined ? around(text, words, length) : cut(text, from, length),
     ...(page && { address: page.replaceAll(/:(\w+)/g, (_, name: string) => inAddress(row[name])) }),
   };
 }
 
+const plainOf = (text: string): string =>
+  text.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();
+
 /** The part of a long text where the words are: from the beginning of a line or a sentence on. */
 function around(text: string, words: readonly string[], length: number): string {
   if (text.length <= length) return text;
-  const plain = text.normalize("NFD").replaceAll(/\p{M}/gu, "").toLowerCase();
+  const plain = plainOf(text);
   const places = words.map((word) => plain.indexOf(word)).filter((at) => at >= 0);
   const at = Math.min(...places, text.length - 1);
   const before = places.length > 0 ? text.slice(Math.max(0, at - length / 2), at) : "";
   const begin = at - (/(?:^|[\n.!?。])\s*([^\n.!?。]*)$/.exec(before)?.[1]?.length ?? 0);
-  const start = places.length > 0 ? Math.max(0, begin) : 0;
-  return `${start > 0 ? "…" : ""}${text.slice(start, start + length).trim()}…`;
+  return cut(text, places.length > 0 ? Math.max(0, begin) : 0, length);
 }
+const cut = (text: string, from: number, length: number): string =>
+  `${from > 0 ? "…" : ""}${text.slice(from, from + length).trim()}${from + length < text.length ? "…" : ""}`;
 
 /** The same for an agent: it finds what the person it works for may read. With more than one in a project, each needs a `name`. */
 export function finder({ name = "find", ...given }: FindOptions & { name?: string } = {}) {
@@ -139,7 +187,7 @@ export function finder({ name = "find", ...given }: FindOptions & { name?: strin
   const made: Action = tool({
     name,
     description:
-      "Finds what is written here, by words. If nothing fits, try other words for the same. Say in your answer where it stands: the title, with the address as a link if there is one. What isn't found here, say so.",
+      "Finds what is written here. If nothing fits, try other words for the same. Say in your answer where it stands: the title, with the address as a link if there is one. What isn't found here, say so.",
     effect: "read",
     inputSchema: z.object({ words: z.string().min(1).max(500) }),
     execute: ({ words }) => find(words, { ...options, any, limit, length }),
