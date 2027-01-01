@@ -1,0 +1,65 @@
+{
+  "name": "@sdk-e/sawhorse-outgoing-webhooks",
+  "version": "0.1.0",
+  "description": "Tells other programs what happened in a project: signed, tried again for days, and only what each person may read",
+  "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/outgoing-webhooks"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "browser": "./browser.js",
+      "default": "./dist/index.js"
+    },
+    "./react": "./dist/react.js",
+    "./page": "./dist/page.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "browser.js",
+    "words",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 5,
+    "lines": 720
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@sdk-e/sawhorse-core": "0.47.0",
+    "@sdk-e/sawhorse-maker": "0.14.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sawhorse": "0.66.0"
+  },
+  "dependencies": {
+    "request-filtering-agent": "^3.3.2",
+    "standardwebhooks": "^1.4.2"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "sawhorse": ">=0.66.0"
+  },
+  "keywords": [
+    "sawhorse-add-on"
+  ]
+}

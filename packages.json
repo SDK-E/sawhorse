@@ -12,6 +12,7 @@
   "@sdk-e/sawhorse-maker": "0.14.1",
   "@sdk-e/sawhorse-messages": "0.10.2",
   "@sdk-e/sawhorse-money": "0.12.1",
+  "@sdk-e/sawhorse-outgoing-webhooks": "0.1.0",
   "@sdk-e/sawhorse-people": "0.18.0",
   "sawhorse": "0.67.0",
   "@sdk-e/sawhorse-screens": "0.36.0",
