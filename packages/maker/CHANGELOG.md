@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.17.0
+
+- the trials write in a shared text (#29)
+
 ## 0.16.1
 
 - a model without a key is no fault of what is tried (#28)

@@ -102,7 +102,7 @@ async function openPage(page: Page, address: string, note: (what: string) => voi
   if (!(await page.locator("body").innerText()).trim()) note("is empty in the browser");
 }
 
-/** Each button on a page as it was opened, then each form with something in it. */
+/** Each button on a page as it was opened, then each form with something in it, then what one writes in without a form. */
 async function pressAll(page: Page, address: string): Promise<void> {
   const buttons = page.locator("button:visible:enabled:not([type=submit])");
   const count = Math.min(await buttons.count(), MOST_BUTTONS);
@@ -122,6 +122,20 @@ async function pressAll(page: Page, address: string): Promise<void> {
     await go(page, address);
     await settle(page);
   }
+  if (forms === 0) await write(page, address);
+}
+
+/** A text that saves by itself. */
+async function write(page: Page, address: string): Promise<void> {
+  const open = page.locator("[contenteditable=true]:visible");
+  if ((await open.count()) === 0) return;
+  await open
+    .first()
+    .fill("A first try of it", { timeout: 500 })
+    .catch(() => {});
+  await settle(page);
+  await go(page, address);
+  await settle(page);
 }
 
 async function fill(page: Page, n: number): Promise<void> {
