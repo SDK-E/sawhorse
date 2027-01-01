@@ -24,9 +24,15 @@ const NONE = "none";
 const STAY_OUT =
   "The wrong ones stay out. Repair them in your file and give it again, or go on without them.";
 
-export interface DownloadProps {
-  /** The model. */
+interface ListLike {
   of: { name: string };
+  order?: string | undefined;
+  where?: object;
+  filters?: object;
+}
+export interface DownloadProps {
+  /** A model, or a list of `useList`: then it is sorted and filtered as it is on the page. */
+  of: { name: string } | ListLike;
   /** Which records, as for a `Table`. Left out: all that this person may see. */
   where?: object;
   /** `"name"`, or `"-created"`. */
@@ -37,12 +43,20 @@ export interface DownloadProps {
   as?: "xlsx" | "csv";
   label?: string;
 }
+/** What a list shows now. What the page has decided counts before the filters. */
+export const askedOf = (of: DownloadProps["of"]) =>
+  "name" in of
+    ? { name: of.name }
+    : { name: of.of.name, order: of.order, where: { ...of.filters, ...of.where } };
+
 /** A button that gives the records of a model as a file of Excel. */
-export function Download({ of, as = "xlsx", label = "Download", ...options }: DownloadProps) {
+export function Download({ of, as = "xlsx", label = "Download", ...given }: DownloadProps) {
   const say = useSay();
   const get = () => {
+    const { name, ...list } = askedOf(of);
+    const options = { ...list, ...given };
     const asks = new URLSearchParams({ options: JSON.stringify(options), zone: zone() });
-    location.assign(`/api/spreadsheets/${of.name}.${as}?${asks}`);
+    location.assign(`/api/spreadsheets/${name}.${as}?${asks}`);
   };
   return (
     <Button variant="ghost" onPress={get}>
