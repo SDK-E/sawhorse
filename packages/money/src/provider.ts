@@ -10,6 +10,8 @@ export interface Bill extends Amount {
   back: string;
   /** It will be charged again: the company keeps the card, and `read` gives the `method`. */
   keep: boolean;
+  /** Only in one of these ways. `bank`: straight from a bank account, by transfer or debit. `card`: any card. Left out: in all that the company has. */
+  ways?: readonly ("bank" | "card")[] | undefined;
 }
 /** A page of the payment company, as it is now. */
 export type Session =
@@ -35,6 +37,8 @@ export interface Provider {
   name: string;
   /** What must stand in `.env`. */
   settings?: readonly string[];
+  /** Which of the ways of a bill its page can be held to. Left out: none, and such a bill isn't opened. */
+  ways?: Bill["ways"];
   /** Opens a page where this is paid. The same key gives the same page again. */
   open(bill: Bill, key: string): Promise<{ session: string; url: string }>;
   /** Takes it from a card they left, without them. `read` says what came of it. The same key charges once. Left out: people get a link each time. */

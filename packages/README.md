@@ -16,7 +16,7 @@
 | [integrations](integrations) | 0.2.2 | Accounts at outside services that people link, and that a project reads and writes through |
 | [maker](maker) | 0.11.1 | Makes, checks, lands, publishes and takes the parts of the framework |
 | [messages](messages) | 0.10.0 | Tells people what happened, where they are: inbox, mail, push, any other way a project brings, their choices, and yes or no from a message |
-| [money](money) | 0.11.2 | Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in |
+| [money](money) | 0.12.0 | Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in |
 | [people](people) | 0.17.3 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
 | [screens](screens) | 0.32.7 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
 | [search](search) | 0.7.1 | One search over everything a person may read, from all models of a project |

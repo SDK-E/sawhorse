@@ -3,7 +3,14 @@ import type { AddressInfo } from "node:net";
 import type { Payer, Provider } from "../src/index.ts";
 
 interface Page {
-  bill: { id: string; amount: number; currency: string; back: string; keep: boolean };
+  bill: {
+    id: string;
+    amount: number;
+    currency: string;
+    back: string;
+    keep: boolean;
+    ways?: string[];
+  };
   status: "open" | "paid" | "expired";
   why?: "refused" | "confirm";
   card?: string;
@@ -93,6 +100,7 @@ export const plugIn = (url: string, name = "company"): Provider & Payer => {
     (await fetch(`${url}/${what}`, { method: "POST", body: JSON.stringify(letter) })).json();
   return {
     name,
+    ways: ["bank"],
     async open(bill, key) {
       await send("page", { key, bill });
       return { session: key, url: pageOf(key) };

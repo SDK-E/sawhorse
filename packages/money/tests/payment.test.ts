@@ -149,3 +149,17 @@ test("while one builds, a stand-in takes the money; live it doesn't start withou
   await here.machine.close();
   await expect(async () => money().begin({} as never)).rejects.toThrow("needs a payment company");
 });
+
+test("a payment can be held to some ways of paying, and never opens where the company can't do that", async () => {
+  const ask = async (ways: string[]) =>
+    (await shop.press("buy", { thing: "Share", price: "36 EUR", ways })).output as { url: string };
+  const session = sessionIn(await shop.visit((await ask(["bank"])).url));
+  expect(bank.pages.get(session)!.bill.ways).toEqual(["bank"]);
+  expect(bank.pages.get(sessionIn(await shop.visit((await bought()).url)))!.bill.ways).toBe(
+    undefined,
+  );
+  const { url } = await ask(["bank", "card"]);
+  await expect(shop.visit(url)).rejects.toMatchObject({ code: "not_configured" });
+  const wrong = await shop.press("buy", { thing: "Share", price: "36 EUR", ways: [] });
+  expect(wrong.status).toBe("failed");
+});

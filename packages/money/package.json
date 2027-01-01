@@ -1,8 +1,12 @@
 {
   "name": "@sdk-e/sawhorse-money",
-  "version": "0.11.2",
+  "version": "0.12.0",
   "description": "Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",
@@ -32,7 +36,7 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 5,
-    "lines": 1050
+    "lines": 1060
   },
   "scripts": {
     "maker": "maker"

@@ -25,6 +25,16 @@ listener({ name: "order-paid", on: payment.changed("status"), execute: ({ record
 
 `payment` is a model: each person sees their own, and only this package changes it. What was paid isn't taken back by `undo`, and stays when a person is forgotten, without the name.
 
+### Only in some ways
+
+A card can cost more than a small share brings in. `ways` holds one payment to what you accept for it:
+
+```ts
+await checkout({ title: "Our share", price: "36 EUR", ways: ["bank"], reference: order.id });
+```
+
+`"bank"` is straight from a bank account, by transfer or debit, `"card"` any card. Left out, people choose among all that the company has. A debit can take days: until the money is there, the payment stays `open`. When the company can't hold its page to that (`ways` of a provider says which it can), nothing opens, rather than a page that takes everything.
+
 ## Pay back
 
 ```ts

@@ -25,6 +25,8 @@ const paid = {
   taxOnTop: field.boolean(),
   buyer: maybe(),
   note: maybe(),
+  /** Only in these ways. */
+  ways: field.list(field.choice("bank", "card")).min(1).optional(),
   /** The invoice comes before the money. */
   billed: field.boolean(),
   subscription: maybe(),

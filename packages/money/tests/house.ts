@@ -37,13 +37,16 @@ export const buy = action({
     thing,
     price,
     fails,
+    ways,
   }: {
     thing: string;
     price: `${number} EUR`;
     fails?: boolean;
+    ways?: ("bank" | "card")[];
   }) => {
     const { id } = await order.create({ thing });
-    const { url } = await checkout({ title: thing, price, reference: id, back: `/orders/${id}` });
+    const back = `/orders/${id}`;
+    const { url } = await checkout({ title: thing, price, reference: id, back, ways });
     if (fails) throw new Error("no");
     return { id, url };
   },

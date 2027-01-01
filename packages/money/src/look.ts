@@ -60,15 +60,17 @@ async function claim(known: Payment, how: How, why: Why, options?: LateOptions) 
 
 /** Opens the page or charges the card, as it was claimed: with the same key it is the same attempt, whoever makes it. */
 async function carryOut(mine: Payment, { providers, url, emailOf }: With, { read }: Context) {
-  const { id, title, price, owner, subscription: of } = mine;
+  const { id, title, price, owner, subscription: of, ways } = mine;
   const card =
     of && mine.way === "charge"
       ? await read(() => asProject(() => subscription.get(of)))
       : undefined;
   const company = card ? companyOf(card, providers) : providers[0]!;
+  if (ways?.some((one) => !company.ways?.includes(one)))
+    throw new SawhorseError("not_configured", `${company.name} can't hold ${id} to ${ways}.`);
   const email = owner && (await emailOf(owner));
   const back = `${url}/api/money/back/${id}`;
-  const bill = { id, title, ...amountOf(price), email, back, keep: !!of };
+  const bill = { id, title, ...amountOf(price), email, back, keep: !!of, ways };
   const key = `${id}-${mine.attempt}`;
   const begun: { session: string; url?: string } = card
     ? await company.charge!(card.method!, bill, key)

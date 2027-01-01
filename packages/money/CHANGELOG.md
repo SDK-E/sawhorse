@@ -1,5 +1,9 @@
 # What changed in money
 
+## 0.12.0
+
+- a payment can be held to some ways of paying, such as by bank only (#17)
+
 ## 0.11.2
 
 - the newest parts (#14)

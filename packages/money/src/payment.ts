@@ -21,6 +21,8 @@ export interface CheckoutOptions {
   note?: string | undefined;
   /** `"now"`: the invoice comes at once, and is paid later. Left out: when it is paid. */
   invoice?: "now";
+  /** Only in these ways. Left out: in all that the company has. */
+  ways?: ("bank" | "card")[] | undefined;
   /** Yours: the number of the order. A listener finds it in the payment. */
   reference?: string | undefined;
   /** Where they go afterwards, paid or not: `/orders/7`. Left out: the first page. */

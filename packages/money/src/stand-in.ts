@@ -2,9 +2,9 @@ import { html, safe } from "./paper.ts";
 import { priceOf } from "./price.ts";
 import type { Bill, Payer, Provider } from "./provider.ts";
 
-const page = ({ title, ...sum }: Bill) =>
+const page = ({ title, ways, ...sum }: Bill) =>
   html(`<title>Pay</title><body style="font:18px system-ui;max-width:24rem;margin:15vh auto;padding:1rem"><p>No money moves here: this page stands in for the payment company.</p>
-<h1>${safe(title)}</h1><p>${priceOf(sum)}</p><form method="post"><button name="pay" value="yes">Pay</button> <button name="pay" value="no">Go back</button></form>`);
+<h1>${safe(title)}</h1><p>${priceOf(sum)}${ways ? `, only by ${ways.join(" or ")}` : ""}</p><form method="post"><button name="pay" value="yes">Pay</button> <button name="pay" value="no">Go back</button></form>`);
 
 /** Kept for as long as this program runs, also when the project is loaded again. */
 const pages = new Map<string, { bill: Bill; paid: boolean }>();
@@ -12,6 +12,7 @@ const pages = new Map<string, { bill: Bill; paid: boolean }>();
 /** A payment company that takes no money, for while one builds. */
 export const standIn = (): Provider & Payer => ({
   name: "stand-in",
+  ways: ["bank", "card"],
   open: async (bill, session) => {
     if (!pages.has(session)) pages.set(session, { bill, paid: false });
     return { session, url: `/api/money/at/stand-in/${session}` };
