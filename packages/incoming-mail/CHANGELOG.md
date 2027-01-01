@@ -1,5 +1,9 @@
 # What changed in incoming-mail
 
+## 0.1.4
+
+- old mails go, however many there are (#6)
+
 ## 0.1.3
 
 - a mail of more than 1 MB reaches it again (#5)

@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-incoming-mail",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Mails that people write to a project come in as records, each once, sorted from what machines send",
   "license": "MIT",
   "author": {
@@ -29,19 +29,19 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 5,
-    "lines": 505
+    "lines": 510
   },
   "scripts": {
     "maker": "maker"
   },
   "devDependencies": {
-    "@sdk-e/sawhorse-core": "0.45.0",
-    "@sdk-e/sawhorse-files": "0.8.2",
-    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@sdk-e/sawhorse-core": "0.47.0",
+    "@sdk-e/sawhorse-files": "0.8.4",
+    "@sdk-e/sawhorse-maker": "0.14.1",
     "@types/html-to-text": "^9.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sawhorse": "0.62.0"
+    "sawhorse": "0.66.0"
   },
   "dependencies": {
     "html-to-text": "^10.0.1",

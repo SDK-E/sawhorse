@@ -39,9 +39,12 @@ const forgetOf = (days: number) =>
     execute: () =>
       asProject(async () => {
         const below = new Date(Date.now() - days * 86_400_000).toISOString();
-        const old = await receivedMail.list({ where: { created: { below } }, limit: 1000 });
-        for (const { id } of old) await receivedMail.remove(id);
-        return old.length;
+        let gone = 0;
+        for await (const { id } of receivedMail.each({ where: { created: { below } } })) {
+          await receivedMail.remove(id);
+          gone++;
+        }
+        return gone;
       }),
   });
 
