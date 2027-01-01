@@ -33,7 +33,10 @@ export interface Pages {
 
 export function pageAt({ pages, languages }: Pages, address: string): PageAt | undefined {
   const plain = splitPath(address, languages).path;
-  return pages.find(({ path }) => match(path, plain));
+  // Every link asks this, and a large project has hundreds of pages: most are ruled out by how they begin.
+  const begins = `/${plain.split("/")[1]}`;
+  const isNear = (path: string) => path.startsWith(begins) || path.startsWith("/:");
+  return pages.find(({ path }) => isNear(path) && match(path, plain));
 }
 
 /** The page for an address that doesn't exist: the nearest `not-found.tsx`, in that folder or above it, else a plain one. Undefined where the development window stands. */

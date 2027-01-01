@@ -649,7 +649,8 @@ function inFrench() {
   writeFileSync(join(project, "src/words/en.ts"), `export default { hello: "Hello", end: "." };`);
   writeFileSync(join(project, "src/words/fr.ts"), `export default { hello: "Bonjour" };`);
   writeFileSync(join(project, "src/words/fr.json"), `{ "Send me a code": "Un code" }`);
-  writeFileSync(join(project, "src/pages/hello.tsx"), HELLO);
+  writeFileSync(join(project, "src/pages/hello.tsx"), `import "../hello.css";\n${HELLO}`);
+  writeFileSync(join(project, "src/hello.css"), ".hello { color: teal }");
 }
 const HELLO = `import { useSearchParams, useWords } from "sawhorse/react";\nimport words from "../words/en.ts";
 export default () => { const say = useWords(words); const to = useSearchParams().get("to") ?? ""; return <a href="/sign-in">{say.hello + to + say.end}</a>; };\n`;
@@ -684,6 +685,9 @@ async function arrivesWhole(url: string) {
   expect(await read("/map/rome")).toContain('<div id="root">the page of rome</div>');
   expect(await read("/gone")).toMatch(/^404 .*<title>There is nothing at this address/s);
   expect(await read("/hello")).toContain('<a href="/sign-in">Hello.</a>');
+  // Its styles come with it, and with no other page.
+  expect(await read("/hello")).toMatch(/<link rel="stylesheet" href="[^"]*hello[^"]*\.css"/);
+  expect(await read("/map/rome")).not.toContain("hello");
   expect(await read("/hello?to=%20Ada")).toContain('<a href="/sign-in">Hello Ada.</a>');
   const french = await read("/fr/hello");
   expect(french).toMatch(/^200 .*<html lang="fr".*hreflang="en" href="[^"]*\/en\/hello"/s);

@@ -12,8 +12,8 @@
   "@sdk-e/sawhorse-messages": "0.9.1",
   "@sdk-e/sawhorse-money": "0.11.2",
   "@sdk-e/sawhorse-people": "0.17.3",
-  "sawhorse": "0.59.16",
-  "@sdk-e/sawhorse-screens": "0.32.6",
+  "sawhorse": "0.59.17",
+  "@sdk-e/sawhorse-screens": "0.32.7",
   "@sdk-e/sawhorse-search": "0.7.1",
   "@sdk-e/sawhorse-settings": "0.4.1",
   "@sdk-e/sawhorse-stripe": "0.2.1"

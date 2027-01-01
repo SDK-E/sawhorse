@@ -35,5 +35,5 @@ Names are shared. When two projects both have an `order`, it doesn't start:
 ## Good to know
 
 - A path that a script puts together itself, as in `location.assign("/orders")` or in a mail, leads to `/orders` first. Where no page is, it goes on to the project that has one.
-- Styles in `.css` files count for all pages. Name your classes so that they don't meet.
+- A page loads the `.css` files that it, its layouts and its parts import. Once loaded they stay, so name your classes so that they don't meet.
 - A project that is in here can have projects of its own.

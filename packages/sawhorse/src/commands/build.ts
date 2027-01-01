@@ -83,7 +83,6 @@ async function bundlePages(root: string, { things, config }: Loaded, dist: strin
     build: {
       outDir: join(dist, "public"),
       chunkSizeWarningLimit: 1000,
-      cssCodeSplit: false,
       manifest: true,
       rolldownOptions: { input: CLIENT },
     },
@@ -123,7 +122,7 @@ CMD ["node", "server.js"]
 `;
 
 type Files = Built["files"];
-/** The one script and the one file of styles, by the names the bundler gave them, and what each page loads beside them. */
+/** The one script, by the name the bundler gave it, and the scripts and styles each page loads beside it. */
 function filesIn(dist: string, root: string, config: FullConfig): Files {
   const folder = join(dist, "public/.vite");
   const manifest: Record<string, ManifestChunk> = JSON.parse(
@@ -131,24 +130,24 @@ function filesIn(dist: string, root: string, config: FullConfig): Files {
   );
   rmSync(folder, { recursive: true });
   const [entry] = Object.entries(manifest).find(([, { isEntry }]) => isEntry)!;
-  const style = manifest["style.css"];
-  const withAll = (key: string, all = new Set<string>()): Set<string> => {
-    const { file, imports = [] } = manifest[key] ?? {};
+  const withAll = (key = "", all = new Set<string>()): Set<string> => {
+    const { file, imports = [], css = [] } = manifest[key] ?? {};
     if (!file || all.has(`/${file}`)) return all;
-    all.add(`/${file}`);
+    for (const one of [file, ...css]) all.add(`/${one}`);
     for (const one of imports) withAll(one, all);
     return all;
   };
   const frames = new Map(config.parts.map((part) => [part.at, frameOf(root, part)]));
-  const more = pagesOf(root, config).map(({ path, file, at = "" }) => {
-    const all = [entry, frames.get(""), frames.get(at), file].flatMap((one) => [
-      ...withAll(one ?? ""),
-    ]);
-    return [path, [...new Set(all)].slice(1)];
+  const styles = Object.values(manifest).flatMap(({ css = [] }) => css);
+  // What more parts import stands first, so that the styles of a single part win.
+  const users = (file: string) => styles.filter((one) => `/${one}` === file).length;
+  const pages = [{ path: "/not-found", file: "", at: "" }, ...pagesOf(root, config)];
+  const more = pages.map(({ path, file, at = "" }) => {
+    const all = [entry, frames.get(""), frames.get(at), file].flatMap((one) => [...withAll(one)]);
+    return [path, [...new Set(all)].slice(1).toSorted((a, b) => users(b) - users(a))];
   });
   return {
     script: `/${manifest[entry]!.file}`,
-    style: style && `/${style.file}`,
     more: Object.fromEntries(more),
   };
 }

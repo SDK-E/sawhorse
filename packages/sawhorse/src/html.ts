@@ -36,10 +36,9 @@ export interface PageRequest {
   languages: readonly string[];
   /** The beginnings of addresses whose pages are translated: `["/help"]`, or `{ "/help": ["en", "fr"] }`. Without it all are. */
   translated?: Config["translated"] | undefined;
-  /** The one script of all pages, and their one file of styles. */
+  /** The one script of all pages. */
   script: string;
-  style?: string | undefined;
-  /** What each page loads beside them. */
+  /** The scripts and styles each page loads beside it. */
   more?: Readonly<Record<string, readonly string[]>>;
   /** The address with its placeholders, `/orders/:id`. */
   path: string;
@@ -86,10 +85,10 @@ const EARLY = `<script>(()=>{const kept=new Map(),at={click:"a,button,[role=butt
 const EMPTY: Drawing = { head: "", body: '<div id="root"></div>', known: {}, missing: false };
 /** Asks for all scripts of a page at once, and after its styles, so that one can read just as early. */
 const askEarly = (files: readonly string[] = []): string =>
-  `<script>for(const href of ${JSON.stringify(files)})document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",href}))</script>`;
+  `<script>for(const href of ${JSON.stringify(files.filter((one) => one.endsWith(".js")))})document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",href}))</script>`;
 /** The HTML document around every page. */
 const html = (
-  { name, script, style, more, path }: PageRequest,
+  { name, script, more, path }: PageRequest,
   language: string,
   links: string,
   { head, body, known } = EMPTY,
@@ -99,7 +98,7 @@ const html = (
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     ${head.includes("<title>") ? "" : `<title>${name.replace(/[<&]/g, "")}</title>`}
-    ${style ? `<link rel="stylesheet" href="${style}" onerror="${RELOAD}" />` : ""}
+    ${more?.[path]?.map((one) => (one.endsWith(".css") ? `<link rel="stylesheet" href="${one}" onerror="${RELOAD}" />` : "")).join("") ?? ""}
     ${head}${links}${head.includes('rel="icon"') ? "" : `<link rel="icon" href="data:," />`}
     ${body === EMPTY.body ? "" : EARLY}
     ${more ? askEarly(more[path]) : ""}

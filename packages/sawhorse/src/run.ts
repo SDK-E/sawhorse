@@ -36,7 +36,7 @@ export interface Built {
   /** The address of each project: `""`, `"/shop"`. */
   within: string[];
   words: WordsSource[];
-  files: Pick<PageRequest, "script" | "style" | "more">;
+  files: Pick<PageRequest, "script" | "more">;
 }
 
 /** `node server.js migrate` */

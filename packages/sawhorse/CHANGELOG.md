@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.17
+
+- a page loads only its own styles, and finds its links at once (#101)
+
 ## 0.59.16
 
 - the newest core, people and messages (#103)
