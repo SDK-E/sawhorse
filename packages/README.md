@@ -20,6 +20,7 @@
 | [maker](maker) | 0.21.0 | Makes, checks, lands, publishes and takes the parts of the framework |
 | [messages](messages) | 0.10.2 | Tells people what happened, where they are: inbox, mail, push, any other way a project brings, their choices, and yes or no from a message |
 | [money](money) | 0.12.1 | Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in |
+| [no-robots](no-robots) | 0.1.0 | Forms that guests send, kept free of robots: the browser works for a moment, and nobody has to solve a puzzle |
 | [outgoing-webhooks](outgoing-webhooks) | 0.1.0 | Tells other programs what happened in a project: signed, tried again for days, and only what each person may read |
 | [people](people) | 0.18.2 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
 | [qr-codes](qr-codes) | 0.1.0 | QR codes on pages and papers, and read with the camera |
