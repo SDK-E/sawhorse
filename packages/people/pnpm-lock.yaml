@@ -202,8 +202,8 @@ importers:
         specifier: 18.7.0-beta.19
         version: 18.7.0-beta.19
       '@sdk-e/sawhorse-core':
-        specifier: 0.44.6
-        version: 0.44.6
+        specifier: 0.51.3
+        version: 0.51.3
       '@sdk-e/sawhorse-maker':
         specifier: 0.16.1
         version: 0.16.1(vite@8.4.5(@types/node@26.6.12))
@@ -775,8 +775,8 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@sdk-e/sawhorse-core@0.44.6':
-    resolution: {integrity: sha512-NVuNFa57WONeki5q89yc5L8DDnuQa2aN6jDrAnq7aQIyYOa9vr50LCoR8317h+HiT1wTMB6bUgD+Hym6Dbcjrw==}
+  '@sdk-e/sawhorse-core@0.51.3':
+    resolution: {integrity: sha512-MexEMXinXZ27I/L19EijPqKrWf9pPAO+qTvvFRwCgXBQfoWgTEQRD/KxaPRJFVCKnlEXt4KJFQ7UahlsvoEXAg==}
 
   '@sdk-e/sawhorse-maker@0.16.1':
     resolution: {integrity: sha512-7XRmKwoVpkd3TY56rRbDZf4JgPSmZuQl2FHtso8zQ4cDV2YTGkKfmRQSXORgf2qqB3kap48xnrCZnBoR87Eg5Q==}
@@ -1889,7 +1889,7 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@sdk-e/sawhorse-core@0.44.6':
+  '@sdk-e/sawhorse-core@0.51.3':
     dependencies:
       '@electric-sql/pglite': 0.6.4
       croner: 11.2.0

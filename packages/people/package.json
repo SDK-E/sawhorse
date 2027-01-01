@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-people",
-  "version": "0.18.1",
+  "version": "0.18.2",
   "description": "Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name",
   "license": "MIT",
   "author": {
@@ -38,7 +38,7 @@
   },
   "devDependencies": {
     "@embedded-postgres/linux-x64": "18.7.0-beta.19",
-    "@sdk-e/sawhorse-core": "0.44.6",
+    "@sdk-e/sawhorse-core": "0.51.3",
     "@sdk-e/sawhorse-maker": "0.16.1",
     "@sdk-e/sawhorse-screens": "0.32.3",
     "@types/pg": "8.23.1",

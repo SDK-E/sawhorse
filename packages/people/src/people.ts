@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { SawhorseError, type Machine } from "@sdk-e/sawhorse-core";
 import { mustBeFresh, type Sender } from "@sdk-e/sawhorse-core/http";
-import { poolOf } from "@sdk-e/sawhorse-core/part";
 import type { Auth, PeopleOptions } from "./auth.ts";
 import { providersOf, waysOf } from "./config.ts";
 import { copyOf, forgetMe, FRESH_ONLY } from "./mine.ts";
@@ -110,11 +109,11 @@ async function lazyAuth(options: PeopleOptions): Promise<(request: Request) => P
       begun = undefined;
       throw error;
     });
-  const pool = poolOf(options.machine);
-  await pool.query(whoText(options.auth));
-  const { rows } = await pool.query("select 1 where to_regclass('people.session') is not null");
+  const { rows } = options.machine; // it tries again what had to give way to another program
+  await rows(whoText(options.auth));
+  const [isOld] = await rows("select 1 where to_regclass('people.session') is not null");
   // The roles in the configuration count from the start, also for people who have an account already.
-  if (rows[0]) await pool.query(followText(options.auth)).catch(load);
+  if (isOld) await rows(followText(options.auth)).catch(load);
   return async (request) => (await load())(publicUrl(request).protocol === "https:");
 }
 

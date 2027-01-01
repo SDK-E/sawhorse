@@ -1,9 +1,11 @@
+import { setTimeout as wait } from "node:timers/promises";
 import type { Machine } from "@sdk-e/sawhorse-core";
 import { poolOf } from "@sdk-e/sawhorse-core/part";
 import { betterAuth, type BetterAuthOptions, type GenericEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { getMigrations } from "better-auth/db/migration";
 import { PostgresDialect } from "kysely";
+import type { PoolClient } from "pg";
 import { limitsOf, providersOf, type AuthConfig, type SendMail } from "./config.ts";
 import { pluginsOf } from "./plugins.ts";
 import { END_OLD_SESSION, SETUP, followText, LAST_ORGANIZATION, COUNT_MAIL } from "./tables.ts";
@@ -146,11 +148,18 @@ export const openAuth = (given: PeopleOptions): ReturnType<typeof setUp> => {
   return next;
 };
 
+/** Waits for its turn outside the database: an index that is made beside the work waits for whoever waits inside, and then neither goes on. */
+async function takeTurn(client: PoolClient): Promise<void> {
+  const asked = "select pg_try_advisory_lock(7295) as mine";
+  while (!(await client.query(asked)).rows[0].mine) await wait(100);
+}
+
 /** Brings the tables up to date. Gives a function for the instance with or without https. */
 async function setUp(asked: PeopleOptions): Promise<(secure: boolean) => Auth> {
   const client = await poolOf(asked.machine).connect();
   try {
-    await client.query(`select pg_advisory_lock(7295); ${SETUP}`);
+    await takeTurn(client);
+    await client.query(SETUP);
     const { secret } = (await client.query("select secret from people.secret")).rows[0];
     const given = { ...asked, secret, plugins: await pluginsOf(asked) };
     await (await getMigrations(options(given, true))).runMigrations();

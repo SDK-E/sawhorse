@@ -21,7 +21,7 @@
 | [messages](messages) | 0.10.2 | Tells people what happened, where they are: inbox, mail, push, any other way a project brings, their choices, and yes or no from a message |
 | [money](money) | 0.12.1 | Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in |
 | [outgoing-webhooks](outgoing-webhooks) | 0.1.0 | Tells other programs what happened in a project: signed, tried again for days, and only what each person may read |
-| [people](people) | 0.18.1 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
+| [people](people) | 0.18.2 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
 | [screens](screens) | 0.38.0 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
 | [search](search) | 0.7.1 | One search over everything a person may read, from all models of a project |
 | [seo](seo) | 0.1.0 | Lets search engines and readers find a project: a sitemap, robots.txt and feeds, made from its pages and models |

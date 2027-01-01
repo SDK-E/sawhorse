@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.18.2
+
+- sign-in no longer waits inside the database while another program sets it up (#32)
+
 ## 0.18.1
 
 - people are found by role or mail address at once, however many there are (#31)
