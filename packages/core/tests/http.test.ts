@@ -181,6 +181,9 @@ test("a page lists what is one's own, hears when it changes, and can't write by 
   expect(await along.json()).toMatchObject([{ words: "buy seeds", answers: [] }]);
   const deep = { answers: { of: "answer", with: { to: { with: { answers: "answer" } } } } };
   expect((await list({ with: deep })).status).toBe(400);
+  await send("/api/actions/note", { words: "water them" });
+  const some = async (options: object) => ((await (await list(options)).json()) as []).length;
+  expect([await some({ limit: 1 }), await some({ limit: 1, next: true })]).toEqual([1, 2]);
   for (const limit of [null, -1, 1.5])
     expect((await list({ with: { answers: { of: "answer", limit } } })).status).toBe(400);
   expect((await live.request("/api/live?of=thought,nothing")).status).toBe(404);

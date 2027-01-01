@@ -387,14 +387,15 @@ function addModels(app: Hono<Env>, machine: Machine, project: () => Project): vo
   const find = (name: string) => named(project().things, "model", name) as Model;
   app.get("/api/models/:name", async (c) => {
     const made = find(c.req.param("name"));
-    const options = asked(c.req.query("options"));
+    const { next, ...options } = asked(c.req.query("options"));
     const { models, most } = asksOf(made, options);
     const all = [made.name, ...models];
     for (const name of all) c.var.may(`list-${name}`);
     if (!(most <= MOST)) throw new SawhorseError("invalid_input", TOO_MANY);
     // So that a page knows what to listen for.
     c.header("x-models", all.join(","));
-    return c.json(await machine.read(c.var.by, () => made.list(options)));
+    const limit = options.limit + (next ? 1 : 0);
+    return c.json(await machine.read(c.var.by, () => made.list({ ...options, limit })));
   });
   app.get("/api/models/:name/:id/history", async (c) => {
     const made = find(c.req.param("name"));
@@ -419,8 +420,8 @@ const TOO_MANY = "That may be too much at once. Say a smaller limit, also in wit
 const newsOf = (machine: Machine, id: string) => (hear: (one: unknown) => void) =>
   machine.listen(id, hear);
 
-/** How a page asks for a list, in its address. It gets 500 at most. */
-function asked(text = "{}"): { limit: number } {
+/** How a page asks for a list, in its address. It gets 500 at most, and with `next` one more: then it knows that there are more. */
+function asked(text = "{}"): { limit: number; next?: boolean } {
   try {
     const options = parsed(text) as { limit?: number };
     return { ...options, limit: Math.min(Number(options.limit ?? 100), 500) };

@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.45.0
+
+- a list that stops at 100 says so, and limit: Infinity gives all (#74)
+
 ## 0.44.7
 
 - a limit is a whole number, and one connection counts once (#73)

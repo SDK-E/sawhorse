@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { afterAll, beforeAll, describe, expect, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
 import {
   action,
   asProject,
@@ -46,6 +46,9 @@ const remark = model({
 
 /** Called like a type of PostgreSQL. */
 const note = model({ name: "text", fields: { title: field.text() } });
+
+/** What the log was told: each once, for as long as the program runs. */
+const said: string[] = [];
 
 /** Runs any code as an action, as this person. */
 let work: () => Promise<unknown> = async () => undefined;
@@ -218,6 +221,23 @@ describe.each(places)("models, %s", (_place, start) => {
       "knows no",
     );
     await expect(names({ where: { 'x" or true --': 1 } as never })).rejects.toThrow("knows no");
+  });
+
+  test("a list that nobody gave a limit says when there are more, and gives all when asked", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation((words) => void said.push(words));
+    const before = said.length;
+    await as("cleo", async () => {
+      for (let at = 0; at < 100; at++) await note.create({ title: "x" });
+      expect(await note.list()).toHaveLength(100);
+      expect(said).toHaveLength(before);
+      await note.create({ title: "x" });
+      expect([await note.list(), await note.list()].map(({ length }) => length)).toEqual([
+        100, 100,
+      ]);
+      expect(said).toEqual([expect.stringContaining("limit: Infinity")]);
+      expect(await note.list({ limit: Infinity })).toHaveLength(101);
+    });
+    warn.mockRestore();
   });
 
   test("every change is written down with who began it, and can be taken back", async () => {

@@ -17,6 +17,7 @@ import {
   type Joined,
   type WhereOf,
   type With,
+  upTo,
 } from "./with.ts";
 
 export interface ModelOptions<F extends z.ZodRawShape> {
@@ -68,7 +69,7 @@ export interface ListOptions<R, W = object, J = With> {
   order?: By<R> | `-${By<R>}`;
   /** True: each record has `names` too, what people call it and all it leads to: `{ id: "Basil", bed: "North" }`. For tables. */
   names?: boolean;
-  /** Left out: 100. */
+  /** Left out: 100, and a line in the log when there are more. `Infinity` gives all there are. */
   limit?: number;
   skip?: number;
 }
@@ -217,13 +218,17 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
       (options.names ? ` || ${namesText(this, question)}` : "");
     const text = `select ${row} as row from ${this.#table} t
       where ${whereText(this, where, question)}${someText(this, options.with, question)}
-      order by ${orderText(this, order, question)} limit ${question.give(limit, "int")} offset ${question.give(skip, "int")}`;
+      order by ${orderText(this, order, question)} limit ${question.give(upTo(limit), "int")} offset ${question.give(skip, "int")}`;
     return Object.assign(question, { text });
   };
 
-  list = <const W extends With = {}>(options?: ListOptions<RecordOf<F>, WhereOf<F>, W>) => {
-    const { text, values } = this.asks(options);
-    return this.#rows<W>(text, values, options?.with, options?.names);
+  list = async <const W extends With = {}>(options?: ListOptions<RecordOf<F>, WhereOf<F>, W>) => {
+    const { limit = USUAL + 1 } = options ?? {};
+    const { text, values } = this.asks({ ...options, limit });
+    const rows = await this.#rows<W>(text, values, options?.with, options?.names);
+    if (options?.limit !== undefined || rows.length <= USUAL) return rows;
+    sayMore(this.name);
+    return rows.slice(0, USUAL);
   };
 
   count = async (where?: WhereOf<F>): Promise<number> => {
@@ -301,6 +306,17 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
         throw new SawhorseError("not_found", `There is no such ${link}.`);
     }
   }
+}
+
+/** How many a list gives when nobody says. */
+const USUAL = 100;
+const told = new Set<string>();
+function sayMore(name: string): void {
+  if (!told.has(name))
+    console.warn(
+      `${name}.list() gives ${USUAL}, and there are more. Say limit: Infinity for all of them, or the limit you want.`,
+    );
+  told.add(name);
 }
 
 const columns = (values: object): string => Object.keys(values).map(quoted).join(", ");
