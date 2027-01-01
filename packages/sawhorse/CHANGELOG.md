@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.74.0
+
+- an add-on can hear and speak in every chat, and the docs tell how search works (#130)
+
 ## 0.73.4
 
 - the docs tell how maps work (#129)
