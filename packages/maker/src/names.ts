@@ -56,10 +56,6 @@ export const packageInPublic = (text: string): string =>
   );
 export const lockfileInPublic = (text: string): string => inPublic(changed(text, IN_LOCKFILE));
 
-const PICTURES = `${identity.public}/raw/main/packages/${NAME}/pictures`;
-/** The sign above a page, for a light screen and for a dark one. */
-const SIGN = `<a href="${identity.site}"><picture><source media="(prefers-color-scheme: dark)" srcset="${PICTURES}/sign-dark.svg"><img src="${PICTURES}/sign.svg" alt="Sawhorse" height="32"></picture></a>`;
-
 /** The first page of an add-on, which says how to add it. The framework's own has all this already. */
 export const pageInPublic = (text: string): string => {
   const page = inPublic(text);
@@ -70,7 +66,7 @@ export const pageInPublic = (text: string): string => {
         /^pnpm add .+\n```\n/m,
         `$&\nThe packages aren't on npm yet. In a project [started from this repository](${identity.public}#readme) the line works anyway, because they're in it already.\n`,
       );
-  return `${SIGN}\n\n${added.trimEnd()}\n\nMade by ${identity.madeBy}.\n`;
+  return `${added.trimEnd()}\n\nMade by ${identity.madeBy}.\n`;
 };
 
 /** Whether a name of home was left standing, which would lead people to a package that isn't ours. */

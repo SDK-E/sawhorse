@@ -14,7 +14,7 @@
 | [identity](identity) | 0.2.1 | Makes a project the login of other programs: they sign their people in with it, by OpenID Connect |
 | [incoming-mail](incoming-mail) | 0.1.1 | Mails that people write to a project come in as records, each once, sorted from what machines send |
 | [integrations](integrations) | 0.2.2 | Accounts at outside services that people link, and that a project reads and writes through |
-| [maker](maker) | 0.11.0 | Makes, checks, lands, publishes and takes the parts of the framework |
+| [maker](maker) | 0.11.1 | Makes, checks, lands, publishes and takes the parts of the framework |
 | [messages](messages) | 0.9.0 | Tells people what happened, where they are: inbox, mail, push, any other way a project brings, their choices, and yes or no from a message |
 | [money](money) | 0.11.2 | Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in |
 | [people](people) | 0.17.2 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |

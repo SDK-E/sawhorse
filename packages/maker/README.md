@@ -1,5 +1,3 @@
-<a href="https://sawhorse.sdk.enterprises"><picture><source media="(prefers-color-scheme: dark)" srcset="https://github.com/SDK-E/sawhorse/raw/main/packages/sawhorse/pictures/sign-dark.svg"><img src="https://github.com/SDK-E/sawhorse/raw/main/packages/sawhorse/pictures/sign.svg" alt="Sawhorse" height="32"></picture></a>
-
 # @sdk-e/sawhorse-maker
 
 Makes, checks, lands, publishes and takes the parts of the framework.

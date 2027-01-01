@@ -191,7 +191,6 @@ test("until npm has them, the copy says which versions go together and hands not
     "| [core](core) 2.1.0",
   ]);
   const page = String(files.get("packages/admin/README.md"));
-  expect(page).toMatch(/^<a href=".+<picture>/);
   vi.stubEnv("FORBIDDEN_WORDS", `${author.name},${identity.path.split("/")[0]}`);
   expect(refused(page, "README.md")).toBe(false);
   vi.unstubAllEnvs();

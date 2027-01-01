@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.11.1
+
+- the pages of the packages begin with their name (#20)
+
 ## 0.11.0
 
 - the public copy says who makes it and lists all its packages (#19)
