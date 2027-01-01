@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.52.0
+
+- a place on the earth as a field, and what lies near it (#86)
+
 ## 0.51.4
 
 - what somebody waits for goes before thousands of calls that nobody waits for (#85)

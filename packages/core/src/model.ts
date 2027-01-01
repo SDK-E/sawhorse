@@ -531,7 +531,7 @@ function mustBeGood({ name, fields, index = [] }: Described): void {
     const field = [...fields, ...ADDED].find((one) => one.name === by.replace("-", ""));
     if (!field) throw bad(`there is no field "${by}" for index.`);
     // PostgreSQL looks into a list only after the rules of who may read, one record after the other.
-    if (["list", "other"].includes(field.type))
+    if (["position", "list", "other"].includes(field.type))
       throw bad(
         `an index can't look into "${by}". What many are found by is a model of its own: one record for each, with a link to this one and an index.`,
       );

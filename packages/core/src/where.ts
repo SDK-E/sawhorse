@@ -1,5 +1,5 @@
 import { SawhorseError } from "./error.ts";
-import type { Field } from "./field.ts";
+import type { Field, Position } from "./field.ts";
 import { tableOf, type Rules } from "./rule.ts";
 import { whoNow } from "./save.ts";
 import { columnOf } from "./shape.ts";
@@ -11,7 +11,12 @@ import { columnOf } from "./shape.ts";
 export type Where<R, L = {}> = {
   [K in keyof R]?: Test<NonNullable<R[K]>> | (K extends keyof L ? L[K] : never) | undefined;
 };
-type Test<V> = V | null | readonly V[] | Comparison<V>;
+type Test<V> = V | null | readonly V[] | Comparison<V> | (V extends Position ? Near : never);
+/** `{ near: here, within: 5 }`: not more than five kilometres from here, as the crow flies. */
+interface Near {
+  near: Position;
+  within: number;
+}
 interface Comparison<V> {
   not?: V | null;
   above?: V;
@@ -76,7 +81,9 @@ export function whereText(
       if (test === null) return `${column} is null`;
       if (Array.isArray(test) && type !== "list")
         return `${column} = any (${give(test, `${as}[]`)})`;
-      if (typeof test !== "object" || type === "other" || Array.isArray(test))
+      if (type === "position" && typeof test === "object" && "near" in test)
+        return nearText(column, test as Near, give);
+      if (typeof test !== "object" || ["other", "position"].includes(type) || Array.isArray(test))
         return `${column} = ${give(test, as)}`;
       if (link && !("not" in test)) return through(question, link, column, test, `${at}x`);
       return Object.entries(test as object).map(([how, value]) => {
@@ -90,6 +97,15 @@ export function whereText(
   const who = isPrivate(model) && whoNow();
   if (who) parts.push(`${at}.owner = ${give(who, "text")}`);
   return parts.length > 0 ? parts.join(" and ") : "true";
+}
+
+/** The way over the round earth, by the formula of half angles. Right also where the days change, and at the poles. */
+function nearText(column: string, { near, within }: Near, give: Question["give"]): string {
+  const half = (of: keyof Position, here: string) =>
+    `sin(radians((${column}->>'${of}')::float8 - ${here}) / 2) ^ 2`;
+  const latitude = give(near?.latitude, "float8");
+  const level = `cos(radians(${latitude})) * cos(radians((${column}->>'latitude')::float8))`;
+  return `12742 * asin(sqrt(least(1, ${half("latitude", latitude)} + ${level} * ${half("longitude", give(near?.longitude, "float8"))}))) <= ${give(within, "float8")}`;
 }
 
 /** What has to be true of the record a link leads to. */

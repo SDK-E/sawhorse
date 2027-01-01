@@ -19,6 +19,7 @@ const TYPES = [
   "person",
   "file",
   "image",
+  "position",
   "list",
   "other",
 ] as const;
@@ -37,6 +38,12 @@ export interface Field {
   readonly link?: string;
   /** Of money: `"EUR"`, or the field of the same record that says it. */
   readonly currency?: string;
+}
+
+/** A place on the earth, in degrees. */
+export interface Position {
+  latitude: number;
+  longitude: number;
 }
 
 /** The id of a record, that knows for the types what it leads to. */
@@ -71,6 +78,14 @@ export const field = {
       .string()
       .regex(/^#[\da-f]{6}$/i, "A color is written like #0a7d4f.")
       .meta({ kind: "color" }),
+  /** A place on the earth, in degrees: `{ latitude: 48.8584, longitude: 2.2945 }` */
+  position: () =>
+    z
+      .object({
+        latitude: z.number().min(-90).max(90),
+        longitude: z.number().min(-180).max(180),
+      })
+      .meta({ kind: "position" }),
   choice: <const T extends string>(...options: [T, ...T[]]) => z.enum(options),
   /** The id of a record of another model: `field.link(bed)`, or its name where two lead to each other. When that one goes, this one goes too, or loses the link when it's optional. */
   link: <F extends z.ZodRawShape = any>(model: Model<F> | string): Link<F> =>

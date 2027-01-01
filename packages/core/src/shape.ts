@@ -40,6 +40,7 @@ const COLUMN: Partial<Record<FieldType, string>> = {
   boolean: "boolean",
   date: "date",
   time: "timestamptz",
+  position: "jsonb",
   list: "jsonb",
   other: "jsonb",
 };
