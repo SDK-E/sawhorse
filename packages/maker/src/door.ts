@@ -60,9 +60,13 @@ const squeeze = (text: string): string => text.replace(/\s+/g, " ").trim();
 
 /**
  * The guide as users of the part get it: what its builders wrote, then the list of the door. The
- * list is made here and kept nowhere, so two changes never meet in it.
+ * list is made here and kept nowhere, so two changes never meet in it. A part with very many names
+ * keeps a list of its own (`maker.list` in package.json): the guide then points to it.
  */
 export function fullGuide(repository: Repository): string {
+  const own = repository.manifest.maker?.list;
+  if (own)
+    return `${repository.read("GUIDE.md").trimEnd()}\n\nEverything it offers, with examples: ${own}\n`;
   const list = readDoor(repository).flatMap(({ names, file }) =>
     names.map((name) => `- ${describe(repository, file, name) ?? `\`${name}\``}`),
   );

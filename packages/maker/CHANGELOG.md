@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.24.0
+
+- a part with very many names keeps a list of its own (#36)
+
 ## 0.23.0
 
 - the trials look for a recipe by what it means (#35)
