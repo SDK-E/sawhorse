@@ -31,7 +31,17 @@ export interface ToolInfo {
   title?: string;
   fields?: readonly FieldInfo[];
 }
-export type Ask = <T>(path: string, body?: unknown, seen?: (it: Response) => void) => Promise<T>;
+export type Ask = <T>(
+  path: string,
+  body?: unknown,
+  seen?: (it: Response) => void,
+  headers?: Record<string, string>,
+) => Promise<T>;
+/** What can be done about a refusal, by its code: it gives the headers to send the same again with, once. Nothing: the refusal stays. */
+export const secondTry: Record<
+  string,
+  (details: unknown) => Promise<Record<string, string> | undefined>
+> = {};
 
 /** A refusal in the server's own words, and which fields it is about. */
 export class AskError extends Error {
@@ -54,15 +64,24 @@ function sending(path: string, body: unknown): [address: string, body: unknown] 
   return [path.slice(0, at), { options: JSON.parse(decodeURIComponent(path.slice(at + 9))) }];
 }
 
+async function answerTo(code: string, details: unknown) {
+  if (code === "sign_in.again") return (await words.again()) ? {} : undefined;
+  return secondTry[code]?.(details);
+}
+
 /** Asks the server. An answer that isn't good is thrown with the server's own words. */
-export const ask: Ask = async (path, body, seen) => {
+export const ask: Ask = async (path, body, seen, headers) => {
   const isChange = body !== undefined;
   const [address, sent] = sending(path, body);
   const going =
     (!isChange && asking.get(path)) ||
     fetch(address, {
       method: sent !== undefined ? "POST" : "GET",
-      headers: { "x-language": document.documentElement.lang, "content-type": "application/json" },
+      headers: {
+        "x-language": document.documentElement.lang,
+        "content-type": "application/json",
+        ...headers,
+      },
       body: JSON.stringify(sent),
       // After a change, or once somebody else is signed in, nobody gets an answer to an older question.
     }).finally(() => (isChange ? asking.clear() : asking.delete(path)));
@@ -72,7 +91,8 @@ export const ask: Ask = async (path, body, seen) => {
   const said = await response.json().catch(() => null);
   if (response.ok) return said;
   const { code, message, details } = said?.error ?? {};
-  if (code === "sign_in.again" && (await words.again())) return ask(path, body, seen);
+  const more = headers ? undefined : await answerTo(code, details);
+  if (more) return ask(path, body, seen, more);
   throw new AskError(message ?? `The server said ${response.status}.`, details);
 };
 

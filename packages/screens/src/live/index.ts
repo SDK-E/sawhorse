@@ -10,7 +10,7 @@ export { useList, type Listed } from "./list.ts";
 /** For a conversation drawn your own way: a call with all it called, as it moves. */
 export { isAsked, isOver, useCall, type Call } from "./client.ts";
 export { useAsk } from "./watch.ts";
-export { ask, AskError, type AgentInfo, type Ask } from "./client.ts";
+export { ask, AskError, secondTry, type AgentInfo, type Ask } from "./client.ts";
 export { Anchor, Inside, usePath, useSay, useSearchParams } from "../provider.tsx";
 export { VisitContext, words, type Drawn, type Visit } from "../visit.ts";
 export { Value } from "../list.tsx";

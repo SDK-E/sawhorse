@@ -1,5 +1,12 @@
 import { AppShell, Table } from "@sdk-e/sawhorse-screens";
-import { ActionForm, ask, AskError, VisitContext, words } from "@sdk-e/sawhorse-screens/live";
+import {
+  ActionForm,
+  ask,
+  AskError,
+  secondTry,
+  VisitContext,
+  words,
+} from "@sdk-e/sawhorse-screens/live";
 import { renderToString } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 
@@ -50,5 +57,27 @@ test("something grave asks to sign in again, and then goes through by itself", a
   await expect(ask("/api/actions/close", {})).rejects.toThrow("Again");
   words.again = async () => (isFresh = true);
   expect(await ask("/api/actions/close", {})).toEqual({ closed: true });
+  vi.unstubAllGlobals();
+});
+
+test("what a refusal asks for is sent along, once", async () => {
+  const sent: (string | null)[] = [];
+  vi.stubGlobal("fetch", async (_: string, { headers }: { headers: Record<string, string> }) => {
+    const proof = new Headers(headers).get("proof");
+    sent.push(proof);
+    if (proof === "42") return Response.json({ sent: true });
+    const error = { code: "prove.it", message: "Prove it", details: { task: proof ? 1 : 42 } };
+    return Response.json({ error }, { status: 428 });
+  });
+  vi.stubGlobal("document", { documentElement: { lang: "en" } });
+  await expect(ask("/api/actions/write", {})).rejects.toThrow("Prove it");
+  secondTry["prove.it"] = async (details) => ({ proof: `${(details as { task: number }).task}` });
+  expect(await ask("/api/actions/write", {})).toEqual({ sent: true });
+  secondTry["prove.it"] = async () => ({ proof: "wrong" });
+  await expect(ask("/api/actions/write", {})).rejects.toThrow("Prove it");
+  secondTry["prove.it"] = async () => undefined;
+  await expect(ask("/api/actions/write", {})).rejects.toThrow("Prove it");
+  expect(sent).toEqual([null, null, "42", null, "wrong", null]);
+  delete secondTry["prove.it"];
   vi.unstubAllGlobals();
 });

@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.39.0
+
+- an add-on can answer what the server asks for, and the same is sent again (#71)
+
 ## 0.38.0
 
 - a page that opens asks for nothing twice (#70)

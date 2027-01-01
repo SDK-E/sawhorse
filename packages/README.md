@@ -22,7 +22,7 @@
 | [money](money) | 0.12.1 | Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in |
 | [outgoing-webhooks](outgoing-webhooks) | 0.1.0 | Tells other programs what happened in a project: signed, tried again for days, and only what each person may read |
 | [people](people) | 0.18.2 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
-| [screens](screens) | 0.38.0 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
+| [screens](screens) | 0.39.0 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
 | [search](search) | 0.7.1 | One search over everything a person may read, from all models of a project |
 | [seo](seo) | 0.1.0 | Lets search engines and readers find a project: a sitemap, robots.txt and feeds, made from its pages and models |
 | [settings](settings) | 0.4.3 | Values a project keeps in its code and an administrator changes while it runs: settings, texts, switches, rules |
