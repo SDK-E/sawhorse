@@ -270,6 +270,35 @@ test("a table shows the columns one names, and what can be done with each row", 
   );
 });
 
+test("a list that isn't at its end says so, and a table offers the next ones", () => {
+  const all = Array.from({ length: 101 }, (_, at) => ({ id: `${at + 1}`, title: `No. ${at + 1}` }));
+  const known = (address: string) => {
+    const { limit = 100 } = JSON.parse(new URL(address, "http://x").searchParams.get("options")!);
+    return all.slice(0, limit + 1);
+  };
+  const visit = { path: "/", search: "", language: "en", known, leads: String, say: String };
+  const draw = (part: ReactNode) => read(<VisitContext value={visit}>{part}</VisitContext>);
+  const fields = [{ name: "title", label: "What", type: "text" }];
+  const model = { name: "part", fields, list: async (_options?: object) => all };
+  const Parts = ({ limit }: { limit?: number }) => (
+    <Table of={useList(model, limit ? { limit } : {})} title="" />
+  );
+  const shown = draw(<Parts />);
+  expect(shown).toContain("No. 100 More");
+  expect(shown).not.toContain("No. 101");
+  expect(draw(<Parts limit={3} />)).toBe("What No. 1 No. 2 No. 3");
+  const Lines = () => {
+    const { rows, more } = useList(model, { limit: 2 });
+    const lines = rows.map(({ id, title }) => <ListItem key={id} title={title} />);
+    return (
+      <List label="Parts" more={more}>
+        {lines}
+      </List>
+    );
+  };
+  expect(draw(<Lines />)).toBe("No. 1 No. 2 More");
+});
+
 test("a link is shown and chosen by what people call it", () => {
   const link = { name: "bed", label: "Bed", type: "link", link: "bed" };
   const rows = [{ id: "p", bed: "b1", names: { bed: "North" } }];

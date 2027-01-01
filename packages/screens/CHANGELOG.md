@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.33.0
+
+- a list says when there are more and brings the next ones, and a table offers them itself (#61)
+
 ## 0.32.7
 
 - a page asks only for what it doesn't have yet (#60)

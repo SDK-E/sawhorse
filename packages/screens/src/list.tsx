@@ -30,8 +30,15 @@ export interface ListProps {
   children: ReactNode;
   /** In place of the lines when there are none: an `EmptyState`. */
   empty?: ReactNode;
-  /** There are more than these. */
-  more?: Action | undefined;
+  /** There are more than these: `more` of `useList`, or a link with its own words. */
+  more?: More;
+}
+type More = Action | (() => void) | undefined;
+/** Under a list that isn't at its end. */
+function GoOn({ more }: { more: More }) {
+  const { strings } = useTheme();
+  if (!more) return null;
+  return <Act {...(typeof more === "function" ? { label: strings.more, onPress: more } : more)} />;
 }
 
 /** Lines under each other. */
@@ -40,7 +47,7 @@ export const List = ({ label, children, empty = null, more }: ListProps) => (
     <GridList className="s-list" aria-label={label} renderEmptyState={() => empty}>
       {children}
     </GridList>
-    {more && <Act {...more} />}
+    <GoOn more={more} />
   </div>
 );
 
@@ -127,8 +134,12 @@ export interface TableProps<Item> {
   /** What can be done with a row, such as change and remove: each takes its `id`. */
   actions?: ActionsOf<Item>;
   empty?: ReactNode;
+  /** There are more than these. Without it: what `of` says, unless it was asked for a number of them. */
+  more?: More;
 }
 export interface ModelRows<Item> {
+  more?: (() => void) | undefined;
+  limit?: number | undefined;
   of: { name: string; title?: string; fields?: readonly FieldInfo[] };
   rows: readonly Item[];
 }
@@ -170,8 +181,14 @@ function useColumns<Item>({ columns, of, href }: TableProps<Item>): readonly Tab
 /** Rows and columns, to compare. */
 export function Table<Item extends { id: string | number }>(props: TableProps<Item>) {
   const own = useSay()(props.of?.of.title ?? "");
-  const { title = own, label = title || own } = props;
-  const rows = <Rows {...props} label={label} />;
+  const { title = own, label = title || own, of } = props;
+  const { more = of?.limit === undefined ? of?.more : undefined } = props;
+  const rows = (
+    <>
+      <Rows {...props} label={label} />
+      <GoOn more={more} />
+    </>
+  );
   return title ? <Section title={title}>{rows}</Section> : rows;
 }
 function Rows<Item extends { id: string | number }>(props: TableProps<Item>) {

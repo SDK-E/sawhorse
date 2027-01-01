@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Button } from "../button.tsx";
 import { Checkbox, DatePicker, NumberField, TextField } from "../fields.tsx";
 import { Column } from "../layout.tsx";
@@ -134,7 +134,9 @@ export function FieldOf(props: FieldProps) {
 /** One of the records this person may see, by what people call it. */
 function RecordField({ field, value, error, onChange }: FieldProps) {
   const { label, link = "", optional = false } = field;
-  const { rows } = useList({ name: link } as Named, { limit: 500 });
+  const { rows, more } = useList({ name: link } as Named, { limit: 500 });
+  // Who picks one has to find it, however many there are.
+  useEffect(() => more?.(), [rows.length]);
   const options = rows.map(({ id, names }) => ({ value: id, label: names.id ?? id }));
   const none = optional ? [{ value: "", label: "—" }] : [];
   return (
