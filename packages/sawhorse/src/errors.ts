@@ -7,7 +7,7 @@ const UNREACHABLE = new Set(["ECONNREFUSED", "ENOTFOUND", "ETIMEDOUT", "3D000", 
 /** The line to print for an error that whoever runs the program can repair. Undefined for a mistake in the code: that is printed with its stack. */
 export function repairOf(error: unknown): string | undefined {
   if (SawhorseError.is(error)) return error.message;
-  const { code = "", message } = error as Error & { code?: string };
+  const { code = "", message = "" } = error as Error & { code?: string };
   if (code.startsWith("ERR_PARSE") || message.startsWith("Sawhorse needs ")) return message;
   if (!UNREACHABLE.has(code)) return undefined;
   return `The database doesn't let us in: ${message || code}. DATABASE_URL says where it is.`;

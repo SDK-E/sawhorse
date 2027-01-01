@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.71.0
+
+- packages with native code or files of their own work in a built server (#122)
+
 ## 0.70.0
 
 - pages that ask the database once, and long lists ten times faster (#121)

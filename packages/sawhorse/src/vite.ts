@@ -52,7 +52,7 @@ export interface ViteOptions {
   server?: () => string;
 }
 
-const readJson = (file: string) => JSON.parse(readFileSync(file, "utf8"));
+export const readJson = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 const logger = createLogger("warn");
 const { error } = logger;
 /** We print the mistakes in a project's files ourselves, so Vite doesn't print them a second time. */

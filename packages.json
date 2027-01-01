@@ -15,7 +15,7 @@
   "@sdk-e/sawhorse-money": "0.12.1",
   "@sdk-e/sawhorse-outgoing-webhooks": "0.1.0",
   "@sdk-e/sawhorse-people": "0.18.1",
-  "sawhorse": "0.70.0",
+  "sawhorse": "0.71.0",
   "@sdk-e/sawhorse-screens": "0.38.0",
   "@sdk-e/sawhorse-search": "0.7.1",
   "@sdk-e/sawhorse-seo": "0.1.0",

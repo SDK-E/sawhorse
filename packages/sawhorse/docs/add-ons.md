@@ -18,7 +18,7 @@ export default config({ addOns: [map()] });
 
 That is all. Its tools, models and addresses are there, its tables are made, and `pnpm sawhorse doctor` says which settings it needs.
 
-These exist: a map for search engines and feeds (`sawhorse docs seo`), files of Excel and CSV, out and in (`sawhorse docs spreadsheets`), charts (`sawhorse docs charts`), text that people format (`sawhorse docs editor`), errors and measures sent to where you look (`sawhorse docs telemetry`), other programs told what happens (`sawhorse docs outgoing-webhooks`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
+These exist: a map for search engines and feeds (`sawhorse docs seo`), files of Excel and CSV, out and in (`sawhorse docs spreadsheets`), charts (`sawhorse docs charts`), text that people format (`sawhorse docs editor`), papers as PDF (`sawhorse docs pdf`), errors and measures sent to where you look (`sawhorse docs telemetry`), other programs told what happens (`sawhorse docs outgoing-webhooks`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
 
 ## Write one
 
@@ -241,3 +241,11 @@ Begin inside a project: `import { map } from "./src/map/index.ts"` in the config
 ```
 
 `sawhorse` stands under `peerDependencies` and never under `dependencies`: there must be one of it in a project. With two, what one begins the other doesn't see; the project says so when it starts. `pnpm publish` sends it where your packages go.
+
+A built server is a few files without `node_modules`. A package that is partly a native program, or that reads files which lie beside it (letters, WebAssembly), can't become a part of them. Name it, and `sawhorse build` copies it as it is, with all it depends on:
+
+```json
+"sawhorse": { "whole": ["canvas"] }
+```
+
+The same line in the `package.json` of a project does it for a package that only this project uses.

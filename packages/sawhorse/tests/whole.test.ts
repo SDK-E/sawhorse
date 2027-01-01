@@ -13,7 +13,7 @@ import {
 import { createServer as createHttp, get, request } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { TEMPLATES } from "../src/commands/new.ts";
 import { signIn } from "../src/test.ts";
@@ -836,6 +836,39 @@ const complaint = (how: { cwd: string; env?: NodeJS.ProcessEnv }, ...args: strin
     running.on("close", (code) => go(code === 0 ? "" : said));
   });
 
+/** A package that reads a file of another one, so it can't become a part of the server's file. */
+function aDrawing(modules: string) {
+  const files = {
+    "drawing/package.json": `{ "main": "index.cjs", "dependencies": { "ink": "1" } }`,
+    "drawing/index.cjs": `const at = require.resolve("ink/ink.txt");
+exports.read = () => require("node:fs").readFileSync(at, "utf8");`,
+    "ink/package.json": "{}",
+    "ink/ink.txt": "ink",
+  };
+  for (const [file, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(modules, file)), { recursive: true });
+    writeFileSync(join(modules, file), text);
+  }
+}
+
+function anAddOn(modules: string) {
+  // An add-on stands above us, so its own tests try it. Here is only what a project says of it.
+  const accounts = join(modules, "@sdk-e/sawhorse-accounts/index");
+  writeFileSync(
+    `${accounts}.js`,
+    `import { read } from "drawing"; export const accounts = () => ({ name: "accounts", begin: () => ({}), read });`,
+  );
+  writeFileSync(
+    `${accounts}.d.ts`,
+    `export declare const accounts: () => import("sawhorse").AddOn;`,
+  );
+  writeFileSync(
+    join(accounts, "../package.json"),
+    `{ "type": "module", "sawhorse": { "whole": ["drawing"] } }`,
+  );
+  aDrawing(modules);
+}
+
 test.concurrent.each(Object.keys(TEMPLATES))(
   "a new %s is sound, its tests pass and it can be built",
   async (template) => {
@@ -846,17 +879,7 @@ test.concurrent.each(Object.keys(TEMPLATES))(
     const here = { cwd: at };
     for (const group of ["@ai-sdk", "@sdk-e/sawhorse-accounts", "@types"])
       mkdirSync(join(at, "node_modules", group), { recursive: true });
-    // An add-on stands above us, so its own tests try it. Here is only what a project says of it.
-    const accounts = join(at, "node_modules/@sdk-e/sawhorse-accounts/index");
-    writeFileSync(
-      `${accounts}.js`,
-      `export const accounts = () => ({ name: "accounts", begin: () => ({}) });`,
-    );
-    writeFileSync(
-      `${accounts}.d.ts`,
-      `export declare const accounts: () => import("sawhorse").AddOn;`,
-    );
-    writeFileSync(join(accounts, "../package.json"), `{ "type": "module" }`);
+    anAddOn(join(at, "node_modules"));
     symlinkSync(OURS, join(at, "node_modules/sawhorse"));
     for (const name of [
       "react",
@@ -881,7 +904,11 @@ test.concurrent.each(Object.keys(TEMPLATES))(
     const both = [complaint(here, compiler, "-p", "."), complaint(here, cli, "build")];
     expect(await Promise.all(both)).toEqual(["", ""]);
     const loads = ["-e", `import("sharp").then((it) => it.default.versions)`];
-    if (template === "web") expect(await complaint({ cwd: join(at, "dist") }, ...loads)).toBe("");
+    if (template === "web") {
+      expect(await complaint({ cwd: join(at, "dist") }, ...loads)).toBe("");
+      const draws = `import("drawing").then((it) => { if (it.read() !== "ink") throw it; })`;
+      expect(await complaint({ cwd: join(at, "dist") }, "-e", draws)).toBe("");
+    }
     if (existsSync(join(at, "tests"))) expect(await complaint(here, cli, "test")).toBe("");
     if (existsSync(join(at, "src/seed.ts"))) expect(await complaint(here, cli, "seed")).toBe("");
   },

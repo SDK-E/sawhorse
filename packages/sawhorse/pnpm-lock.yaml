@@ -229,8 +229,8 @@ importers:
         specifier: 18.7.0-beta.19
         version: 18.7.0-beta.19
       '@sdk-e/sawhorse-maker':
-        specifier: 0.16.1
-        version: 0.16.1(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
+        specifier: 0.17.0
+        version: 0.17.0(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -1110,8 +1110,8 @@ packages:
       '@sdk-e/sawhorse-screens': '>=0.27.0'
       react: '>=19'
 
-  '@sdk-e/sawhorse-maker@0.16.1':
-    resolution: {integrity: sha512-7XRmKwoVpkd3TY56rRbDZf4JgPSmZuQl2FHtso8zQ4cDV2YTGkKfmRQSXORgf2qqB3kap48xnrCZnBoR87Eg5Q==}
+  '@sdk-e/sawhorse-maker@0.17.0':
+    resolution: {integrity: sha512-uhnbbEnYYAYzy/vL/NRP/19AlRhMPbaZUaBwTQEklQXsrG6tb0fzuokTEVvDdaoBzPQ8wvfokGzCpFVP8W1kvw==}
     hasBin: true
 
   '@sdk-e/sawhorse-messages@0.10.2':
@@ -3008,7 +3008,7 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  '@sdk-e/sawhorse-maker@0.16.1(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))':
+  '@sdk-e/sawhorse-maker@0.17.0(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))':
     dependencies:
       '@types/node': 26.6.12
       oxfmt: 0.84.0

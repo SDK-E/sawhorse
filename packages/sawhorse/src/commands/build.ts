@@ -18,7 +18,7 @@ import { builtDirOf, frameOf, pagesOf, type WithFolder } from "../find.ts";
 import { loadOnce, type Loaded } from "../load.ts";
 import { ownAgents, CONFIG, envFile, missingPackages, type FullConfig } from "../project.ts";
 import type { Built } from "../run.ts";
-import { CLIENT, PAGES, SERVER, viteConfig, wordsText } from "../vite.ts";
+import { CLIENT, PAGES, readJson, SERVER, viteConfig, wordsText } from "../vite.ts";
 
 /** The files of PGlite, the PostgreSQL that runs inside the process. They can't be bundled. */
 const PGLITE = [
@@ -41,9 +41,15 @@ export async function build(root: string): Promise<void> {
   const files = await bundlePages(root, { things, config, configs }, dist);
   noSecretsIn(root, join(dist, "public"));
   const text = serverText(root, { things, config, configs }, files);
+  const whole = wholeIn(config.parts.map(({ dir }) => join(root, dir)));
+  if (config.files)
+    whole.set(
+      "sharp",
+      createRequire(createRequire(import.meta.url).resolve("@sdk-e/sawhorse-files")),
+    );
   await bundle({
     ...viteConfig({ root, dev: false, things: () => things, server: () => text }),
-    ssr: { noExternal: true, external: ["@electric-sql/pglite", "sharp"] },
+    ssr: { noExternal: true, external: ["@electric-sql/pglite", "sharp", ...whole.keys()] },
     publicDir: false,
     build: {
       ssr: true,
@@ -65,7 +71,7 @@ export async function build(root: string): Promise<void> {
   for (const file of globSync(join(dist, "server*.js")))
     writeFileSync(file, onlyAscii(readFileSync(file, "utf8")));
   addPglite(dist);
-  if (config.files) addSharp(dist);
+  addWhole(dist, whole);
   for (const { made, file } of things) {
     const { folder, home = "" } = made as WithFolder;
     if (folder)
@@ -209,19 +215,41 @@ function addPglite(dist: string): void {
     cpSync(join(from, file), join(dist, "node_modules/@electric-sql/pglite", file));
 }
 
-/** sharp, which resizes pictures, is partly a native program, so it is copied with all it depends on. */
-function addSharp(dist: string): void {
+/** Packages that can't become a part of one file, each with who asks for it. */
+type Whole = Map<string, NodeJS.Require>;
+
+/** Those that a project or one of its add-ons names in its package.json: `"sawhorse": { "whole": ["canvas"] }`. */
+function wholeIn(projects: string[]): Whole {
+  const all: Whole = new Map();
+  for (const project of projects) {
+    const own = join(project, "package.json");
+    if (!existsSync(own)) continue;
+    const packages = Object.keys(readJson(own).dependencies ?? {});
+    const files = packages.map((one) => join(project, "node_modules", one, "package.json"));
+    for (const file of [own, ...files].filter((one) => existsSync(one)))
+      for (const name of readJson(file).sawhorse?.whole ?? [])
+        all.set(name, createRequire(realpathSync(file)));
+  }
+  return all;
+}
+
+/** Copies them with all they depend on: a package that is partly a native program, such as sharp, or that reads files of its own. */
+function addWhole(dist: string, whole: Whole): void {
   const add = (name: string, asked: NodeJS.Require): void => {
     const from = asked.resolve.paths(name)!.find((path) => existsSync(join(path, name)));
     const to = join(dist, "node_modules", name);
     if (!from || existsSync(to)) return;
     cpSync(join(from, name), to, { recursive: true, dereference: true });
     const file = join(realpathSync(join(from, name)), "package.json");
-    const { dependencies, optionalDependencies } = JSON.parse(readFileSync(file, "utf8"));
+    const { dependencies, optionalDependencies } = readJson(file);
     const next = createRequire(file);
     for (const one of Object.keys({ ...dependencies, ...optionalDependencies })) add(one, next);
   };
-  add("sharp", createRequire(createRequire(import.meta.url).resolve("@sdk-e/sawhorse-files")));
+  for (const [name, asked] of whole) {
+    add(name, asked);
+    if (!existsSync(join(dist, "node_modules", name)))
+      throw new SawhorseError("not_configured", `${name} stands in "whole" and isn't installed.`);
+  }
 }
 
 /** Throws when the value of a secret from `.env` is in a script that browsers get. */
