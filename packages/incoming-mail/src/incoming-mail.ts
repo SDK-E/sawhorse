@@ -110,6 +110,7 @@ export const incomingMail = (options: IncomingMailOptions = {}): AddOn => ({
     return {
       things: [receivedMail, receivedFile, take, forgetOf(days), ...reading] as Action[],
       answer,
+      largest: maxSize,
     };
   },
 });

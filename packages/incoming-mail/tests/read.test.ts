@@ -169,3 +169,11 @@ test("a mail in HTML alone reads like one in words", async () => {
   expect(text).toBe("Yes, Friday.");
   expect(whole).toContain("Friday?");
 });
+
+test("a page deep in itself is read as plain words, and quickly", async () => {
+  const html = `${"<div>".repeat(100_000)}Yes, Friday.`;
+  const from = performance.now();
+  const { whole } = await read(letter({ "Content-Type": "text/html" }, html));
+  expect(whole.trim()).toBe("Yes, Friday.");
+  expect(performance.now() - from).toBeLessThan(1_000);
+});

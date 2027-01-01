@@ -1,8 +1,12 @@
 {
   "name": "@sdk-e/sawhorse-incoming-mail",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Mails that people write to a project come in as records, each once, sorted from what machines send",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",
@@ -25,7 +29,7 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 5,
-    "lines": 493
+    "lines": 503
   },
   "scripts": {
     "maker": "maker"

@@ -21,6 +21,10 @@ export interface Reading {
 
 const LONGEST = 100_000;
 const MOST_FILES = 50;
+/** Beyond it a page is read as plain words: its reader would take too long. */
+const DEEPEST = 1_000;
+/** The beginning and the end of each part that can hold others. */
+const PARTS = /<\/?(?!(?:area|br|col|hr|img|input|link|meta|source|wbr)\b)[a-z]/gi;
 /** Smaller pictures in the middle of a text belong to a signature. */
 const SMALL = 10_000;
 /** What only programs read. */
@@ -35,8 +39,20 @@ const mailOf = (one?: { address?: string | undefined }) => short(one?.address, 3
 /** All numbers of mails in a line: `<a@b> <c@d>`. */
 const numbersIn = (line = ""): string[] => line.match(/<[^<>\s]+>/g) ?? [];
 
+/** How far parts of a page stand in each other. People write a few dozen deep. */
+function depthOf(html: string): number {
+  let now = 0;
+  let deepest = 0;
+  for (const [tag] of html.matchAll(PARTS)) {
+    now = Math.max(0, now + (tag[1] === "/" ? -1 : 1));
+    deepest = Math.max(deepest, now);
+  }
+  return deepest;
+}
+
 async function textOf({ text, html }: Email): Promise<string> {
   if (text?.trim() || !html) return clean(text).slice(0, LONGEST);
+  if (depthOf(html) > DEEPEST) return clean(html.replace(/(<[^<>]*>)+/g, " ")).slice(0, LONGEST);
   const { convert } = await import("html-to-text");
   const selectors = [
     { selector: "a", options: { hideLinkHrefIfSameAsText: true } },
