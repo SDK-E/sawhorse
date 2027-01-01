@@ -7,11 +7,14 @@ Makes a part of the framework, checks it, lands changes and publishes them. Run 
 | Begin a part | `maker new part core --floor 1 --says "What it does, in one line"` |
 | Use another part here | `pnpm maker take core` |
 | Know whether all is well | `pnpm maker check`, with `--repair` for layout |
+| See it as a stranger does | `pnpm maker try`, with names such as `web club` for only those |
 | Send your change | commit on a branch, then `pnpm maker send "feat: what users get" --why "who asked"` |
 
 `send` stays until the change is on main and published, or prints what is red. No log to open.
 
 **The road of a change.** The machine lays it on the newest main and tests that. Then it puts it on main, if main has not moved; else it tests again. Two changes on the same line are a COLLISION: merge `origin/main`, repair, `pnpm install`, send again.
+
+**As a stranger.** Before anything of the framework or an add-on is published, the machine packs it, makes every starter and every project in Maker's `trials/` that uses it, and goes through each in a browser, built and in development: each page, each button, each form. An error anywhere is red. A new add-on gets its place in one of those projects.
 
 **The version** follows from the title: `feat` middle, `fix` `perf` `refactor` last, `!` breaks the door, the others publish nothing.
 

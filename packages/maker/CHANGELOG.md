@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.12.0
+
+- every starter and trial project is opened in a browser before anything is published (#22)
+
 ## 0.11.1
 
 - the pages of the packages begin with their name (#20)

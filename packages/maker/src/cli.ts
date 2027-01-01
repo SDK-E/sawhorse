@@ -8,6 +8,7 @@ import { host, newPart } from "./commands/new-part.ts";
 import { mirror } from "./commands/mirror.ts";
 import { publish } from "./commands/publish.ts";
 import { send } from "./commands/send.ts";
+import { tryOut } from "./commands/try.ts";
 import { alike, take } from "./commands/take.ts";
 import { reportRed } from "./report.ts";
 import { Repository } from "./repository.ts";
@@ -51,7 +52,16 @@ const commands: Record<string, Command> = {
   check: {
     says: "[--repair]   all rules and tests of this repository",
     askedBy: "architecture 6",
-    run: () => check(here(), options.repair),
+    // The machine also opens it as a stranger would: nothing is landed or published without.
+    run: async () => {
+      await check(here(), options.repair);
+      if (process.env["MAKER_PULL"]) await tryOut(here());
+    },
+  },
+  try: {
+    says: "[project ...]   opens every starter and trial project in a browser, with this version as a stranger installs it",
+    askedBy: "the owner, 1 January 2027: two versions went out with pages that came empty",
+    run: () => tryOut(here(), rest),
   },
   send: {
     says: '"feat: <what>" [--why "<text>"]   sends this branch and waits until it is landed or red',

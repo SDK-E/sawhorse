@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-maker",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "description": "Makes, checks, lands, publishes and takes the parts of the framework.",
   "license": "MIT",
   "author": {
@@ -24,6 +24,7 @@
   "files": [
     "dist",
     "skeletons",
+    "trials",
     "tsconfig.json",
     "oxlint.json",
     "GUIDE.md",
@@ -50,6 +51,7 @@
     "@types/node": "26.6.12",
     "oxfmt": "0.84.0",
     "oxlint": "1.99.0",
+    "playwright-core": "^1.66.1",
     "semver": "7.8.6",
     "typescript": "7.1.2",
     "vitest": "5.1.2"
