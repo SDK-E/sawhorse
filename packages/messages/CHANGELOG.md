@@ -1,5 +1,9 @@
 # What changed in messages
 
+## 0.9.1
+
+- push goes to the services of browsers (#20)
+
 ## 0.9.0
 
 - a message says in whose name its mail comes, and where an answer goes (#15)

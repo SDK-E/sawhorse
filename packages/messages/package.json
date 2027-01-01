@@ -1,8 +1,12 @@
 {
   "name": "@sdk-e/sawhorse-messages",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Tells people what happened, where they are: inbox, mail, push, any other way a project brings, their choices, and yes or no from a message",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",

@@ -17,8 +17,10 @@ export const stop = inner("stop-mails", 1, ({ owner, off }: { owner: string; off
   choose(owner, {}, [off]),
 );
 
-/** A browser gives an address of its maker's push service. Never one inside our own network. */
-const endpoint = z.url({ protocol: /^https$/, hostname: z.regexes.domain });
+/** A browser gives an address of its maker's push service. We call nobody else. */
+const SERVICES =
+  /^(fcm\.googleapis\.com|([\w-]+\.)+(push\.services\.mozilla|push\.apple|notify\.windows)\.com)$/;
+const endpoint = z.url({ protocol: /^https$/, hostname: SERVICES });
 const browser = z.object({ endpoint, keys: z.object({ p256dh: z.string(), auth: z.string() }) });
 
 /** What a person does with what they are told: buttons of the inbox, and of any other page. */

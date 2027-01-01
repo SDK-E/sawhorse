@@ -21,7 +21,7 @@ test("push: a browser can read it, one that is gone is forgotten, and then a mai
     (
       await house.press("ana", "connect-notifications", {
         channel: "push",
-        browser: { endpoint: "https://push.example.test/x", keys },
+        browser: { endpoint: "https://fcm.googleapis.com/x", keys },
       })
     ).status,
   ).toBe("done");
@@ -67,4 +67,5 @@ test("push: only an address outside of our own network is taken", async () => {
   expect(await refused("http://push.example.test/x")).toBe("invalid_input");
   expect(await refused("https://127.0.0.1/x")).toBe("invalid_input");
   expect(await refused("https://localhost/x")).toBe("invalid_input");
+  expect(await refused("https://push.example.test/x")).toBe("invalid_input");
 });
