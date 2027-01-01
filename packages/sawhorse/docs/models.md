@@ -80,7 +80,8 @@ Each is a Zod type: `.optional()`, `.default(…)`, `.min(…)`. `.meta({ title:
 | `create(values)` | gives the record |
 | `put(values)` | makes it, or changes the one that is the same by `unique`. What you don't name stays as it was. For what is sent twice or counted anew each night |
 | `get(id, { with })` | the record, or the error `not_found`: also for one this person may not see |
-| `list({ where, with, order, limit, skip })` | the newest first. Without a `limit` you get 100, and the log says so when there are more. `limit: Infinity` gives all there are: for a sum or a file |
+| `list({ where, with, order, limit, skip })` | the newest first. Without a `limit` it gives up to 100; see "Long lists" |
+| `each({ where, with })` | everything, one record after the other, for work on many: `for await (const tool of gardenTool.each())` |
 | `count(where)` | how many |
 | `change(id, values, where)` | `null` empties a field |
 | `remove(id)` | |
@@ -90,6 +91,12 @@ Every record has an `owner` too: whoever asked. What you make in `asProject` has
 `where: { out: false, kind: ["hand", "motor"], price: { above: 5, below: 20 }, name: { has: "saw" } }`. Comparisons: `not` `above` `below` `from` `to` `has`.
 
 **Two at once.** `change(id, { out: true }, { out: false })` only happens while it is still in. Of twenty people who press together one gets it, the others get `conflict`. Never read first and write after.
+
+**Long lists.** A list never gives fewer than there are without a word. Are there more than 100 and you named no `limit`, that is an error while you build and in tests, and a clear line in the log once the project is live. Say what you mean:
+
+- `limit: Infinity` brings all: for a sum or a file.
+- `each()` goes through everything in pieces of 500, in an order of its own, and holds only one piece at a time: for a nightly job over a hundred thousand.
+- `limit: 20` is the first twenty, and nothing more is said. With 100 or above the log still tells you when there were more: `skip` beside it says that you turn pages.
 
 All that an action writes is kept together with its end, or nothing of it. Before a `step` or `call`, put it into a step of its own: `step("take", () => gardenTool.change(…))`.
 
@@ -124,7 +131,7 @@ await bed.list({
 await plant.list({ where: { bed: { sunny: true } }, order: "bed.name" }); // asked of the bed
 ```
 
-The names on the left are yours. Leads one model to the other by several links, `by: "from"` says which. The same goes in `useList`, and that list also changes when a bed does. Everybody only gets what they may see: a link to a record of somebody else is `undefined`, its fields can't be asked for, and it isn't counted. So write `plant.bed?.name`.
+What comes along is a list like any other: of more than 100 you name the `limit`. `Infinity` brings all; on a page that ends at 1,000 for each record, and above it you get an error. The names on the left are yours. Leads one model to the other by several links, `by: "from"` says which. The same goes in `useList`, and that list also changes when a bed does. Everybody only gets what they may see: a link to a record of somebody else is `undefined`, its fields can't be asked for, and it isn't counted. So write `plant.bed?.name`.
 
 ## Never two at the same time
 

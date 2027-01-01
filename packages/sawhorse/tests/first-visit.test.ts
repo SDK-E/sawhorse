@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
+import { markdownModule } from "../src/markdown.ts";
 import { viteConfig } from "../src/vite.ts";
 
 it("gets the pages of add-ons ready before anybody opens one, so that the first visit isn't loaded twice", () => {
@@ -30,4 +31,11 @@ it("gets the pages of add-ons ready before anybody opens one, so that the first 
     "map/page",
     "map/pages/*",
   ]);
+});
+
+it("takes nothing into a page made of Markdown that isn't ready yet", () => {
+  const from = [...markdownModule("# Hello", true).matchAll(/from "([^"]+)"/g)].map(
+    ([, one]) => one,
+  );
+  expect(from).toEqual(["sawhorse/jsx-runtime", "sawhorse/react"]);
 });

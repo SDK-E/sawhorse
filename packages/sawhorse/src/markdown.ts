@@ -20,7 +20,7 @@ export function markdownModule(file: string, isPage: boolean): string {
   const about = Object.fromEntries([...above].map(([, name, said]) => [name, said]));
   const html = JSON.stringify(words.parse(file.replace(FRONT_MATTER, "")));
   const text = `jsx("div", { className: "s-words", dangerouslySetInnerHTML: { __html: ${html} } })`;
-  return `import { jsx } from "react/jsx-runtime";
+  return `import { jsx } from "sawhorse/jsx-runtime";
 import { Page } from "sawhorse/react";
 export const about = ${JSON.stringify(about)};
 export default () => ${isPage ? `jsx(Page, { title: about.title, description: about.description, children: ${text} })` : text};`;

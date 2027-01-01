@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.66.0
+
+- a list never gives fewer than there are without a word (#117)
+
 ## 0.65.0
 
 - an organization can have more than a hundred members, and a file is open only while somebody reads it (#116)
