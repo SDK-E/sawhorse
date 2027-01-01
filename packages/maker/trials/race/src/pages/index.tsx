@@ -10,6 +10,7 @@ export default function Race() {
   return (
     <Page title="Race">
       <Button onPress={() => void start.run()}>Begin</Button>
+      <Button href="/map">Where there is water</Button>
       {rows.map((one) => (
         <p key={one.id}>
           {one.name} {one.typed}{" "}

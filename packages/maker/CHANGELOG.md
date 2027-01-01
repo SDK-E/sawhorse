@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.22.0
+
+- trials with maps, codes to read and a form kept free of robots (#34)
+
 ## 0.21.0
 
 - every upgrade is tried as a person, and versions that did harm are marked (#33)

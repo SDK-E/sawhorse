@@ -3,6 +3,7 @@ import { admin } from "@sdk-e/sawhorse-admin";
 import { calendarFeeds } from "@sdk-e/sawhorse-calendar-feeds";
 import { charts } from "@sdk-e/sawhorse-charts";
 import { outgoingWebhooks } from "@sdk-e/sawhorse-outgoing-webhooks";
+import { qrCodes } from "@sdk-e/sawhorse-qr-codes";
 import { settings } from "@sdk-e/sawhorse-settings";
 import { spreadsheets } from "@sdk-e/sawhorse-spreadsheets";
 import { config } from "sawhorse";
@@ -19,6 +20,7 @@ export default config({
     calendarFeeds({ feeds: [evenings] }),
     charts(),
     outgoingWebhooks({ events: { "idea.created": idea.created() } }),
+    qrCodes(),
     settings(values),
     spreadsheets({ fill: ["create-contact"] }),
   ],
