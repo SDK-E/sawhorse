@@ -188,7 +188,7 @@ export const renewing = (look: Look, options?: LateOptions): Action<any>[] => {
       schedule: "every 10 minutes",
       execute: async (_, { read, calls }) => {
         const where = { next: { to: ago(0) } };
-        const due = await read(() => subscription.list({ where, order: "next", limit: 1000 }));
+        const due = await read(() => subscription.list({ where, order: "next", limit: Infinity }));
         await calls(due.map(({ id }) => ({ action: renew, input: { id }, key: id })));
       },
     }),

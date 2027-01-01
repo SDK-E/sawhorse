@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-money",
-  "version": "0.12.0",
+  "version": "0.12.1",
   "description": "Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in",
   "license": "MIT",
   "author": {
@@ -43,15 +43,15 @@
   },
   "devDependencies": {
     "@embedded-postgres/linux-x64": "18.7.0-beta.19",
-    "@sdk-e/sawhorse-core": "0.44.6",
-    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@sdk-e/sawhorse-core": "0.47.0",
+    "@sdk-e/sawhorse-maker": "0.14.1",
     "@types/pg": "8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sawhorse": "0.59.5"
+    "sawhorse": "0.66.0"
   },
   "peerDependencies": {
-    "sawhorse": ">=0.18.0"
+    "sawhorse": ">=0.66.0"
   },
   "keywords": [
     "sawhorse-add-on"

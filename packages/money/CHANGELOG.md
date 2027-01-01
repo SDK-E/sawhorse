@@ -1,5 +1,9 @@
 # What changed in money
 
+## 0.12.1
+
+- more than a thousand open payments keep none from being looked at (#18)
+
 ## 0.12.0
 
 - a payment can be held to some ways of paying, such as by bank only (#17)

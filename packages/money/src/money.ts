@@ -30,10 +30,10 @@ const again = (look: Look, leaving: readonly (readonly [Leaving, Send])[]) =>
     schedule: "every 10 minutes",
     execute: async (_, { read, calls }) => {
       const where = { status: "open", session: { not: null } } as const;
-      const open = await read(() => payment.list({ where, order: "created", limit: 1000 }));
+      const open = await read(() => payment.list({ where, order: "created", limit: Infinity }));
       await calls(open.map(({ id }) => ({ action: look, input: { id, how: "look" }, key: id })));
       for (const [kept, action] of leaving) {
-        const asked = await read(() => kept.list({ where: { status: "asked" }, limit: 1000 }));
+        const asked = await read(() => kept.list({ where: { status: "asked" }, limit: Infinity }));
         await calls(asked.map(({ id }) => ({ action, input: { id }, key: id })));
       }
     },

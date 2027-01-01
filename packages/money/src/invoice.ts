@@ -63,7 +63,7 @@ async function creditOf({ id, payment: of, price }: Refund, by: InvoiceOptions) 
   const { number: corrects, ...first } = await invoiceOf(await payment.get(of), by);
   const numbered = await numberOf(by); // from here on, nobody else writes one
   const where = { payment: of, corrects: { not: null } };
-  const earlier = await invoice.list({ where, limit: 1000 });
+  const earlier = await invoice.list({ where, limit: Infinity });
   const before = earlier.map((one) => minus(one.price));
   const rates = first.taxes.map((one) => ({ rate: one.rate, amount: amountOf(one.price).amount }));
   const { currency } = amountOf(price);
