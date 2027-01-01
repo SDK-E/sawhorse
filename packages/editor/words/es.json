@@ -1,0 +1,17 @@
+{
+  "Bold": "Negrita",
+  "Italic": "Cursiva",
+  "Link": "Enlace",
+  "Heading": "Título",
+  "Small heading": "Título pequeño",
+  "List": "Lista",
+  "Numbered list": "Lista numerada",
+  "To-do list": "Lista de tareas",
+  "Quote": "Cita",
+  "Code": "Código",
+  "Undo": "Deshacer",
+  "Redo": "Rehacer",
+  "Formatting": "Formato",
+  "Address of the link": "Dirección del enlace",
+  "No link": "Sin enlace"
+}

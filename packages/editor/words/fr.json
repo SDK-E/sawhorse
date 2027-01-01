@@ -1,0 +1,17 @@
+{
+  "Bold": "Gras",
+  "Italic": "Italique",
+  "Link": "Lien",
+  "Heading": "Titre",
+  "Small heading": "Petit titre",
+  "List": "Liste",
+  "Numbered list": "Liste numérotée",
+  "To-do list": "Liste de tâches",
+  "Quote": "Citation",
+  "Code": "Code",
+  "Undo": "Annuler",
+  "Redo": "Rétablir",
+  "Formatting": "Mise en forme",
+  "Address of the link": "Adresse du lien",
+  "No link": "Sans lien"
+}

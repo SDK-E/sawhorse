@@ -1,0 +1,17 @@
+{
+  "Bold": "Fett",
+  "Italic": "Kursiv",
+  "Link": "Link",
+  "Heading": "Überschrift",
+  "Small heading": "Kleine Überschrift",
+  "List": "Liste",
+  "Numbered list": "Nummerierte Liste",
+  "To-do list": "Aufgabenliste",
+  "Quote": "Zitat",
+  "Code": "Code",
+  "Undo": "Rückgängig",
+  "Redo": "Wiederholen",
+  "Formatting": "Formatierung",
+  "Address of the link": "Adresse des Links",
+  "No link": "Kein Link"
+}
