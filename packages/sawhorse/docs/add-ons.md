@@ -18,7 +18,7 @@ export default config({ addOns: [map()] });
 
 That is all. Its tools, models and addresses are there, its tables are made, and `pnpm sawhorse doctor` says which settings it needs.
 
-These exist: a map for search engines and feeds (`sawhorse docs seo`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
+These exist: a map for search engines and feeds (`sawhorse docs seo`), files of Excel and CSV, out and in (`sawhorse docs spreadsheets`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
 
 ## Write one
 

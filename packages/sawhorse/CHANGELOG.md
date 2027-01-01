@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.64.0
+
+- a table sorts by a press on a column, and filters stand above it (#113)
+
 ## 0.63.1
 
 - pages that hold on to the rows of a list are drawn again, such as all pages of a project with settings (#112)

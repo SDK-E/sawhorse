@@ -126,6 +126,7 @@ The admin and the account page in this picture are add-ons. Install one with `pn
 | [search](https://github.com/SDK-E/sawhorse/tree/main/packages/search) | One search over everything a person may read |
 | [seo](https://github.com/SDK-E/sawhorse/tree/main/packages/seo) | A sitemap, `robots.txt` and feeds, made from your pages and models |
 | [settings](https://github.com/SDK-E/sawhorse/tree/main/packages/settings) | Settings, texts and switches that an administrator changes while the app runs |
+| [spreadsheets](https://github.com/SDK-E/sawhorse/tree/main/packages/spreadsheets) | Any list as an Excel or CSV file, and files that people bring as records, each line checked first |
 | [stripe](https://github.com/SDK-E/sawhorse/tree/main/packages/stripe) | Stripe as the company behind the payments of `money` |
 
 Anybody can [write one and publish it](https://sawhorse.sdk.enterprises/docs/add-ons) without asking us.

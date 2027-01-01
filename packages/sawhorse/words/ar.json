@@ -130,5 +130,9 @@
   "Sign in once more": "سجّل الدخول مرة أخرى",
   "Sign in once more for this.": "سجّل الدخول مرة أخرى من أجل هذا.",
   "This is important, so we make sure that it is you.": "هذا مهم، لذلك نتأكد من أنك أنت.",
-  "Only you own {0}. Make somebody else its owner first.": "أنت المالك الوحيد لـ {0}. اجعل شخصًا آخر مالكًا أولًا."
+  "Only you own {0}. Make somebody else its owner first.": "أنت المالك الوحيد لـ {0}. اجعل شخصًا آخر مالكًا أولًا.",
+  "All": "الكل",
+  "Filter": "تصفية",
+  "from": "من",
+  "to": "إلى"
 }

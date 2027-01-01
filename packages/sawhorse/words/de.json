@@ -130,5 +130,9 @@
   "Sign in once more": "Melde dich noch einmal an",
   "Sign in once more for this.": "Melde dich dafür noch einmal an.",
   "This is important, so we make sure that it is you.": "Das ist wichtig, deshalb prüfen wir, ob du es bist.",
-  "Only you own {0}. Make somebody else its owner first.": "Nur du bist Inhaber von {0}. Mach zuerst jemand anderen zum Inhaber."
+  "Only you own {0}. Make somebody else its owner first.": "Nur du bist Inhaber von {0}. Mach zuerst jemand anderen zum Inhaber.",
+  "All": "Alle",
+  "Filter": "Filtern",
+  "from": "von",
+  "to": "bis"
 }
