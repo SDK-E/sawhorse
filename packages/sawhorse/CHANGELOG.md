@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.16
+
+- the newest core, people and messages (#103)
+
 ## 0.59.15
 
 - each part of a project may have languages of its own (#102)
