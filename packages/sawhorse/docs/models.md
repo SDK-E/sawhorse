@@ -65,7 +65,7 @@ export const lendTool = action({
 
 ## Fields
 
-`text` `longText` `number` `money` `boolean` `date` ("2026-12-31") `time` ("2026-12-31T18:00:00Z") `clock` ("17:30") `color` ("#0a7d4f") `choice("a", "b")` `list(field.text())` `person` `file` `image` `link(gardenTool)`. Files: `sawhorse docs files`.
+`text` `longText` `number` `money` `boolean` `date` ("2026-12-31") `time` ("2026-12-31T18:00:00Z") `clock` ("17:30") `color` ("#0a7d4f") `position` (`{ latitude: 48.8584, longitude: 2.2945 }`) `choice("a", "b")` `list(field.text())` `person` `file` `image` `link(gardenTool)`. Files: `sawhorse docs files`.
 
 A group is `z.object({ opens: field.clock() })`, and `list` takes one too: a form draws both, with lines to add, move and take out.
 
@@ -97,6 +97,8 @@ Found by the fields that stand first, ordered by the one after them, `-` for the
 Every record has an `owner` too: whoever asked. What you make in `asProject` has none, so only the project finds it again: name one, `create({ …, owner: who })`, with `who` from the context. It works in `where` and in `unique` like a field: `unique: [["game", "owner"]]` is one for each person.
 
 `where: { out: false, kind: ["hand", "motor"], price: { above: 5, below: 20 }, name: { has: "saw" } }`. Comparisons: `not` `above` `below` `from` `to` `has`.
+
+What lies near a place: `where: { at: { near: here, within: 5 } }` gives what is at most five kilometres from `here`, as the crow flies, for a field `at: field.position()`.
 
 **Two at once.** `change(id, { out: true }, { out: false })` only happens while it is still in. Of twenty people who press together one gets it, the others get `conflict`. Never read first and write after.
 

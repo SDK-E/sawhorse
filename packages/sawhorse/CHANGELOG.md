@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.73.2
+
+- files of a database from before open again after an upgrade (#127)
+
 ## 0.73.1
 
 - secondTry is in sawhorse/react, as the docs say (#126)
