@@ -192,6 +192,7 @@ export async function dev(
       http.close().closeAllConnections();
       await vite.close();
       await machine.close();
+      await all.end();
     },
   };
 }

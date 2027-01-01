@@ -18,7 +18,7 @@ export default config({ addOns: [map()] });
 
 That is all. Its tools, models and addresses are there, its tables are made, and `pnpm sawhorse doctor` says which settings it needs.
 
-These exist: a map for search engines and feeds (`sawhorse docs seo`), files of Excel and CSV, out and in (`sawhorse docs spreadsheets`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
+These exist: a map for search engines and feeds (`sawhorse docs seo`), files of Excel and CSV, out and in (`sawhorse docs spreadsheets`), charts (`sawhorse docs charts`), errors and measures sent to where you look (`sawhorse docs telemetry`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
 
 ## Write one
 
@@ -77,6 +77,7 @@ What `begin` gives back, all of it optional:
 | `answer(request, whoAsks)` | answers `/api/<name>` and all below it, for every method, with the body unread. Nothing was asked before: no cookie, no key. `await whoAsks()` gives `{ who }`, a guest as `"guest:…"`, and throws when guests may not come in |
 | `serves`                   | where it answers too, outside of `/api/<name>`: `["/robots.txt", "/maps/:place"]` |
 | `ready()`                  | runs when the tables are there                                                                                                                                                                                                          |
+| `end()`                    | runs before the program stops, to send what is left. It has three seconds |
 
 What it gets in `here`:
 
@@ -89,6 +90,27 @@ What it gets in `here`:
 | `pages()`                     | the project's own pages, each with its `path`, `/orders/:id`, and its `languages` |
 | `emailOf(who)` `having(role)` | the mail address of a person, all with a role                                                                            |
 | `show`                        | only there in development: call it with what would leave, and send nothing                                             |
+
+## Listen in
+
+Whoever measures, counts or writes down elsewhere hears what happens over [Node's own channels](https://nodejs.org/api/diagnostics_channel.html). Nothing has to be switched on, and as long as nobody listens it costs nothing.
+
+```ts
+import { subscribe, tracingChannel } from "node:diagnostics_channel";
+
+tracingChannel("sawhorse:call").subscribe({
+  asyncEnd: (told) => count((told as { name: string }).name),
+});
+subscribe("sawhorse:error", (told) => tellSomebody(told));
+```
+
+| | |
+|---|---|
+| `sawhorse:request` | begin and end of each request: `method`, `path`, and at the end `status` |
+| `sawhorse:call` | begin and end of each action, job, listener, workflow and agent: `id`, `parent`, `name`, `kind`, `tries`, and at the end `how` (`done`, `failed`, `queued` for once more) and the `error` |
+| `sawhorse:error` | each error nobody was meant to read: `error`, `where` |
+
+None of them says who it was or what was in it. `path` is the address without what stands behind a `?`, so a record's id can be in it.
 
 ## A way to reach people
 

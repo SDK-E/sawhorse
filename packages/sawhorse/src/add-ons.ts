@@ -1,3 +1,4 @@
+import { tracingChannel } from "node:diagnostics_channel";
 import { SawhorseError, type Action, type Machine, type Model } from "@sdk-e/sawhorse-core";
 import type { Sender } from "@sdk-e/sawhorse-core/http";
 import type { AuthConfig, People } from "@sdk-e/sawhorse-people";
@@ -35,6 +36,8 @@ export interface Addition {
   serves?: readonly string[];
   /** Once the tables are made. */
   ready?: () => Promise<unknown>;
+  /** Before the program stops: to send what is left. It has three seconds. */
+  end?: () => Promise<unknown>;
 }
 /** A package that adds to a project. It stands in `addOns` of the configuration. */
 export interface AddOn {
@@ -73,6 +76,18 @@ const limited = (maxSize: number) =>
       throw new SawhorseError("invalid_input", "This is too big.", { status: 413 });
     },
   });
+
+const requests = tracingChannel("sawhorse:request");
+/** Node's own way of listening in: whoever measures hears of each request. Without what was asked, for that may be somebody's. */
+const told: MiddlewareHandler = async (context, next) => {
+  const { method, path } = context.req;
+  const about = { method, path, status: 0 };
+  const answer = async () => {
+    await next();
+    about.status = context.res.status;
+  };
+  await requests.tracePromise(answer, about);
+};
 
 /** What a browser is told with every answer that doesn't say it itself. */
 const SAFELY = {
@@ -133,7 +148,8 @@ export async function withAddOns(
   const here: Host = { ...people, ...about, pages: () => ownPages(paths(), config) };
   const before = new Hono();
   const ready: Addition["ready"][] = [];
-  before.use(safely(config));
+  const ends: Addition["end"][] = [];
+  before.use(told, safely(config));
   before.onError((error, { req }) => failed(error, req.path));
   for (const { name: by, begin, maxSize = 1_000_000 } of addOns) {
     const added = await begin(here);
@@ -142,6 +158,7 @@ export async function withAddOns(
     );
     things = withoutDoubles([...things, ...brought]);
     ready.push(added.ready);
+    ends.push(added.end);
     const { answer, serves = [] } = added;
     if (!answer) continue;
     for (const at of [`/api/${by}/*`, ...serves]) {
@@ -159,6 +176,10 @@ export async function withAddOns(
         careful,
       );
       for (const one of ready) await one?.();
+    },
+    async end() {
+      const all = Promise.allSettled(ends.map((one) => one?.()));
+      await Promise.race([all, new Promise((done) => setTimeout(done, 3000).unref())]);
     },
   };
 }

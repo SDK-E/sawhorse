@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.67.0
+
+- sums on a page, and add-ons hear what happens (#118)
+
 ## 0.66.0
 
 - a list never gives fewer than there are without a word (#117)

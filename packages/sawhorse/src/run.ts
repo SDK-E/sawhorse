@@ -97,6 +97,7 @@ async function run(built: Built): Promise<void> {
     server.close();
     if ("closeAllConnections" in server) server.closeAllConnections();
     await machine.close();
+    await whole.end();
     process.exit(0);
   };
   for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => void stop());

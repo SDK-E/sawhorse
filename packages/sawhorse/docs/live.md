@@ -63,6 +63,10 @@ Several projects can stand on one PostgreSQL, each with a database and an accoun
 
 Run it as often as you like on one PostgreSQL: the programs share the work. When one dies, the others take over what it was doing after about four seconds, or eleven when its whole machine went silent, and nothing that was written down is done again. Should it come back, what it still says counts for nothing.
 
+## See what goes wrong
+
+Errors stand in the log of the program, `docker logs` or `journalctl`. To have them come to you, with how long each page and action takes, take the add-on `telemetry`: `sawhorse docs telemetry`.
+
 ## What every answer says
 
 A browser is told to open the project only over `https` from now on, to trust no file to be something else than it says, and to show no page of it in a frame of another site: there a press could mean something other than it seems. A page that is made to stand elsewhere, such as a chat in the corner of a shop, is named in the configuration, with its whole address. All below it may too:

@@ -1,5 +1,10 @@
 import type { Model, z } from "./index.ts";
-import { type Listed, useList as useRows } from "@sdk-e/sawhorse-screens/live";
+import {
+  type Grouped,
+  type Listed,
+  useGroups as useSums,
+  useList as useRows,
+} from "@sdk-e/sawhorse-screens/live";
 
 /** What a page is made of: the parts that talk to the server by themselves, and the kit under them. */
 export * from "@sdk-e/sawhorse-screens";
@@ -29,6 +34,7 @@ export {
   type ChatProps,
   type HistoryProps,
   type Doing,
+  type Grouped,
   type Listed,
 } from "@sdk-e/sawhorse-screens/live";
 /** Who is signed in here, and signing in with a passkey on a page of your own. */
@@ -50,3 +56,16 @@ export const useList = useRows as <F extends z.ZodRawShape, const W extends With
   model: Model<F>,
   options?: Parameters<typeof model.list<W>>[0],
 ) => Omit<Listed<Model<F>>, "rows"> & { rows: Awaited<ReturnType<typeof model.list<W>>> };
+
+type Asks<F extends z.ZodRawShape> = NonNullable<Parameters<Model<F>["groups"]>[0]>;
+/** One of what may stand alone or in a list. */
+type One<T> = Extract<T, string>;
+/** Counts and sums of the records this person may see. They change by themselves when anybody changes one. */
+export const useGroups = useSums as <
+  F extends z.ZodRawShape,
+  const B extends One<Asks<F>["by"]> = never,
+  const S extends One<Asks<F>["sum"]> = never,
+>(
+  model: Model<F>,
+  options?: Parameters<typeof model.groups<B, S>>[0],
+) => Grouped<Model<F>, Awaited<ReturnType<typeof model.groups<B, S>>>[number]>;

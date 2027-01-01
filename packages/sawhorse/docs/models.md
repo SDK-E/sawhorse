@@ -209,6 +209,17 @@ The number is the `id` in the answer of an action. Claude and other programs ove
 
 What went with a removed record comes back with it.
 
+**Counts and sums.** `groups` adds up in the database, in groups of what the records have in common:
+
+```ts
+await sale.groups({ by: ["paidOn:month", "kind"], sum: "price" });
+// [{ paidOn: "2027-01", kind: "book", count: 12, price: 340.5 }, …]
+```
+
+`by` takes fields, and a day or a time with a step: `day`, `week`, `month`, `quarter` or `year`. The groups stand in the order of `by`, and a field that is empty in all of a group is left out of it. Without `by` there is one group, also when nothing is there: `[{ count: 0, price: 0 }]`. `sum` takes numbers and money, one or a list. `where` is that of a list. `zone: "Europe/Paris"` says where a day begins, without it that is UTC. `names: true` adds what people call a link. A month in which nothing happened has no group: a chart draws it as nothing.
+
+As everywhere, each person gets the sums of what they may see. Money whose currency stands in a field of its own has to be grouped by that field, so that nobody adds dollars to yen. More than 10,000 groups are an error. On a page it is `useGroups`, and an agent gets `sale.tools.groups`.
+
 **What became of a record.** `plant.history(id)` gives its changes, the newest first: `{ at, by, action, agent, before, after }`. `by` is a person, or `null` for the project itself, and `agent` says who did it in their name. Only who may change a record sees them. On a page it is one line:
 
 ```tsx

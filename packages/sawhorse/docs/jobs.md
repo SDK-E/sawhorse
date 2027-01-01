@@ -19,6 +19,32 @@ export const overdueTools = job({
 
 `"every day at 8:00"`, `"every monday and friday at 9:30"`, `"every 10 minutes"`, `"every hour"`, or five fields as cron has them. Without `timeZone` it is UTC. It runs once, also when several programs serve the project. If nothing ran at that time, it is made up for once. If the last one is still at work, this one is left out. `pnpm sawhorse run overdue-tools` does it now.
 
+## For many records
+
+One call for each record, and not a loop: `calls` begins them all. One that fails is tried again by itself and keeps none of the others waiting, and after a crash only those go on that weren't done.
+
+```ts
+// src/jobs/remind-everybody.ts
+import { job } from "sawhorse";
+import { remind } from "../actions/remind.ts";
+import { loan } from "../models/loan.ts";
+
+export const remindEverybody = job({
+  name: "remind-everybody",
+  schedule: "every day at 8:00",
+  execute: async (_, { read, calls }) => {
+    const late = await read(async () => {
+      const all = await loan.list({ where: { back: null }, limit: Infinity });
+      return all.map(({ id }) => id);
+    });
+    const made = await calls(late.map((id) => ({ action: remind, input: { id }, key: id })));
+    return { reminded: made.filter((one) => !(one instanceof Error)).length };
+  },
+});
+```
+
+`read` keeps what was read, so that the job goes on with the same records after a crash. `calls` gives what each call gave, in the same order, and in place of a failed one its error. In a loop with `await`, the first record that throws ends the job, and all after it wait for the next time.
+
 ## After a change
 
 ```ts

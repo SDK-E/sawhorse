@@ -1,3 +1,4 @@
+import { channel } from "node:diagnostics_channel";
 import { SawhorseError } from "@sdk-e/sawhorse-core";
 
 /** What PostgreSQL and Node say when the database isn't there, refuses the connection or doesn't know the user. */
@@ -11,9 +12,11 @@ export function repairOf(error: unknown): string | undefined {
   if (!UNREACHABLE.has(code)) return undefined;
   return `The database doesn't let us in: ${message || code}. DATABASE_URL says where it is.`;
 }
+const errors = channel("sawhorse:error");
 /** An error that wasn't thrown for the visitor to read. It is logged, and the visitor gets this sentence and no details. */
 export function unexpected(error: unknown, where: string): SawhorseError {
   console.error(`${where}:`, error);
+  errors.publish({ error, where });
   const words = "Something went wrong here. It is written down. Please try again later.";
   return new SawhorseError("unexpected", words);
 }

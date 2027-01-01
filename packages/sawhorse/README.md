@@ -118,6 +118,7 @@ The admin and the account page in this picture are add-ons. Install one with `pn
 | --- | --- |
 | [accounts](https://github.com/SDK-E/sawhorse/tree/main/packages/accounts) | Pages where people change their name, passkeys, devices and keys, get a copy of their data or delete their account |
 | [admin](https://github.com/SDK-E/sawhorse/tree/main/packages/admin) | Tables and forms for every model, what failed, what waits for a yes, and what your agents cost |
+| [charts](https://github.com/SDK-E/sawhorse/tree/main/packages/charts) | Sums of your records as charts: over time, by kind, always up to date |
 | [chats](https://github.com/SDK-E/sawhorse/tree/main/packages/chats) | Your agents in Slack, Telegram and other chats |
 | [identity](https://github.com/SDK-E/sawhorse/tree/main/packages/identity) | Your app as the login for other programs, by OpenID Connect |
 | [incoming-mail](https://github.com/SDK-E/sawhorse/tree/main/packages/incoming-mail) | Mail that people write to your app becomes records |
@@ -128,6 +129,7 @@ The admin and the account page in this picture are add-ons. Install one with `pn
 | [settings](https://github.com/SDK-E/sawhorse/tree/main/packages/settings) | Settings, texts and switches that an administrator changes while the app runs |
 | [spreadsheets](https://github.com/SDK-E/sawhorse/tree/main/packages/spreadsheets) | Any list as an Excel or CSV file, and files that people bring as records, each line checked first |
 | [stripe](https://github.com/SDK-E/sawhorse/tree/main/packages/stripe) | Stripe as the company behind the payments of `money` |
+| [telemetry](https://github.com/SDK-E/sawhorse/tree/main/packages/telemetry) | Errors sent to Sentry or GlitchTip, and how long everything takes to any OpenTelemetry service |
 
 Anybody can [write one and publish it](https://sawhorse.sdk.enterprises/docs/add-ons) without asking us.
 
