@@ -1,8 +1,12 @@
 {
   "name": "@sdk-e/sawhorse-people",
-  "version": "0.17.2",
+  "version": "0.17.3",
   "description": "Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",
@@ -27,7 +31,7 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 3,
-    "lines": 679
+    "lines": 708
   },
   "scripts": {
     "maker": "maker"

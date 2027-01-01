@@ -1,12 +1,12 @@
 import type { Machine } from "@sdk-e/sawhorse-core";
 import { poolOf } from "@sdk-e/sawhorse-core/part";
 import { betterAuth, type BetterAuthOptions, type GenericEndpointContext } from "better-auth";
-import { APIError, createAuthMiddleware } from "better-auth/api";
+import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { getMigrations } from "better-auth/db/migration";
 import { PostgresDialect } from "kysely";
 import { providersOf, type AuthConfig, type SendMail } from "./config.ts";
 import { pluginsOf } from "./plugins.ts";
-import { END_OLD_SESSION, SETUP, followText, LAST_ORGANIZATION, COUNT_CODE } from "./tables.ts";
+import { END_OLD_SESSION, SETUP, followText, LAST_ORGANIZATION, COUNT_MAIL } from "./tables.ts";
 
 /** Plugins of Better Auth, which add-ons may bring. */
 export type Plugins = NonNullable<BetterAuthOptions["plugins"]>;
@@ -64,6 +64,21 @@ function hooksOf(machine: Machine, { roles = {}, organizations }: AuthConfig): H
 
 type Ready = Omit<PeopleOptions, "plugins"> & { secret: string; plugins: Plugins };
 
+/** What sends a code to an address. */
+const SENDS = /^(?=.*email-otp).*(send|request|forget)-/;
+/** A code could give an account a password. Without sign-in by password nobody needs one. */
+const PASSWORDS = [
+  "email-otp/request-password-reset",
+  "email-otp/reset-password",
+  "forget-password/email-otp",
+];
+
+/** One more mail to this address, or from this person, within an hour. */
+async function countMail(machine: Machine, whose: string, most: number, message: string) {
+  const [is] = await machine.rows<{ many: number }>(COUNT_MAIL, [whose]);
+  if (is!.many > most) throw new APIError("TOO_MANY_REQUESTS", { message });
+}
+
 type Count = { window: number; max: number };
 /** Every page reads who is there and where they work, so an office behind one address would soon see empty pages. Only what somebody does is counted. */
 const unlessReading = ({ method, headers }: Request, usual: Count): Count | false =>
@@ -79,20 +94,38 @@ function options(given: Ready, secure: boolean): BetterAuthOptions {
     socialProviders: providersOf(auth, dev),
     session: { expiresIn: 60 * 60 * 24 * 30, freshAge: 0 }, // `FRESH_ONLY` in mine.ts asks for ten minutes instead
     rateLimit: { enabled: !dev, storage: "database", customRules: { "/**": unlessReading } },
+    ...(!auth.more?.emailAndPassword?.enabled && {
+      disabledPaths: PASSWORDS.map((path) => `/${path}`),
+    }),
     ...auth.more,
     secret: process.env["APP_SECRET"] ?? secret,
     ...(process.env["APP_URL"] && { baseURL: process.env["APP_URL"] }),
     database: { dialect, type: "postgres", schemaName: "people" },
     advanced: { cookiePrefix: "sawhorse", useSecureCookies: secure, disableOriginCheck: false },
     databaseHooks: hooksOf(machine, auth),
-    hooks: {
-      before: createAuthMiddleware(async ({ path, body }) => {
-        if (path !== "/email-otp/send-verification-otp" || dev) return;
-        const [is] = await machine.rows<{ many: number }>(COUNT_CODE, [body.email]);
-        const message = "Too many codes for this address. Try again in an hour.";
-        if (is!.many > 10) throw new APIError("TOO_MANY_REQUESTS", { message });
-      }),
-    },
+    hooks: dev
+      ? {}
+      : {
+          before: createAuthMiddleware(async (asked) => {
+            const { path, body } = asked;
+            if (path === "/organization/invite-member") {
+              const { user } = (await getSessionFromCtx(asked)) ?? {};
+              await countMail(
+                machine,
+                `by ${user?.id}`,
+                50,
+                "That’s a lot of invitations. Go on in an hour.",
+              );
+              await countMail(machine, `to ${body.email}`, 5, "They have an invitation already.");
+            } else if (SENDS.test(path))
+              await countMail(
+                machine,
+                body.newEmail ?? body.email,
+                10,
+                "Too many codes for this address. Try again in an hour.",
+              );
+          }),
+        },
     plugins,
   };
 }

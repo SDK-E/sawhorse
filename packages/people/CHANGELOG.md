@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.17.3
+
+- every mail to an address is counted, invitations too (#29)
+
 ## 0.17.2
 
 - a page takes only what it uses, less than half the script before it can be pressed (#28)

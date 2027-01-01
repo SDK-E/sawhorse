@@ -44,8 +44,8 @@ select pg_advisory_xact_lock(7295); create or replace function sawhorse.who_is(i
 end $$; revoke all on function sawhorse.who_is(text[], text, text) from public; select sawhorse.let('execute on function sawhorse.who_is(text[], text, text)')`;
 export const WHO_IS = "select * from sawhorse.who_is($1, $2, $3)";
 
-/** Counts one more code for this address. Gives how many it got in the last hour. */
-export const COUNT_CODE = `with gone as (delete from people.sent where at < now() - interval '1 hour'), one as (insert into people.sent (email) values (lower($1)))
+/** Counts one more mail to this address, or from this person. Gives how many there were in the last hour. */
+export const COUNT_MAIL = `with gone as (delete from people.sent where at < now() - interval '1 hour'), one as (insert into people.sent (email) values (lower($1)))
   select count(*)::int + 1 as many from people.sent where email = lower($1) and at > now() - interval '1 hour'`;
 
 /**

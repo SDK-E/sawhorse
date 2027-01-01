@@ -307,6 +307,36 @@ describe.each(places)("signing in, with a database %s", (_place, start) => {
     expect((await did(jon, "shared")).output).toEqual([{ text: "ours" }]);
   });
 
+  test("nobody floods others with invitations, and a name in one is no letter", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const live = await createPeople({
+      machine,
+      name: "Workshop",
+      mail,
+      auth: { organizations: true },
+    });
+    const mia = new Browser(live);
+    await mia.signIn("mia@example.test", sent);
+    const name = `Prize\n${"come and take it ".repeat(20)}`;
+    const { id: organizationId } = await mia.post("organization/create", { name, slug: "prize" });
+    const invite = async (email: string) =>
+      (
+        await mia.post("organization/invite-member", {
+          email,
+          organizationId,
+          role: "member",
+          resend: true,
+        })
+      ).status;
+    for (let n = 0; n < 5; n++) expect(await invite("noa@example.test")).toBe(200);
+    expect(sent.at(-1)!.subject).toMatch(/to Prize come[\w ]{50}$/);
+    expect(await invite("noa@example.test")).toBe(429);
+    const many = await Promise.all(
+      Array.from({ length: 51 }, (_, n) => invite(`n${n}@example.test`)),
+    );
+    expect(many.filter((status) => status === 429).length).toBeGreaterThan(0);
+  });
+
   test("live, over https: closed cookies, and ten codes an hour for one address", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     const live = await createPeople({ machine, name: "Workshop", mail, auth: { guests: false } });
@@ -330,6 +360,12 @@ describe.each(places)("signing in, with a database %s", (_place, start) => {
     expect(await (await ask(11)).json()).toMatchObject({
       error: { message: expect.stringMatching(/^Too many codes/) },
     });
+    for (const path of ["email-otp/request-password-reset", "forget-password/email-otp"]) {
+      const headers = { "content-type": "application/json", "x-forwarded-for": "10.0.0.12" };
+      const body = JSON.stringify({ email: "hal@example.test" });
+      const asked = new Request(`${hal.url}/api/auth/${path}`, { method: "POST", headers, body });
+      expect((await live.handler(secure(asked))).status).toBe(404);
+    }
     const otp = /\d{6}/.exec(sent.at(-1)!.text)![0];
     const signIn = (origin: string) =>
       live.handler(

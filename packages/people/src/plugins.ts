@@ -4,6 +4,9 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 import type { PeopleOptions, Plugins } from "./auth.ts";
 import { hasPasskeys } from "./config.ts";
 
+/** A name in a mail is a name, and not a letter of its own. */
+const short = (name: string): string => name.replace(/\s+/g, " ").trim().slice(0, 60);
+
 /** The plugins of Better Auth that this project uses. The others aren't even loaded. */
 export async function pluginsOf(given: PeopleOptions): Promise<Plugins> {
   const { name, auth = {}, mail, dev = false, say = (text) => text } = given;
@@ -44,7 +47,7 @@ export async function pluginsOf(given: PeopleOptions): Promise<Plugins> {
         sendInvitationEmail: ({ id, email, inviter: { user }, organization: where }, asked) =>
           send(
             email,
-            `${user.name || user.email} invites you to ${where.name}`,
+            `${short(user.name || user.email)} invites you to ${short(where.name)}`,
             `Come in here: ${new URL(`/sign-in?invitation=${id}`, asked!.url)}`,
             asked!.headers,
           ),

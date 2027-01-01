@@ -8,3 +8,5 @@ How to use it: [GUIDE.md](https://github.com/SDK-E/sawhorse/blob/main/packages/p
 What changed: [CHANGELOG.md](https://github.com/SDK-E/sawhorse/blob/main/packages/people/CHANGELOG.md)
 
 Sawhorse is very young. What was never tried stands in [its first page](https://github.com/SDK-E/sawhorse#before-you-build-on-it). [MIT licence](https://github.com/SDK-E/sawhorse/blob/main/LICENSE).
+
+Made by [SDK Enterprises](https://sdk.enterprises).
