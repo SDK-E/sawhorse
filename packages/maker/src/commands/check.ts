@@ -1,3 +1,4 @@
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
 import { makerFolder } from "../identity.ts";
 import type { Repository } from "../repository.ts";
@@ -7,6 +8,14 @@ import { program } from "../program.ts";
 
 /** What an AI has to read when something is red. More than this never helped to repair it. */
 const LINES_SHOWN = 60;
+/**
+ * So many files of tests run at once, at most. Each may hold a database of its own, up to 850 MB: on
+ * a machine with sixteen threads they took more than the 8 GB a job has, and some were ended by it.
+ */
+const MOST_AT_ONCE = 5;
+
+/** One thread stays free, as Vitest does it by itself. */
+export const atOnce = (threads: number): number => Math.min(MOST_AT_ONCE, Math.max(1, threads - 1));
 
 function tools(folder: string, repair: boolean): Record<string, () => Promise<Outcome>> {
   const node = (...args: string[]) => attemptBeside(folder, process.execPath, ...args);
@@ -37,6 +46,7 @@ function tools(folder: string, repair: boolean): Record<string, () => Promise<Ou
         "tests",
         "--reporter=agent",
         "--testTimeout=20000",
+        `--maxWorkers=${atOnce(availableParallelism())}`,
       ),
   };
 }

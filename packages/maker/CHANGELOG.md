@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.14.1
+
+- never more tests at once than the memory holds (#25)
+
 ## 0.14.0
 
 - every project goes on running with visitors before anything is published (#24)
