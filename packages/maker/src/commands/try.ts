@@ -19,6 +19,7 @@ import {
 } from "../try/project.ts";
 import { openBrowser } from "../try/browser.ts";
 import { stay } from "../try/stay.ts";
+import { NAME as FILLED, upgrade } from "../try/upgrade.ts";
 import { visit } from "../try/visitor.ts";
 import { build } from "./publish.ts";
 
@@ -51,13 +52,15 @@ export async function tryOut(
     const cli = frameworkIn(top, packed, repository.read(".npmrc"));
     const wrong: string[] = [];
     const live: Live[] = [];
-    const waiting = [...names];
+    const waiting = names.filter((name) => name !== FILLED);
     const next = async (): Promise<void> => {
       for (let name = waiting.shift(); name; name = waiting.shift())
         wrong.push(...(await tryOne(browser, cli, name, packed, { pictures, live })));
     };
     try {
       await Promise.all(Array.from({ length: AT_ONCE }, next));
+      if (part === "sawhorse" && (only.length === 0 || only.includes(FILLED)))
+        wrong.push(...(await upgrade(cli, packed)));
       // All at once, so that it takes one while and not seven.
       if (wrong.length === 0) wrong.push(...(await stayIn(live)));
     } finally {

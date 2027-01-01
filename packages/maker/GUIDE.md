@@ -14,7 +14,7 @@ Makes a part of the framework, checks it, lands changes and publishes them. Run 
 
 **The road of a change.** The machine lays it on the newest main and tests that. Then it puts it on main, if main has not moved; else it tests again. Two changes on the same line are a COLLISION: merge `origin/main`, repair, `pnpm install`, send again.
 
-**As a stranger.** Before anything of the framework or an add-on is published, the machine packs it, makes every starter and every project in Maker's `trials/` that uses it, and goes through each in a browser, built and in development: each page, each button, each form. Then all of them go on running for three minutes, with visitors who fetch everything, break off and come back: one that ends by itself, fills up or loses a file is red. So is an error anywhere. A new add-on gets its place in one of those projects.
+**As a stranger.** Before anything of the framework or an add-on is published, the machine packs it, makes every starter and every project in Maker's `trials/` that uses it, and goes through each in a browser, built and in development: each page, each button, each form. Then all of them go on running for three minutes, with visitors who fetch everything, break off and come back: one that ends by itself, fills up or loses a file is red. So is an error anywhere. Of the framework itself one more project is filled with the version people have now and goes on with the new one: what was there is still there. A new add-on gets its place in one of those projects.
 
 **The version** follows from the title: `feat` middle, `fix` `perf` `refactor` last, `!` breaks the door, the others publish nothing.
 

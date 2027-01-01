@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.20.0
+
+- before a release, a project filled by the version before goes on with the new one (#32)
+
 ## 0.19.0
 
 - the club's trial has a calendar to subscribe to (#31)
