@@ -17,7 +17,7 @@ export interface MachineOptions {
   database: string;
   /** All that can be done, by name. Asked each time, so it may change while the program runs. */
   find: (name: string) => Action | undefined;
-  /** How many calls at the same time in this program. */
+  /** How many calls at the same time in this program. What nobody waits for gets half of them at most, unless this program does only that. */
   size?: number;
   /** For how long another program may be silent before its calls go on here, while its connection stands: a heavy job lets it say nothing. In milliseconds. */
   patience?: number;
@@ -105,12 +105,7 @@ export async function createMachine(options: MachineOptions): Promise<Machine> {
       ...hearing(news),
       read: reading(pool, longest),
       apply,
-      async start(action, input, { who, agent, from, key = randomUUID(), due = new Date() }) {
-        const given = await checked(action, input);
-        if (action.roles) await mustBeAllowed(rows, action, { who, agent });
-        if (action.limit) await count(rows, action.name, action.limit, from ?? who ?? "");
-        return note(pool, { name: action.name, key, input: given, who, agent, due });
-      },
+      ...starting(pool, rows),
       settled: (id) => settled(rows, news, id),
       list: ({ who, limit = 50 } = {}) =>
         rows(
@@ -151,6 +146,16 @@ const hearing = (news: Ear): Pick<Machine, "listen" | "mayHaveChanged"> => ({
 });
 /** What nobody waits for. */
 const BY_ITSELF = new Set(["job", "listener", "webhook", "workflow"]);
+
+const starting = (pool: Database["pool"], rows: Machine["rows"]): Pick<Machine, "start"> => ({
+  async start(action, input, { who, agent, from, key = randomUUID(), due }) {
+    const given = await checked(action, input);
+    if (action.roles) await mustBeAllowed(rows, action, { who, agent });
+    if (action.limit) await count(rows, action.name, action.limit, from ?? who ?? "");
+    const ahead = !due && !BY_ITSELF.has(action.kind);
+    return note(pool, { name: action.name, key, input: given, who, agent, due, ahead });
+  },
+});
 
 /** Which calls are for this program. What it applies says what there is. */
 function sharing({ pool, inside }: Database, only: MachineOptions["only"]) {

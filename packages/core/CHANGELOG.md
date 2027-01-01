@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.51.4
+
+- what somebody waits for goes before thousands of calls that nobody waits for (#85)
+
 ## 0.51.3
 
 - what PostgreSQL ends because two waited for each other is done again (#84)

@@ -28,7 +28,7 @@ const BURY = `delete from sawhorse.worker where seen < now() - 3 * $1 * interval
 const TAKE = `select t.*, sawhorse.outside(id) as outside, sawhorse.roles(who, agent) as roles, sawhorse.language_of(who) as language,
   (select substr(k.name, length(t.name) + 2) from sawhorse.call k where k.parent = t.id
     and k.name in (t.name || ':ask', t.name || ':stranger') order by k.id limit 1) as why
-  from sawhorse.take($1, $2, $3, $4 * interval '1 ms', 10, $5, $6) t`;
+  from sawhorse.take($1, $2, $3, $4 * interval '1 ms', 10, $5, $6, $7) t`;
 const GONE = `with gone as (delete from sawhorse.call_old where ended < now() - $1::interval returning id)
   delete from sawhorse.change_old where call in (select id from gone)`;
 /** Calls that ended a month ago go to a second table, so the first stays small. Those older than `keep` go for good. */
@@ -47,11 +47,20 @@ function hourly(tidyUp: () => Promise<void>): () => void {
   };
 }
 
+type Held = Map<string, { done: Promise<void>; ahead: boolean }>;
+/** What may be taken beside what is at work. What nobody waits for leaves half of the places free, or thousands of it would keep everybody waiting. */
+function mayTake(held: Held, { size, patience, share }: Options): unknown[] {
+  const [names, mine] = share();
+  const behind = [...held.values()].filter(({ ahead }) => !ahead).length;
+  const most = names && mine ? size : Math.ceil(size / 2);
+  return [[...held.keys()], size - held.size, patience, names, mine, most - behind];
+}
+
 /** Takes what is due and runs it, until it is stopped. */
 export function work(options: Options): () => Promise<void> {
-  const { find, size, patience, pool, news, share, follow } = options;
+  const { find, size, patience, pool, news, follow } = options;
   const beat = Math.min(1000, patience / 4);
-  const held = new Map<string, Promise<void>>();
+  const held: Held = new Map();
   const stopping = new AbortController();
   const { signal } = stopping;
   const around: Around = { ...options, signal, tell: (id, one) => news.tell(id, one) };
@@ -61,8 +70,7 @@ export function work(options: Options): () => Promise<void> {
     await pool.query(BURY, [beat]);
     await follow();
     tidyHourly();
-    const mayTake = [[...held.keys()], size - held.size, patience];
-    const { rows } = await pool.query<Taken>(TAKE, [news.me, ...mayTake, ...share()]);
+    const { rows } = await pool.query<Taken>(TAKE, [news.me, ...mayTake(held, options)]);
     for (const call of rows) {
       const [mine, deaf] = stoppable(call.id, around, news);
       const { id, parent, name, tries } = call;
@@ -71,10 +79,10 @@ export function work(options: Options): () => Promise<void> {
       const done = performed.tracePromise(doIt, told).finally(() => {
         deaf();
         // It may have been given out again meanwhile, to this same program.
-        if (held.get(call.id) === done) held.delete(call.id);
+        if (held.get(call.id)?.done === done) held.delete(call.id);
         news.ring();
       });
-      held.set(call.id, done);
+      held.set(call.id, { done, ahead: call.ahead });
     }
     return rows.length;
   };
@@ -93,7 +101,7 @@ export function work(options: Options): () => Promise<void> {
     await loop;
     // A moment for what is nearly done. The rest is given back at once.
     const moment = new Promise((go) => setTimeout(go, 3000).unref());
-    await Promise.race([Promise.all(held.values()), moment]);
+    await Promise.race([Promise.all([...held.values()].map(({ done }) => done)), moment]);
     await pool.query("delete from sawhorse.worker where id = $1", [news.me]).catch(() => {});
   };
 }

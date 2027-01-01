@@ -483,6 +483,27 @@ create index on sawhorse.call (at);
 create index on sawhorse.call_old (at);
 create index on sawhorse.call_old (ended);
 `,
+  // "ahead": somebody waits for it, or for a call above it. It goes before all that happens by itself, which gets "behind" places at most.
+  `alter table sawhorse.call add ahead boolean not null default false;
+alter table sawhorse.call_old add ahead boolean not null default false;
+create index on sawhorse.call (ahead, due, id) where status = 'queued';
+drop index if exists sawhorse.call_due_id_idx;
+do $$ declare was text := pg_get_functiondef('sawhorse.note'::regproc); begin
+  drop function sawhorse.note;
+  execute replace(replace(replace(was, 'whom text DEFAULT NULL::text', 'whom text DEFAULT NULL::text, awaited boolean DEFAULT false'),
+    'agent, asks)', 'agent, asks, ahead)'), 'k.id = above)), whom)', 'k.id = above)), whom, awaited or coalesce((select k.ahead from sawhorse.call k where k.id = above), false))');
+  was := pg_get_functiondef('sawhorse.take'::regproc);
+  drop function sawhorse.take;
+  execute regexp_replace(replace(replace(was, 'mine boolean DEFAULT true)', 'mine boolean DEFAULT true, behind integer DEFAULT NULL)'),
+    'declare lost record;', 'declare lost record; first bigint[]; rest bigint[];'),
+    'return query update .* returning [*];', $new$first := array(select id from sawhorse.call where status = 'queued' and ahead and due <= now()
+    and (names is null or sawhorse.goes_apart(id, names) = mine) order by due, id limit many for update skip locked);
+  rest := array(select id from sawhorse.call where status = 'queued' and not ahead and due <= now()
+    and (names is null or sawhorse.goes_apart(id, names) = mine) order by due, id limit least(behind, many - cardinality(first)) for update skip locked);
+  return query update sawhorse.call set status = 'running', turn = turn + 1, tries = tries + 1, worker = me where id = any (first || rest) returning *;$new$);
+end $$;
+revoke execute on all functions in schema sawhorse from public;
+`,
 ];
 
 /** The role the project's own code runs as. Roles belong to the whole server, so each database has one of its own; one that is there already keeps its first. */

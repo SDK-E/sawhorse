@@ -23,6 +23,8 @@ export interface Call {
   readonly ended: Date | null;
   readonly turn: number;
   readonly tries: number;
+  /** Somebody waits for it, or for a call above it. */
+  readonly ahead: boolean;
   readonly wake: number;
   /** The key for an outside company. */
   readonly outside: string;
@@ -38,7 +40,9 @@ export interface NewCall {
   asks?: string | undefined;
   parent?: string | null;
   status?: "queued" | "waiting" | "done";
-  due?: Date;
+  due?: Date | undefined;
+  /** Somebody waits for it: it goes before what happens by itself. */
+  ahead?: boolean;
   /** A person answers this before it runs. */
   ask?: Why | undefined;
 }
@@ -58,18 +62,17 @@ export interface Taken extends Call {
 /** Written down once: the same name and key is the same call. */
 export async function note(pool: Pick<Pool, "query">, made: NewCall): Promise<Call> {
   const { name, key, input, who, parent = null, status = "queued", due = new Date() } = made;
-  const { agent = null, asks = null, ask } = made;
+  const { agent = null, asks = null, ask, ahead = false } = made;
   const given = [name, key, JSON.stringify(input ?? null), who, parent, agent, asks];
   const { rows } = await (ask
     ? pool.query("select * from sawhorse.note_asked($1, $2, $3, $4, $5, $6, $7, $8)", [
         ...given,
         ask,
       ])
-    : pool.query("select (call).* from sawhorse.note($1, $2, $3, $4, $5, $8, null, $9, $6, $7)", [
-        ...given,
-        status,
-        due,
-      ]));
+    : pool.query(
+        "select (call).* from sawhorse.note($1, $2, $3, $4, $5, $8, null, $9, $6, $7, $10)",
+        [...given, status, due, ahead],
+      ));
   return rows[0];
 }
 
