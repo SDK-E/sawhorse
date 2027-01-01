@@ -56,12 +56,13 @@ export function notFoundPageAt({ pages, languages }: Pages, address: string): Pa
 }
 
 /** Where a link leads: in a project joined at `/shop`, `/orders` means `/shop/orders` when it has such a page, and on a French page `/fr/shop/orders`. */
-const linksWithin =
+export const linksWithin =
   (all: Pages, at: string, language = "") =>
   (href: string): string => {
     if (!href.startsWith("/")) return href;
     const pageOf = (address: string) => pageAt(all, address.split(/[?#]/)[0]!);
-    const there = at + href.replace(/^\/(?=$|[?#])/, "");
+    // Joined at "/" an address stays as it is: with two slashes it would be another computer's.
+    const there = (at === "/" ? "" : at) + href.replace(/^\/(?=$|[?#])/, at === "/" ? "/" : "");
     const ours = pageOf(there)?.at === at ? there : href;
     const isPlain = !splitPath(ours, all.languages).language && pageOf(ours);
     return language && isPlain ? `/${language}${ours}`.replace(/(?<=.)\/$/, "") : ours;

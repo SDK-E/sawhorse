@@ -4,7 +4,7 @@ import { expect, test } from "vitest";
 import { draw } from "../src/html.ts";
 import { ALONE, isServerFile, pagesOf, thingsIn } from "../src/find.ts";
 import { match } from "../src/match.ts";
-import { pageAt } from "../src/page.tsx";
+import { linksWithin, pageAt } from "../src/page.tsx";
 import { splitPath, translator } from "../src/words.ts";
 
 const roll = tool({ name: "roll", execute: () => 4 });
@@ -146,4 +146,28 @@ test("a page that brings its own sign for the tab gets no empty one beside it", 
   expect(await icons("")).toEqual(['<link rel="icon" href="data:," />']);
   const own = '<link rel="icon" href="/sign.svg"/>';
   expect(await icons(own)).toEqual([own]);
+});
+
+const page = (path: string, at: string) => ({ path, at, load });
+test("a link in a project joined at the root stays on this computer, one in a shop leads into the shop", () => {
+  const all = {
+    pages: [
+      page("//", "/"),
+      page("//prices", "/"),
+      page("/shop/orders", "/shop"),
+      page("/shop", "/shop"),
+    ],
+    frames: {},
+    kinds: {},
+    languages: ["en", "fr"],
+    words: [],
+  };
+  const root = ["/prices", "/prices?of=7", "/", "/shop/orders", "https://x.example"];
+  expect(root.map(linksWithin(all, "/"))).toEqual(root);
+  expect(["/prices", "/"].map(linksWithin(all, "/", "fr"))).toEqual(["/fr/prices", "/fr"]);
+  expect(["/orders", "/", "/prices"].map(linksWithin(all, "/shop"))).toEqual([
+    "/shop/orders",
+    "/shop",
+    "/prices",
+  ]);
 });

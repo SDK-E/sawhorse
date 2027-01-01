@@ -12,7 +12,7 @@
   "@sdk-e/sawhorse-messages": "0.10.0",
   "@sdk-e/sawhorse-money": "0.11.2",
   "@sdk-e/sawhorse-people": "0.17.3",
-  "sawhorse": "0.60.0",
+  "sawhorse": "0.60.1",
   "@sdk-e/sawhorse-screens": "0.32.7",
   "@sdk-e/sawhorse-search": "0.7.1",
   "@sdk-e/sawhorse-settings": "0.4.1",

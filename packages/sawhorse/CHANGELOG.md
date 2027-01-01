@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.60.1
+
+- links of a project joined at the root stay on this computer (#107)
+
 ## 0.60.0
 
 - a mail to somebody without an account is in a language that was given (#106)
