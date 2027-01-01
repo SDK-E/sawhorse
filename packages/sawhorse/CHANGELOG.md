@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.62.0
+
+- a list says when there are more, goes on where it stopped, and gives all when asked (#110)
+
 ## 0.61.0
 
 - answers tell a browser to be careful, and an add-on receives 1 MB unless it says more (#109)

@@ -80,7 +80,7 @@ Each is a Zod type: `.optional()`, `.default(…)`, `.min(…)`. `.meta({ title:
 | `create(values)` | gives the record |
 | `put(values)` | makes it, or changes the one that is the same by `unique`. What you don't name stays as it was. For what is sent twice or counted anew each night |
 | `get(id, { with })` | the record, or the error `not_found`: also for one this person may not see |
-| `list({ where, with, order, limit, skip })` | the newest first, 100 at most if you say nothing |
+| `list({ where, with, order, limit, skip })` | the newest first. Without a `limit` you get 100, and the log says so when there are more. `limit: Infinity` gives all there are: for a sum or a file |
 | `count(where)` | how many |
 | `change(id, values, where)` | `null` empties a field |
 | `remove(id)` | |
