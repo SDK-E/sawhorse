@@ -9,6 +9,7 @@ import { createServer, doable, type ServerOptions } from "@sdk-e/sawhorse-core/h
 import type { Hono } from "hono";
 import { createServer as createVite, type RunnableDevEnvironment, type ViteDevServer } from "vite";
 import { withAddOns, type Assembled } from "../add-ons.ts";
+import { brokeInDev } from "../errors.ts";
 import { pagesOf, shownOf, type Thing } from "../find.ts";
 import type { Draw } from "../draw.tsx";
 import { draw, type Answer } from "../html.ts";
@@ -143,6 +144,7 @@ const machineFor = (root: string, { keep }: FullConfig, things: () => Assembled[
   createMachine({
     database: databaseOf(root, true)!,
     keep,
+    say: brokeInDev,
     find: (name) => (name === FREE.name ? FREE : doable(things(), name)),
   });
 

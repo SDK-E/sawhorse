@@ -20,3 +20,9 @@ export function unexpected(error: unknown, where: string): SawhorseError {
   const words = "Something went wrong here. It is written down. Please try again later.";
   return new SawhorseError("unexpected", words);
 }
+
+/** A call that broke while one builds. It stands in the terminal with the line of code, as it does live, but the call says what it was. */
+export function brokeInDev(error: unknown, { id, name }: { id: string; name: string }): string {
+  unexpected(error, `${name}, call ${id}`);
+  return error instanceof Error ? error.message : String(error);
+}

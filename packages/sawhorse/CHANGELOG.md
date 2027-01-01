@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.68.0
+
+- a job that breaks while you build stands in the terminal (#119)
+
 ## 0.67.0
 
 - sums on a page, and add-ons hear what happens (#118)

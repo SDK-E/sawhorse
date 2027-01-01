@@ -111,6 +111,8 @@ export const toolShipped = webhook({
 
 ## When you call a company
 
+Customers who want to hear of what happens at an address of their own: `sawhorse docs outgoing-webhooks` has it ready made. What follows is for a company that you call yourself.
+
 What leaves is a tool, begun with `start`: nobody waits for it, and it only goes when all the rest is saved.
 
 ```ts
