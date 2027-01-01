@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { withWarnings } from "../src/commands/land.ts";
 import { nextVersion, readTitle } from "../src/versions.ts";
 
 test.each([
@@ -18,4 +19,12 @@ test("a draft's mark is not part of the title", () => {
 
 test("a title without a kind is refused, with the way to write it", () => {
   expect(() => readTitle("Repair things")).toThrow(/feat: /);
+});
+
+test("the changelog warns once of a version that did harm, and only of that", () => {
+  const before = "# What changed\n\n## 0.2.1\n\n- repaired\n\n## 0.2.0\n\n- more\n";
+  const after = withWarnings(before, { "0.2.0": "It cost $1 & more." });
+  expect(after).toContain("## 0.2.0\n\n**Don't use this version.** It cost $1 & more.\n\n- more\n");
+  expect(after).toContain("## 0.2.1\n\n- repaired\n");
+  expect(withWarnings(after, { "0.2.0": "It cost $1 & more." })).toBe(after);
 });

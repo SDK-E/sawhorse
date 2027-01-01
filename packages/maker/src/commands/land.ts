@@ -84,7 +84,10 @@ function save(repository: Repository, pull: Pull | undefined): string | undefine
     repository.manifest = { ...repository.manifest, version };
     repository.write(
       "CHANGELOG.md",
-      withLine(repository.read("CHANGELOG.md"), version, title, pull),
+      withWarnings(
+        withLine(repository.read("CHANGELOG.md"), version, title, pull),
+        repository.manifest.withdrawn,
+      ),
     );
     run(folder, "git", "add", "package.json", "CHANGELOG.md");
   }
@@ -125,6 +128,20 @@ function withLine(
   const entry = `## ${version}\n\n- ${breaks}${title.what}${from}\n`;
   const [head, ...rest] = changelog.split(/^(?=## )/m) as [string, ...string[]];
   return [`${head.trimEnd()}\n`, entry, ...rest.map((old) => `${old.trimEnd()}\n`)].join("\n");
+}
+
+/** Says under each version that `withdrawn` in package.json names that nobody should use it, and why. */
+export function withWarnings(
+  changelog: string,
+  withdrawn: Readonly<Record<string, string>> = {},
+): string {
+  let text = changelog;
+  for (const [version, why] of Object.entries(withdrawn)) {
+    const warning = `**Don't use this version.** ${why}`;
+    const head = `## ${version}\n\n`;
+    if (!text.includes(head + warning)) text = text.replace(head, () => `${head}${warning}\n\n`);
+  }
+  return text;
 }
 
 function push({ folder }: Repository, version: string | undefined): boolean {

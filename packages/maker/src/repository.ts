@@ -10,6 +10,8 @@ export interface Manifest {
   dependencies?: Record<string, string>;
   devDependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
+  /** Versions nobody should use, each with why in a sentence. The changelog and the releases say so. */
+  withdrawn?: Record<string, string>;
   /** `private`: folders that stay at home, out of the public copy. */
   maker?: { floor: number; lines?: number; private?: string[] };
   [other: string]: unknown;

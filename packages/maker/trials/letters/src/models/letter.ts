@@ -4,5 +4,6 @@ import { field, model } from "sawhorse";
 export const letter = model({
   name: "letter",
   read: "everybody",
-  fields: { to: field.text(), paper: field.file() },
+  search: true,
+  fields: { to: field.text(), says: field.longText(), paper: field.file() },
 });

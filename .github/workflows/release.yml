@@ -43,3 +43,12 @@ jobs:
             gh release create "$TAG" --verify-tag --title "$title" --notes-file ../page --latest="$latest" ../packages/*.tgz
             git push --quiet origin ":refs/packages/$TAG"
           fi
+      - name: Say which versions nobody should use
+        run: |
+          part="${TAG%@*}"
+          jq -r '.withdrawn // {} | to_entries[] | "\(.key) \(.value)"' "packages/$part/package.json" | while read -r version why; do
+            title="$(gh release view "$part@$version" --json name --jq .name)" || continue
+            case "$title" in *"(don't use)") continue ;; esac
+            { printf "**Don't use this version.** %s\n\n" "$why"; gh release view "$part@$version" --json body --jq .body; } > ../warning
+            gh release edit "$part@$version" --title "$title (don't use)" --notes-file ../warning --prerelease
+          done

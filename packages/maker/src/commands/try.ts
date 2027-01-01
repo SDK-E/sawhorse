@@ -59,8 +59,7 @@ export async function tryOut(
     };
     try {
       await Promise.all(Array.from({ length: AT_ONCE }, next));
-      if (part === "sawhorse" && (only.length === 0 || only.includes(FILLED)))
-        wrong.push(...(await upgrade(cli, packed)));
+      if (names.includes(FILLED)) wrong.push(...(await upgrade(cli, packed)));
       // All at once, so that it takes one while and not seven.
       if (wrong.length === 0) wrong.push(...(await stayIn(live)));
     } finally {
@@ -78,8 +77,8 @@ export async function tryOut(
 
 /** The framework is in all of them, an add-on in those that name it. */
 function projectsWith(part: string): string[] {
-  if (part === "sawhorse") return [...STARTERS, ...TRIALS];
-  const has = TRIALS.filter((name) => addOnsOf(name)[packageName(part)]);
+  if (part === "sawhorse") return [...STARTERS, ...TRIALS, FILLED];
+  const has = [...TRIALS, FILLED].filter((name) => addOnsOf(name)[packageName(part)]);
   return part === "accounts" ? ["web", "api", ...has] : has;
 }
 

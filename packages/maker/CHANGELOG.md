@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.21.0
+
+- every upgrade is tried as a person, and versions that did harm are marked (#33)
+
 ## 0.20.0
 
 - before a release, a project filled by the version before goes on with the new one (#32)

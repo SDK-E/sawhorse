@@ -32,10 +32,15 @@ export function frameworkIn(folder: string, packed: Packed, registry: string): s
 }
 const AT_ONCE = `minimumReleaseAgeExclude:\n  - "${packageName("*")}"\n`;
 
-/** Makes one project the way a stranger does, with the packed version in the place of the published one. */
-export async function makeProject(cli: string, name: string, packed: Packed): Promise<string> {
+/** Makes one project the way a stranger does, with the packed version in the place of the published one where there is one. */
+export async function makeProject(
+  cli: string,
+  name: string,
+  packed?: Packed,
+  called = name,
+): Promise<string> {
   const top = join(cli, "../../../..");
-  const folder = join(top, name);
+  const folder = join(top, called);
   const trial = join(makerFolder, "trials", name);
   const template = existsSync(trial) ? "empty" : name;
   must(
@@ -45,7 +50,7 @@ export async function makeProject(cli: string, name: string, packed: Packed): Pr
       process.execPath,
       cli,
       "new",
-      name,
+      called,
       "--template",
       template,
       "--no-install",
@@ -60,8 +65,8 @@ export async function makeProject(cli: string, name: string, packed: Packed): Pr
     cpSync(trial, folder, { recursive: true });
     Object.assign(manifest.dependencies, addOnsOf(name));
   }
-  if (packed.part === "sawhorse") manifest.dependencies["sawhorse"] = `file:${packed.file}`;
-  else replaced(folder, packed);
+  if (packed?.part === "sawhorse") manifest.dependencies["sawhorse"] = `file:${packed.file}`;
+  else if (packed) replaced(folder, packed);
   writeFileSync(file, JSON.stringify(manifest, null, 2));
   must(name, await attemptBeside(folder, "pnpm", "install", "--no-frozen-lockfile"));
   return folder;
