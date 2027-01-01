@@ -1,3 +1,4 @@
+import type { Extensions } from "@tiptap/core";
 import Image from "@tiptap/extension-image";
 import { TaskItem, TaskList } from "@tiptap/extension-list";
 import Paragraph from "@tiptap/extension-paragraph";
@@ -24,9 +25,10 @@ const Picture = Image.extend({
     isOurs(src) ? ["img", { src, alt }] : ["span", { class: "e-picture" }, alt || src],
 });
 
-/** All that Markdown can say, so that nothing is lost when a text is opened and saved. */
-export const extensions = [
+/** All that Markdown can say, so that nothing is lost when a text is opened and saved. Who writes with others takes back only what is their own, and brings another way for it. */
+export const extensionsFor = (others: Extensions = []): Extensions => [
   StarterKit.configure({
+    ...(others.length > 0 && { undoRedo: false }),
     paragraph: false,
     underline: false, // Markdown has no sign for it
     link: {
@@ -42,4 +44,10 @@ export const extensions = [
   TaskItem.configure({ nested: true }),
   TableKit,
   Markdown,
+  ...others,
 ];
+export const extensions = extensionsFor();
+
+/** An empty line at the end is where one goes on writing. It belongs to the editor, not to the text. */
+export const tidied = (markdown: string): string =>
+  markdown.replace(/^(?:\s|&nbsp;)+|(?:\s|&nbsp;)+$/g, "");

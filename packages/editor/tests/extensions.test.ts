@@ -1,6 +1,6 @@
 import { MarkdownManager } from "@tiptap/markdown";
 import { expect, test } from "vitest";
-import { extensions, guarded } from "../src/extensions.ts";
+import { extensions, guarded, tidied } from "../src/extensions.ts";
 
 const manager = new MarkdownManager({ extensions });
 /** Opened and saved. */
@@ -59,4 +59,13 @@ test("words that look like signs stay words", () => {
 test("only the beginning of a line is guarded", () => {
   expect(guarded("No. 1. is #1 - really")).toBe("No. 1. is #1 - really");
   expect(guarded("a  \n2. b")).toBe("a  \n2\\. b");
+});
+
+test("the empty line an editor keeps at the end is no part of the text", () => {
+  const empty = { type: "paragraph" };
+  const said = { type: "paragraph", content: [{ type: "text", text: "One" }] };
+  const text = manager.serialize({ type: "doc", content: [said, empty, said, empty, empty] });
+  expect(text).toContain("&nbsp;");
+  expect(tidied(text)).toMatch(/^One\n[^]*One$/);
+  expect(tidied("&nbsp;")).toBe("");
 });

@@ -13,5 +13,10 @@
   "Redo": "Rehacer",
   "Formatting": "Formato",
   "Address of the link": "Dirección del enlace",
-  "No link": "Sin enlace"
+  "No link": "Sin enlace",
+  "Opening": "Abriendo",
+  "Saving": "Guardando",
+  "Saved": "Guardado",
+  "No connection. What you write waits here": "Sin conexión. Lo que escribe espera aquí",
+  "Guest": "Invitado"
 }

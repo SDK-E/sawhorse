@@ -13,5 +13,10 @@
   "Redo": "Wiederholen",
   "Formatting": "Formatierung",
   "Address of the link": "Adresse des Links",
-  "No link": "Kein Link"
+  "No link": "Kein Link",
+  "Opening": "Wird geöffnet",
+  "Saving": "Wird gespeichert",
+  "Saved": "Gespeichert",
+  "No connection. What you write waits here": "Keine Verbindung. Was Sie schreiben, wartet hier",
+  "Guest": "Gast"
 }

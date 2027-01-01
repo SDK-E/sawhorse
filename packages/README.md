@@ -11,7 +11,7 @@
 | [charts](charts) | 0.1.0 | Charts of what a model counts and adds up: over time, by kind, drawn with the page and readable by everybody |
 | [chats](chats) | 0.2.1 | People write to the agents of a project in Slack, Telegram and other chats, and are told things there |
 | [core](core) | 0.51.0 | One table of calls and the machine that works on it: queue, steps, waiting, approvals and the record, after a crash too |
-| [editor](editor) | 0.1.0 | A field for formatted text, kept as Markdown |
+| [editor](editor) | 0.2.0 | A field for formatted text, kept as Markdown |
 | [files](files) | 0.8.4 | Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3 |
 | [identity](identity) | 0.2.1 | Makes a project the login of other programs: they sign their people in with it, by OpenID Connect |
 | [incoming-mail](incoming-mail) | 0.1.4 | Mails that people write to a project come in as records, each once, sorted from what machines send |

@@ -13,5 +13,10 @@
   "Redo": "إعادة",
   "Formatting": "التنسيق",
   "Address of the link": "عنوان الرابط",
-  "No link": "بدون رابط"
+  "No link": "بدون رابط",
+  "Opening": "جارٍ الفتح",
+  "Saving": "جارٍ الحفظ",
+  "Saved": "تم الحفظ",
+  "No connection. What you write waits here": "لا يوجد اتصال. ما تكتبه ينتظر هنا",
+  "Guest": "ضيف"
 }

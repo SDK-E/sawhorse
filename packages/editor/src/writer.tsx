@@ -1,7 +1,7 @@
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { EditorContent, useEditor, type Editor, type UseEditorOptions } from "@tiptap/react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Button, useSay } from "sawhorse/react";
-import { extensions } from "./extensions.ts";
+import { extensions, tidied } from "./extensions.ts";
 import { Tools } from "./tools.tsx";
 
 const markdown = { contentType: "markdown" } as const;
@@ -58,25 +58,16 @@ function LinkLine({ editor, onClose }: LinkLineProps) {
 }
 const linked = (href: string) => ({ type: "link", attrs: { href } });
 
-export interface WriterProps {
-  value: string;
-  onChange: (value: string) => void;
+export interface SheetProps {
   /** For whoever hears the page: what names it, and what is said below it. */
   names: { labelledby: string; describedby: string };
   invalid: boolean;
 }
-/** The editor itself. It is loaded when a form shows it, so other pages stay small. */
-export function Writer({ value, onChange, names, invalid }: WriterProps) {
+/** Text that can be written in, with its tools above it. */
+export function Sheet({ names, invalid, options }: SheetProps & { options: UseEditorOptions }) {
   const [linking, setLinking] = useState(false);
-  const last = useRef(value);
   const editor: Editor = useEditor({
-    extensions,
-    content: value,
-    ...markdown,
-    onUpdate: ({ editor: now }) => {
-      last.current = now.isEmpty ? "" : now.getMarkdown().trim();
-      onChange(last.current);
-    },
+    ...options,
     editorProps: {
       attributes: {
         class: "s-words",
@@ -98,12 +89,6 @@ export function Writer({ value, onChange, names, invalid }: WriterProps) {
       },
     },
   });
-  // The form was emptied, or filled from elsewhere.
-  useEffect(() => {
-    if (value === last.current) return;
-    last.current = value;
-    editor.commands.setContent(value, { ...markdown, emitUpdate: false });
-  }, [editor, value]);
   return (
     <>
       <div className="e-tools">
@@ -113,4 +98,31 @@ export function Writer({ value, onChange, names, invalid }: WriterProps) {
       <EditorContent {...{ editor }} className="e-text" />
     </>
   );
+}
+
+export interface WriterProps extends SheetProps {
+  value: string;
+  onChange: (value: string) => void;
+}
+/** The editor of a form. It is loaded when a form shows it, so other pages stay small. */
+export function Writer({ value, onChange, ...props }: WriterProps) {
+  const last = useRef(value);
+  const made = useRef<Editor>(null);
+  // The form was emptied, or filled from elsewhere.
+  useEffect(() => {
+    if (value === last.current) return;
+    last.current = value;
+    made.current?.commands.setContent(value, { ...markdown, emitUpdate: false });
+  }, [value]);
+  const options: UseEditorOptions = {
+    extensions,
+    content: value,
+    ...markdown,
+    onCreate: ({ editor }) => void (made.current = editor),
+    onUpdate: ({ editor }) => {
+      last.current = editor.isEmpty ? "" : tidied(editor.getMarkdown());
+      onChange(last.current);
+    },
+  };
+  return <Sheet {...props} {...{ options }} />;
 }

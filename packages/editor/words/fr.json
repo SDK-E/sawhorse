@@ -13,5 +13,10 @@
   "Redo": "Rétablir",
   "Formatting": "Mise en forme",
   "Address of the link": "Adresse du lien",
-  "No link": "Sans lien"
+  "No link": "Sans lien",
+  "Opening": "Ouverture",
+  "Saving": "Enregistrement",
+  "Saved": "Enregistré",
+  "No connection. What you write waits here": "Pas de connexion. Ce que vous écrivez attend ici",
+  "Guest": "Invité"
 }

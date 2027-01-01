@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-editor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A field for formatted text, kept as Markdown",
   "license": "MIT",
   "author": {
@@ -31,31 +31,37 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 5,
-    "lines": 560
+    "lines": 1160
   },
   "scripts": {
     "maker": "maker"
   },
   "devDependencies": {
-    "@sdk-e/sawhorse-maker": "0.15.0",
+    "@sdk-e/sawhorse-core": "0.48.0",
+    "@sdk-e/sawhorse-maker": "0.16.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sawhorse": "0.67.0"
+    "sawhorse": "0.68.0"
   },
   "dependencies": {
-    "@tiptap/core": "^3.35.3",
-    "@tiptap/extension-image": "^3.35.3",
-    "@tiptap/extension-list": "^3.35.3",
-    "@tiptap/extension-paragraph": "^3.35.3",
-    "@tiptap/extension-table": "^3.35.3",
-    "@tiptap/markdown": "^3.35.3",
-    "@tiptap/pm": "^3.35.3",
-    "@tiptap/react": "^3.35.3",
-    "@tiptap/starter-kit": "^3.35.3",
+    "@tiptap/core": "3.35.3",
+    "@tiptap/extension-collaboration": "3.35.3",
+    "@tiptap/extension-image": "3.35.3",
+    "@tiptap/extension-list": "3.35.3",
+    "@tiptap/extension-paragraph": "3.35.3",
+    "@tiptap/extension-table": "3.35.3",
+    "@tiptap/markdown": "3.35.3",
+    "@tiptap/pm": "3.35.3",
+    "@tiptap/react": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
+    "@tiptap/y-tiptap": "^3.3.3",
+    "lib0": "^0.2.121",
     "lucide-react": "^1.96.0",
-    "markdown-it": "^15.2.1"
+    "markdown-it": "^15.2.1",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
   },
   "peerDependencies": {
     "react": "^19",

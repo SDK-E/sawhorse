@@ -30,5 +30,11 @@ export const STYLE = `
 .s-words table { border-collapse: collapse; }
 .s-words :is(td, th) { border-bottom: 1px solid var(--s-border); vertical-align: top; }
 .s-words :is(td, th) > p { margin: 0; }
+.e-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.e-here { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--s-muted); font-size: 0.85em; }
+.e-here > [style] { max-width: 12em; padding: 1px 9px; border-radius: 99px; color: #fff; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.e-caret { position: relative; border-inline-start: 2px solid var(--e-color); margin-inline: -1px; }
+.e-caret > span { position: absolute; bottom: 100%; inset-inline-start: -2px; padding: 1px 6px; border-radius: 4px 4px 4px 0; background: var(--e-color); color: #fff; font: 600 11px/1.5 system-ui, sans-serif; white-space: nowrap; pointer-events: none; user-select: none; z-index: 1; }
+.e-turned > span { inset-inline: auto -2px; border-radius: 4px 4px 0 4px; }
 .e-picture { color: var(--s-muted); text-decoration: underline dotted; }
 `;
