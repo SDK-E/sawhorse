@@ -181,6 +181,8 @@ test("a page lists what is one's own, hears when it changes, and can't write by 
   expect(await along.json()).toMatchObject([{ words: "buy seeds", answers: [] }]);
   const deep = { answers: { of: "answer", with: { to: { with: { answers: "answer" } } } } };
   expect((await list({ with: deep })).status).toBe(400);
+  for (const limit of [null, -1, 1.5])
+    expect((await list({ with: { answers: { of: "answer", limit } } })).status).toBe(400);
   expect((await live.request("/api/live?of=thought,nothing")).status).toBe(404);
   expect((await send("/api/actions/create-thought", { words: "x" })).status).toBe(404);
 });
@@ -313,6 +315,7 @@ test("a company calls: believed only when signed, and the same letter counts onc
   expect(paid).toContainEqual({ id: "a", euros: 5, who: null });
   expect(paid).toContainEqual({ id: "b", euros: 7, who: null });
   expect(all[0]!.headers.get("set-cookie")).toBeNull();
+  expect((await bring("a".repeat(1_000_001))).status).toBe(413);
   expect((await live.request("/api/webhooks/double", { method: "POST" })).status).toBe(404);
 });
 
@@ -323,6 +326,11 @@ test("too often is refused: for a person, and for all guests of one address", as
   const guests = await Promise.all([1, 2, 3, 4].map((n) => guessAs(`guest:${n}`)));
   expect(guests.toSorted()).toEqual([200, 200, 200, 429]);
   expect(await guessAs("guest:5", "2.2.2.2")).toBe(200);
+  const house = ["2001:db8:0:7::1", "2001:db8:0:7:a:b:c:d", "2001:db8:0:7:1::", "2001:db8:0:7::2"];
+  const same = await Promise.all(house.map((address, n) => guessAs(`guest:six${n}`, address)));
+  expect(same.toSorted()).toEqual([200, 200, 200, 429]);
+  expect(await guessAs("guest:seven", "2001:db8:0:8::1")).toBe(200);
+  expect(await guessAs("guest:eight", "2.2.2.3, 10.0.0.9")).toBe(200);
   expect(await guessAs("cleo")).toBe(200);
 });
 

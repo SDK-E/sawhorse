@@ -77,6 +77,11 @@ function wayFrom(of: Asked, to: string, said: string | undefined): string {
   return said ?? ways[0]!;
 }
 const wrong = (words: string): SawhorseError => new SawhorseError("invalid_input", words);
+/** Without a number the database would give all there is. */
+const whole = (limit: number): number => {
+  if (Number.isInteger(limit) && limit >= 0) return limit;
+  throw wrong("A limit is a whole number.");
+};
 
 const each = (model: Asked, all: With | undefined, question: Question): [string, Read][] =>
   Object.entries(all ?? {}).map(([name, one]) => [name, read(model, name, one, question)]);
@@ -89,14 +94,14 @@ export function rowText(
   times: number,
   at = "t",
 ): string {
-  question.most = Math.max(question.most, times);
+  question.most = Math.max(question.most, whole(times));
   const more = each(model, all, question).map(([name, one]) => {
     const { of, by, with: inner, count, limit = 100, order = "-created" } = one;
     question.models.add(of.name);
     const next = `${at}w`;
     const from = `from ${hangsOn(name, one, question, at, next)}`;
     if (count) return `${text(name)}, (select count(*)::int ${from})`;
-    const row = rowText(of, inner, question, by ? times * limit : times, next);
+    const row = rowText(of, inner, question, by ? times * whole(limit) : times, next);
     if (!by) return `${text(name)}, (select ${row} ${from})`;
     const some = `${from} order by ${orderText(of, order, question, next)} limit ${question.give(limit, "int")}`;
     return `${text(name)}, (select coalesce(jsonb_agg(r.one), '[]') from (select ${row} as one ${some}) r)`;

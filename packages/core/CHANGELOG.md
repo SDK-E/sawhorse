@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.44.7
+
+- a limit is a whole number, and one connection counts once (#73)
+
 ## 0.44.6
 
 - an older PostgreSQL than 17 is refused with a plain sentence (#72)

@@ -1,8 +1,12 @@
 {
   "name": "@sdk-e/sawhorse-core",
-  "version": "0.44.6",
+  "version": "0.44.7",
   "description": "One table of calls and the machine that works on it: queue, steps, waiting, approvals and the record, after a crash too",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",
@@ -27,7 +31,7 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 1,
-    "lines": 3508
+    "lines": 3523
   },
   "scripts": {
     "maker": "maker"

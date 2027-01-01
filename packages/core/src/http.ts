@@ -110,6 +110,10 @@ type Env = {
 type Here = Context<Env>;
 const isHome = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/;
 
+const tooBig = (): never => {
+  throw new SawhorseError("invalid_input", "This is too big.", { status: 413 });
+};
+
 /** The addresses of a project: its actions, its agents, what became of a call, and its pages. */
 export function createServer(options: ServerOptions): Hono<Env> {
   const { machine, project, dev } = options;
@@ -119,7 +123,7 @@ export function createServer(options: ServerOptions): Hono<Env> {
     await machine.rows("select 1");
     return c.json({ status: "ok" });
   });
-  app.use("*", bodyLimit({ maxSize: 1_000_000 }));
+  app.use("*", bodyLimit({ maxSize: 1_000_000, onError: tooBig }));
   if (dev) for (const path of ["/_dev/*", "/mcp"]) app.use(path, onlyHere);
   for (const path of ["/api/auth/*", ...(dev ? ["/_dev/role"] : [])])
     app.all(path, async (c, next) => options.auth?.(c.req.raw) ?? next());
@@ -258,12 +262,19 @@ function know(c: Here, { who, agent, actions, since, cookies = [] }: Sender): vo
   });
 }
 
-/** The last address in this header is what the server in front of us saw. Such a server is near: who comes from far could write anything there. */
+/** The last address from afar in this header is what the server in front of us saw. Such a server is near: who comes from far could write anything there. */
 const addressOf = (c: Here): string | undefined => {
   const from = (c.env as Incoming | undefined)?.incoming?.socket.remoteAddress;
-  if (from && !NEAR.test(from)) return from;
-  return c.req.header("x-forwarded-for")?.split(",").at(-1)?.trim() ?? from;
+  if (from && !NEAR.test(from)) return houseOf(from);
+  const all = c.req.header("x-forwarded-for")?.split(/\s*,\s*/);
+  const said = all?.findLast((one) => !NEAR.test(one)) ?? all?.at(-1) ?? from;
+  return said && houseOf(said);
 };
+/** One connection has billions of the long addresses, so the first half counts. */
+const houseOf = (address: string): string =>
+  /^[^:]*$|\./.test(address)
+    ? address
+    : [...address.split("::")[0]!.split(":"), "0", "0", "0", "0"].slice(0, 4).join(":");
 const NEAR = /^(::1$|f[cd]|(::ffff:)?(10|127|192\.168|172\.(1[6-9]|2\d|3[01]))\.)/;
 type Incoming = { incoming?: { socket: { remoteAddress?: string } } };
 
