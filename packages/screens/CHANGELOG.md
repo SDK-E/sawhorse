@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.40.0
+
+- an add-on can hear and speak in every chat (#72)
+
 ## 0.39.0
 
 - an add-on can answer what the server asks for, and the same is sent again (#71)

@@ -42,6 +42,8 @@ export interface ChatInputProps {
   onSend: () => void;
   /** Beside the button: add a file. */
   actions?: readonly Action[] | undefined;
+  /** Beside the button as well. */
+  children?: ReactNode;
   status?: string | Status | undefined;
 }
 
@@ -49,7 +51,8 @@ export interface ChatInputProps {
 const isTouch = (): boolean => matchMedia("(pointer: coarse)").matches;
 
 /** Where one writes. Enter sends. */
-export function ChatInput({ label, value, onChange, onSend, actions, status }: ChatInputProps) {
+export function ChatInput({ label, value, onChange, onSend, ...more }: ChatInputProps) {
+  const { actions, children, status } = more;
   const { strings } = useTheme();
   const name = label ?? strings.writeMessage;
   const empty = value.trim() === "";
@@ -80,6 +83,7 @@ export function ChatInput({ label, value, onChange, onSend, actions, status }: C
           {actions?.map((action) => (
             <Act key={action.label} {...action} />
           ))}
+          {children}
           <Button type="submit">{strings.send}</Button>
         </div>
       </div>

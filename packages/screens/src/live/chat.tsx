@@ -5,7 +5,7 @@ import { AgentActivity, ChatInput, ChatMessage } from "../chat.tsx";
 import { Column, Row } from "../layout.tsx";
 import { useSay, useTheme } from "../provider.tsx";
 import { Text } from "../text.tsx";
-import { useKinds, wordsOf, useZone } from "../values.ts";
+import { useKinds, wordsOf, useZone, type Said } from "../values.ts";
 import { useSending } from "./action.ts";
 import { Approval, titleOf } from "./approval.tsx";
 import { useAttached } from "./attached.tsx";
@@ -50,6 +50,25 @@ function useTurns(name: string, threadId: string) {
   return [turns, setTurns] as const;
 }
 
+/** The end of the conversation, and how to get there. */
+function useEnd() {
+  const end = useRef<HTMLDivElement>(null);
+  const down = useCallback(() => {
+    void end.current?.scrollIntoView({ block: "end" }); // a promise in new browsers
+  }, []);
+  return [end, down] as const;
+}
+
+const answerOf = (call?: Call) => (call?.output as { text?: string } | null)?.text;
+
+/** Tells a voice what has been said so far. */
+function useTold(tell: AnsweredProps["onSay"], saying: string, call?: Call): void {
+  const { id } = call ?? {};
+  const over = call && isOver(call);
+  const text = answerOf(call) ?? saying;
+  useEffect(() => (id ? tell?.({ id, text, over: !!over }) : undefined), [tell, id, text, over]);
+}
+
 /** Talk to an agent. It shows what it does, asks before what needs a yes, and goes on after a reload. */
 export function Chat(props: ChatProps) {
   const { agent, label } = props;
@@ -60,7 +79,9 @@ export function Chat(props: ChatProps) {
   const [text, setText] = useState("");
   const { send, status, loading } = useSending(`/api/agents/${name}`);
   const attached = useAttached(loading);
-  const end = useRef<HTMLDivElement>(null);
+  const Talk = useKinds()["voice"]?.talk;
+  const [said, setSaid] = useState<Said>();
+  const [end, down] = useEnd();
 
   const tell = async (message: string): Promise<void> => {
     setText("");
@@ -74,15 +95,12 @@ export function Chat(props: ChatProps) {
     attached.clear();
     setTurns((before) => [...before, { ...(call.input as Turn), id: call.id }]);
   };
-  const down = useCallback(() => {
-    void end.current?.scrollIntoView({ block: "end" }); // a promise in new browsers
-  }, []);
   return (
     <section aria-label={wordsOf(name)} className="s-chat">
       <Column>
         {turns.length === 0 && <Begin {...props} onPick={(one) => void tell(one)} />}
         {turns.map((turn) => (
-          <Answered key={turn.id} agent={agent} turn={turn} onMove={down} />
+          <Answered key={turn.id} {...{ agent, turn }} onMove={down} onSay={Talk && setSaid} />
         ))}
         <ChatInput
           {...(label && { label })}
@@ -91,7 +109,9 @@ export function Chat(props: ChatProps) {
           onSend={() => void tell(text.trim())}
           actions={attached.actions}
           status={status?.urgent ? status : undefined}
-        />
+        >
+          {Talk && <Talk tell={(one) => void tell(one)} said={said} />}
+        </ChatInput>
         {attached.field}
         {turns.length > 0 && <Act label={strings.newConversation} onPress={renew} />}
       </Column>
@@ -121,10 +141,11 @@ interface AnsweredProps {
   agent: AgentInfo;
   turn: Turn;
   onMove: () => void;
+  onSay: ((said: Said) => void) | undefined;
 }
 
 /** What was said to it and what it made of that. */
-function Answered({ agent, turn, onMove }: AnsweredProps) {
+function Answered({ agent, turn, onMove, onSay }: AnsweredProps) {
   const { strings } = useTheme();
   const { locale } = useLocale();
   const timeZone = useZone();
@@ -133,13 +154,13 @@ function Answered({ agent, turn, onMove }: AnsweredProps) {
   const [call] = tree;
   const asked = tree.filter(isAsked);
   useEffect(() => onMove(), [onMove, tree.length, saying.length]);
+  useTold(onSay, saying, call);
   const steps = tree
     .filter(({ id, name, status }) => id !== turn.id && !name.includes(":") && status !== "waiting")
     .map((step) => ({
       text: [say(titleOf(agent.tools, step.name)), step.trouble].filter(Boolean).join(": "),
       status: statusOf(step),
     }));
-  const answer = (call?.output as { text?: string } | null)?.text;
   const isAtWork = !(call && isOver(call));
   const stop = {
     label: strings.stop,
@@ -163,7 +184,7 @@ function Answered({ agent, turn, onMove }: AnsweredProps) {
       <AgentActivity
         {...(isAtWork && { stop })}
         who={wordsOf(agent.name)}
-        text={trouble ?? call?.trouble ?? answer ?? (saying || idle)}
+        text={trouble ?? call?.trouble ?? answerOf(call) ?? (saying || idle)}
         loading={isAtWork && asked.length === 0}
         steps={steps}
       >

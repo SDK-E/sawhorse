@@ -30,12 +30,22 @@ export interface FieldProps {
   /** Given a promise, the form waits for it before it is sent. */
   onChange: (value: unknown) => void;
 }
+/** What an agent has said so far to what somebody said last. */
+export interface Said {
+  /** Of the call: another one is another answer. */
+  id: string;
+  text: string;
+  /** Nothing more comes. */
+  over: boolean;
+}
 /** How a kind of field is asked for in a form and shown in a table. */
 export interface FieldKind {
   form?: ComponentType<FieldProps>;
   show?: ComponentType<{ field: FieldInfo; value: unknown }>;
   /** Of files: sends one and gives its id. `<Chat>` then takes files too. */
   send?: (file: File) => Promise<string>;
+  /** Of `voice`: stands beside the field of every `<Chat>`, tells it what it heard and may read out what is said. */
+  talk?: ComponentType<{ tell: (text: string) => void; said: Said | undefined }>;
 }
 type Kinds = Readonly<Record<string, FieldKind>>;
 const Given = createContext<Kinds>({});
