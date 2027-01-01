@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.35.1
+
+- useAsk with an empty address asks for nothing (#65)
+
 ## 0.35.0
 
 - a table of a list sorts by a press on a column, and filters stand above it (#64)

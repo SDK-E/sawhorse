@@ -66,10 +66,14 @@ export const ask: Ask = async (path, body, seen) => {
   throw new AskError(message ?? `The server said ${response.status}.`, details);
 };
 
-/** What an address of the server answers, for a page: undefined until it is known, or when it was refused. */
+/** What an address of the server answers, for a page: undefined until it is known, or when it was refused. An empty one asks for nothing, such as while nobody is chosen yet. */
 export function useAsk<T>(path: string): T | undefined {
-  const [said, setSaid] = useState(useContext(VisitContext).known(path) as T | undefined);
-  useEffect(() => void ask<T>(path).then(setSaid, () => {}), [path]);
+  const { known } = useContext(VisitContext);
+  const [said, setSaid] = useState(path ? (known(path) as T | undefined) : undefined);
+  useEffect(() => {
+    if (path) void ask<T>(path).then(setSaid, () => {});
+    else setSaid(undefined);
+  }, [path]);
   return said;
 }
 
