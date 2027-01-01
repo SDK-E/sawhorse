@@ -1,3 +1,4 @@
+import { formatted } from "@sdk-e/sawhorse-editor";
 import { field, model } from "sawhorse";
 export const recipe = model({
   name: "recipe",
@@ -8,7 +9,7 @@ export const recipe = model({
   fields: {
     title: field.text(),
     slug: field.text(),
-    body: field.longText(),
+    body: formatted(),
     tags: field.list(field.text()).default([]),
     minutes: field.number(),
     photo: field.image().optional(),

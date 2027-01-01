@@ -1,4 +1,5 @@
-import { NotFound, Page, Picture, Text, useAsk, useList } from "sawhorse/react";
+import { Formatted } from "@sdk-e/sawhorse-editor/react";
+import { NotFound, Page, Picture, useAsk, useList } from "sawhorse/react";
 import { recipe } from "../../models/recipe.ts";
 export default function One({ params: { slug } }: { params: { slug: string } }) {
   const {
@@ -20,7 +21,7 @@ export default function One({ params: { slug } }: { params: { slug: string } }) 
           {photo.name}, {Math.round(photo.size / 1000)} kB
         </a>
       )}
-      <Text>{one.body}</Text>
+      <Formatted text={one.body} />
     </Page>
   );
 }

@@ -124,7 +124,7 @@ async function pressAll(page: Page, address: string): Promise<void> {
 
 async function fill(page: Page, n: number): Promise<void> {
   const form = page.locator("form:visible").nth(n);
-  for (const field of await form.locator("input:visible, textarea:visible").all()) {
+  for (const field of await form.locator(WRITTEN).all()) {
     const type =
       (await field.getAttribute("type", { timeout: 500 }).catch(() => "hidden")) ?? "text";
     await field.fill(ANSWERS[type] ?? "A first try of it", { timeout: 500 }).catch(() => {});
@@ -135,6 +135,7 @@ async function fill(page: Page, n: number): Promise<void> {
     .click({ timeout: 1000 })
     .catch(() => {});
 }
+const WRITTEN = "input:visible, textarea:visible, [contenteditable=true]:visible";
 const ANSWERS: Record<string, string> = {
   email: "ann@example.com",
   number: "3",

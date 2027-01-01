@@ -1,1 +1,5 @@
-{ "@sdk-e/sawhorse-seo": "latest", "@sdk-e/sawhorse-telemetry": "latest" }
+{
+  "@sdk-e/sawhorse-editor": "latest",
+  "@sdk-e/sawhorse-seo": "latest",
+  "@sdk-e/sawhorse-telemetry": "latest"
+}

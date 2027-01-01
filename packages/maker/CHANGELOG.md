@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.16.0
+
+- the trials write formatted text (#27)
+
 ## 0.15.0
 
 - a job that breaks is a fault in a trial (#26)
