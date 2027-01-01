@@ -10,6 +10,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <header className="site">
         <a href="/">recipes</a>
         <nav aria-label="Pages">
+          <a href="/recipes">Recipes</a>
           <a href="/notes">Notes</a>
           <a href="/about">About</a>
           <a href="/write">Write to us</a>

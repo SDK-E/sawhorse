@@ -31,7 +31,7 @@ const said = () => "  /many is empty for search engines: too much\n";
 it("opens what is linked, presses what can be pressed, and says what was wrong", async () => {
   const at = `http://localhost:${(server.address() as AddressInfo).port}`;
   expect(
-    await visit(browser, { at, said, lives: () => true, stop: async () => {} }, false),
+    await visit(browser, { at, pid: 0, said, lives: () => true, stop: async () => {} }, false),
   ).toEqual([
     "/empty: was sent without its words",
     "/empty: is empty in the browser",

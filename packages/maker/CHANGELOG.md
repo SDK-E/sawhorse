@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.14.0
+
+- every project goes on running with visitors before anything is published (#24)
+
 ## 0.13.0
 
 - the browser check takes pictures, fills in the sample data, and sees when the program ended (#23)

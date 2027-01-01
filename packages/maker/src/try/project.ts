@@ -81,11 +81,15 @@ export function must(name: string, { ok, output }: { ok: boolean; output: string
 /** A project that runs, and all it has said so far. */
 export interface Running {
   at: string;
+  pid: number;
   said: () => string;
   /** False once it ended by itself. */
   lives: () => boolean;
   stop: () => Promise<void>;
 }
+
+/** Node tidies up when it likes, and some faults only show then. Here it does so every few seconds. */
+const TIDY = "data:text/javascript,setInterval(globalThis.gc,3000).unref()";
 
 /** Starts a project, in development or as it goes live, and waits until it answers. */
 export async function start(folder: string, how: "dev" | "start"): Promise<Running> {
@@ -96,7 +100,8 @@ export async function start(folder: string, how: "dev" | "start"): Promise<Runni
     APP_SECRET: "x".repeat(40),
     ANTHROPIC_API_KEY: "none",
   };
-  const program = spawn(process.execPath, ["node_modules/sawhorse/dist/cli.js", how], {
+  const clean = how === "start" ? ["--expose-gc", "--import", TIDY] : [];
+  const program = spawn(process.execPath, [...clean, "node_modules/sawhorse/dist/cli.js", how], {
     cwd: folder,
     env: { ...process.env, PORT: String(port), APP_URL: at, CI: "", ...(how === "start" && live) },
     stdio: ["ignore", "pipe", "pipe"],
@@ -113,7 +118,7 @@ export async function start(folder: string, how: "dev" | "start"): Promise<Runni
         () => false,
       )
     )
-      return { at, said: () => words, lives, stop };
+      return { at, pid: program.pid as number, said: () => words, lives, stop };
     await new Promise((done) => setTimeout(done, 250));
   }
   await stop();

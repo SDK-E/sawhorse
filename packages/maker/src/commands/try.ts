@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readdirSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Browser, Page } from "playwright-core";
@@ -15,14 +15,18 @@ import {
   remove,
   start,
   type Packed,
+  type Running,
 } from "../try/project.ts";
 import { openBrowser } from "../try/browser.ts";
+import { stay } from "../try/stay.ts";
 import { visit } from "../try/visitor.ts";
 import { build } from "./publish.ts";
 
 /** What people install themselves. What lies below reaches them only with the framework, and is tried with it. */
 const INSTALLED_FROM = 4;
 const AT_ONCE = 2;
+/** Some faults only show after a while. */
+const STAY = 180;
 
 /** Packs what lies here, makes every project that uses it as a stranger would, and goes through each in a browser. */
 export async function tryOut(
@@ -46,12 +50,19 @@ export async function tryOut(
     };
     const cli = frameworkIn(top, packed, repository.read(".npmrc"));
     const wrong: string[] = [];
+    const live: Live[] = [];
     const waiting = [...names];
     const next = async (): Promise<void> => {
       for (let name = waiting.shift(); name; name = waiting.shift())
-        wrong.push(...(await tryOne(browser, cli, name, packed, pictures)));
+        wrong.push(...(await tryOne(browser, cli, name, packed, { pictures, live })));
     };
-    await Promise.all(Array.from({ length: AT_ONCE }, next));
+    try {
+      await Promise.all(Array.from({ length: AT_ONCE }, next));
+      // All at once, so that it takes one while and not seven.
+      if (wrong.length === 0) wrong.push(...(await stayIn(live)));
+    } finally {
+      await Promise.all(live.map(({ running }) => running.stop()));
+    }
     if (wrong.length > 0) throw new Problem(`as a stranger installs it:\n${wrong.join("\n")}`);
   } finally {
     await browser.close();
@@ -69,12 +80,26 @@ function projectsWith(part: string): string[] {
   return part === "accounts" ? ["web", "api", ...has] : has;
 }
 
+/** A project that goes on running, for the visitors. */
+interface Live {
+  name: string;
+  running: Running;
+}
+const stayIn = async (live: Live[]): Promise<string[]> =>
+  (
+    await Promise.all(
+      live.map(async ({ name, running }) =>
+        (await stay(running, ["/"], STAY)).map((what) => `${name} ${what}`),
+      ),
+    )
+  ).flat();
+
 async function tryOne(
   browser: Browser,
   cli: string,
   name: string,
   packed: Packed,
-  pictures?: string,
+  { pictures, live }: { pictures: string | undefined; live: Live[] },
 ): Promise<string[]> {
   try {
     const folder = await makeProject(cli, name, packed);
@@ -83,6 +108,13 @@ async function tryOne(
     must(name, await attemptBeside(folder, "pnpm", "check"));
     must(name, await sawhorse("build"));
     if (existsSync(join(folder, "src/seed.ts"))) must(name, await sawhorse("seed"));
+    // What was put in to build with is there for visitors too.
+    for (const [from, to] of [
+      ["data", ".live"],
+      ["files", ".files"],
+    ] as const)
+      if (existsSync(join(folder, ".sawhorse", from)))
+        cpSync(join(folder, ".sawhorse", from), join(folder, to), { recursive: true });
     const wrong: string[] = [];
     for (const how of ["start", "dev"] as const) {
       const running = await start(folder, how);
@@ -95,9 +127,14 @@ async function tryOne(
         if (!running.lives())
           wrong.push(`ended by itself (${how}):\n${running.said().slice(-1500)}`);
       } catch (error) {
-        wrong.push(`could not be gone through (${how}): ${(error as Error).message}`);
+        wrong.push(
+          running.lives()
+            ? `could not be gone through (${how}): ${(error as Error).message}`
+            : `ended by itself (${how}):\n${running.said().slice(-1500)}`,
+        );
       } finally {
-        await running.stop();
+        if (how === "start" && running.lives()) live.push({ name, running });
+        else await running.stop();
       }
     }
     return wrong.map((what) => `${name} ${what}`);
