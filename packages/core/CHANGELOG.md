@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.51.0
+
+- long lists ten times faster, and a line that says what changed since (#81)
+
 ## 0.50.0
 
 - a question to the database has an end (#80)

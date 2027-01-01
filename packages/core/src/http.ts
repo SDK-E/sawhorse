@@ -414,14 +414,18 @@ function addModels(app: Hono<Env>, machine: Machine, project: () => Project): vo
     c.var.may(`list-${made.name}`);
     return c.json(await machine.read(c.var.by, () => made.history(c.req.param("id"))));
   });
-  // One line for all the lists of a page. It only says which model changed.
+  // One line for all the lists of a page. It only says which model changed. With `since`, when the page was drawn, it begins with those that changed meanwhile, instead of "look at all of them".
   app.get("/api/live", (c) => {
     const names = (c.req.query("of") ?? "").split(",").map((name) => find(name).name);
     for (const name of names) c.var.may(`list-${name}`);
-    return live(c, (hear) => {
+    const since = Number(c.req.query("since")) || 0;
+    const listen = (hear: (name: string) => void) => {
       const stops = names.map((name) => machine.listen(`model:${name}`, () => hear(name)));
       return () => stops.forEach((stop) => stop());
-    });
+    };
+    return live(c, listen, () =>
+      since ? ["", ...names.filter((name) => machine.mayHaveChanged(name, since))] : [null],
+    );
   });
 }
 
@@ -465,15 +469,20 @@ const wholeIn = (along: object): object =>
   );
 
 /** News as they come. For a call: null when it moved, else what it tells. The same twice in a row is told once. */
-const live = (c: Here, listen: (hear: (news: unknown) => void) => () => void): Response =>
+const live = (
+  c: Here,
+  listen: (hear: (news: unknown) => void) => () => void,
+  // The first says: look now. Something may have moved before one listened.
+  first: () => unknown[] = () => [null],
+): Response =>
   streamSSE(c, async (stream) => {
-    // The first says: look now. Something may have moved before one listened.
-    const news: unknown[] = [null];
+    const news: unknown[] = [];
     const came = new EventEmitter();
     const stop = listen((one) => {
       if (typeof one !== "string" || !news.includes(one)) news.push(one ?? null);
       came.emit("news");
     });
+    news.unshift(...first());
     stream.onAbort(() => {
       stop();
       came.emit("news");

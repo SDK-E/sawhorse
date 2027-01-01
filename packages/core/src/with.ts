@@ -105,7 +105,7 @@ export function rowText(
     const row = rowText(of, inner, question, by ? times * usual : times, next);
     if (!by) return `${text(name)}, (select ${row} ${from})`;
     const some = `${from} order by ${orderText(of, order, question, next)} limit ${question.give(upTo(take), "int")}`;
-    return `${text(name)}, (select coalesce(jsonb_agg(r.one), '[]') from (select ${row} as one ${some}) r)`;
+    return `${text(name)}, (select coalesce(jsonb_agg(r.one), '[]') from (select ${row} as one from (select ${next}.* ${some}) ${next}) r)`;
   });
   return more.length > 0
     ? `to_jsonb(${at}) || jsonb_build_object(${more.join(", ")})`

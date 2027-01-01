@@ -4,6 +4,8 @@ import type { Pool, PoolClient } from "pg";
 /** Longer news would not fit in what PostgreSQL carries at once. */
 const LONGEST = 7000;
 const AGAIN = 500;
+/** So far the clocks of two computers of one project may be apart, in milliseconds. */
+const APART = 1000;
 /** A computer that went away without a word is noticed after ten seconds. PostgreSQL alone would believe in it for two hours. */
 const ALIVE =
   "set tcp_keepalives_idle = 4; set tcp_keepalives_interval = 2; set tcp_keepalives_count = 3";
@@ -31,6 +33,9 @@ export class Ear {
   readonly #pool: Pool;
   readonly #hearers = new Map<string, Set<Hear>>();
   readonly #kept = new Set<PoolClient>();
+  /** When a record of each model was changed for the last time, and since when we know of all changes. */
+  readonly #changed = new Map<string, number>();
+  #since = Infinity;
   #closed = false;
   #free = nothing;
 
@@ -44,6 +49,7 @@ export class Ear {
       client.on("notification", ({ channel, payload = "" }) => this.#heard(channel, payload));
       await client.query("listen sawhorse");
       await client.query("listen sawhorse_news");
+      this.#since = Date.now();
       for (const id of this.#hearers.keys()) this.#hear(id, undefined); // something may have been missed
     });
   }
@@ -57,6 +63,7 @@ export class Ear {
     this.#kept.add(client);
     const broken = () => {
       if (!this.#kept.delete(client)) return; // closed, or said already
+      this.#since = Infinity;
       client.release(true);
       again();
     };
@@ -70,6 +77,7 @@ export class Ear {
       return this.#hear(payload, undefined);
     }
     const { id, news } = JSON.parse(payload) as { id: string; news: unknown };
+    if (id.startsWith("model:")) this.#changed.set(id, Date.now());
     this.#hear(id, news);
   }
 
@@ -84,6 +92,12 @@ export class Ear {
       all.delete(hear);
       if (all.size === 0) this.#hearers.delete(id);
     };
+  }
+
+  /** Whether something may have changed in this model since then. Yes also when we weren't there yet. */
+  mayHaveChanged(id: string, since: number): boolean {
+    const from = since - APART;
+    return !(this.#since < from) || (this.#changed.get(id) ?? 0) >= from;
   }
 
   /** When this call moves, or after a second: a message can get lost, the table can't. */

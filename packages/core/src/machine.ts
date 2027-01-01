@@ -71,6 +71,8 @@ export interface Machine {
   read<T>(by: Asker, work: () => Promise<T>): Promise<T>;
   /** News of a model (`model:` and its name): that something in it changed. News of a call: that it moved (`undefined`), or what it tells. Gives back how to stop listening. */
   listen(id: string, hear: (news: unknown) => void): () => void;
+  /** Whether a record of this model may have been changed since then, in milliseconds. It asks nobody: this program hears of every change. */
+  mayHaveChanged(model: string, since: number): boolean;
   /** For the packages of the framework: rows of the machine's own tables. */
   rows<R>(text: string, values?: unknown[]): Promise<R[]>;
   /** Begins to work. Gives back how to stop: what is not finished goes on in another program or after the next start. */
@@ -100,7 +102,7 @@ export async function createMachine(options: MachineOptions): Promise<Machine> {
     {
       rows,
       get: (id) => get(rows, id),
-      listen: (id, hear) => news.listen(id.replaceAll("-", "_"), hear),
+      ...hearing(news),
       read: reading(pool, longest),
       apply,
       async start(action, input, { who, agent, from, key = randomUUID(), due = new Date() }) {
@@ -141,6 +143,12 @@ const reading =
     return looking(new Save(pool, { id: null, who, agent }, !isAgent(agent), most), look);
   };
 
+/** In the database a name has `_` where the project has `-`. */
+const hearing = (news: Ear): Pick<Machine, "listen" | "mayHaveChanged"> => ({
+  listen: (id, hear) => news.listen(id.replaceAll("-", "_"), hear),
+  mayHaveChanged: (model, since) =>
+    news.mayHaveChanged(`model:${model.replaceAll("-", "_")}`, since),
+});
 /** What nobody waits for. */
 const BY_ITSELF = new Set(["job", "listener", "webhook", "workflow"]);
 

@@ -71,6 +71,9 @@ test("a list is read straight from an index, in its order and behind the rules o
   expect(rows).toHaveLength(50);
   expect(plan).toContain('Index Scan using "big_invoice by place -issued"');
   expect(plan).not.toContain("Sort");
+  // What no index helps with is at least written out only for the 50.
+  const [, other] = await planned(machine, () => made.list({ order: "state", limit: 50 }));
+  expect(other).toMatch(/^Subquery Scan on t /);
 });
 
 test("it comes and goes with the model, and what isn't ours stays", async () => {

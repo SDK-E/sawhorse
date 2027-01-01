@@ -242,9 +242,10 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     const row =
       rowText(this, options.with, question, limit) +
       (options.names ? ` || ${namesText(this, question)}` : "");
-    const text = `select ${row} as row from ${this.#table} t
+    // Taken first and written out afterwards: otherwise PostgreSQL writes out all there are, and then takes some.
+    const text = `select ${row} as row from (select t.* from ${this.#table} t
       where ${whereText(this, where, question)}${after === undefined ? "" : ` and t.id > ${question.give(after, "text")}`}${someText(this, options.with, question)}
-      order by ${orderText(this, order, question)} limit ${question.give(upTo(limit), "int")} offset ${question.give(skip, "int")}`;
+      order by ${orderText(this, order, question)} limit ${question.give(upTo(limit), "int")} offset ${question.give(skip, "int")}) t`;
     return Object.assign(question, { text });
   };
 

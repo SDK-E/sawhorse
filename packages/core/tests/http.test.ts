@@ -1,5 +1,5 @@
 import type { Hono } from "hono";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { createServer, doable, modelsOf, type Sender, type Thing } from "../src/http.ts";
 import {
@@ -202,6 +202,27 @@ const list = async (options: object) =>
   live.request(`/api/models/thought?options=${encodeURIComponent(JSON.stringify(options))}`, {
     headers: ana,
   });
+
+/** What Ana's page hears in the first moments. */
+const firstWords = async (since: number) => {
+  const at = `/api/live?of=thought,answer&since=${since}`;
+  const reader = (await live.request(at, { headers: ana })).body!.getReader();
+  setTimeout(() => void reader.cancel(), 200);
+  let said = "";
+  for (let part = await reader.read(); part.value; part = await reader.read())
+    said += new TextDecoder().decode(part.value);
+  return said.match(/(?<=data: ).*/g);
+};
+
+test("a page that says when it was drawn hears only of what changed since", async () => {
+  // So far apart two computers of one project may be.
+  const now = Date.now() + 1000;
+  await send("/api/actions/note", { words: "drawn, then changed" });
+  await vi.waitFor(async () => expect(await firstWords(now)).toEqual(['""', '"thought"']));
+  expect(await firstWords(now + 5000)).toEqual(['""']);
+  // From before this program was there: it can't know.
+  expect(await firstWords(1)).toEqual(['""', '"thought"', '"answer"']);
+});
 
 test("a page gets no fewer than it asked for without a word, also for a thousand records by name", async () => {
   // All of what comes along, and never fewer at once than were asked for without a word.
