@@ -6,10 +6,10 @@ import {
   ask,
   useList,
   useSay,
-  VisitContext,
+  useWriter,
   type ApprovalProps,
 } from "@sdk-e/sawhorse-screens/live";
-import { useCallback, useContext, useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { address, choice, notification } from "./models.ts";
 
 /** A page knows a model by its name. */
@@ -29,7 +29,7 @@ const open = async (id: string, url: string | undefined): Promise<void> => {
 /** All this person was told, the newest first. */
 export function Inbox(props: { title?: string }) {
   const say = useSay();
-  const { language } = useContext(VisitContext);
+  const write = useWriter();
   const { title = say("Notifications") } = props;
   const { rows, loading, more } = useList(TOLD);
   const action = { label: say("All read"), onPress: () => void press("read-notifications") };
@@ -43,7 +43,7 @@ export function Inbox(props: { title?: string }) {
           <ListItem
             key={id}
             {...{ id, title: says, description: text, unread: !read }}
-            date={new Date(created).toLocaleString(language)}
+            date={write(new Date(created))}
             onPress={() => void open(id, question ? `/api/messages/${id}` : url)}
           />
         ))}

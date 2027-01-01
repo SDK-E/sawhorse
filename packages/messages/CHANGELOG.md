@@ -1,5 +1,9 @@
 # What changed in messages
 
+## 0.10.2
+
+- the inbox writes its hours in the reader's own time zone, without an error in the browser (#23)
+
 ## 0.10.1
 
 - the inbox goes on after a hundred notifications (#22)
