@@ -1,5 +1,9 @@
 # What changed in files
 
+## 0.8.3
+
+- a file that is gone from its place is not found, and no longer ends the program (#18)
+
 ## 0.8.2
 
 - files are saved quickly in a project with many models (#15)

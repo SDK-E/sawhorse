@@ -1,3 +1,4 @@
+import { pipeline } from "node:stream/promises";
 import { PICTURE, theStore, type StoredFile } from "./storage.ts";
 import { WIDTHS } from "./widths.ts";
 
@@ -24,9 +25,9 @@ function make(id: string, width: number): Promise<Uint8Array | undefined> {
     const [sharp, store] = await Promise.all([(loaded ??= library()), theStore()]);
     if (!sharp) return undefined;
     const picture = sharp().autoOrient().resize({ width, withoutEnlargement: true });
+    const content = await store.open(id);
     const made = picture.webp({ quality: 80 }).toBuffer();
-    (await store.open(id)).on("error", (error) => picture.destroy(error)).pipe(picture);
-    const small = await made;
+    const [small] = await Promise.all([made, pipeline(content, picture)]);
     await store.keep(smallOf(id, width), small);
     return small;
   });

@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto";
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import { forget, sql, undo } from "@sdk-e/sawhorse-core";
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { storage } from "../src/index.ts";
 import { storedFile } from "../src/storage.ts";
 import {
@@ -219,4 +221,17 @@ test("a picture comes as small as a page needs it, made once, with the rights an
   await house.run("eva", () => forget("eva"));
   await house.tidy();
   expect(house.contents().filter((name) => name.startsWith(id))).toEqual([]);
+});
+
+test("a picture whose content is lost is not found, and the program goes on", async () => {
+  const warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const { id } = await house.run("eva", () => storage.put("a.png", PIXEL));
+  rmSync(join(house.folder, id));
+  for (const asked of [`${id}?width=160`, id, `${id}?width=160`])
+    expect((await get(asked, "eva")).status).toBe(404);
+  await expect(house.run("eva", () => storage.get(id))).rejects.toThrow("content");
+  expect(warned.mock.calls.flat()).toEqual([expect.stringContaining(id)]);
+  const other = await house.run("eva", () => storage.put("b.png", PIXEL));
+  expect((await get(other.id, "eva")).status).toBe(200);
+  warned.mockRestore();
 });

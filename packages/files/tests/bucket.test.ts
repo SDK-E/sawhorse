@@ -60,6 +60,16 @@ test("a bucket does what a folder does, with the same code", async () => {
   expect(left.filter((one) => one.startsWith(sent))).toEqual([]);
 }, 60_000);
 
+test("what is gone from the bucket is not found", async () => {
+  const { id } = await house.run("eva", () => storage.put("a.png", PIXEL));
+  const { client } = new S3Store({
+    s3ClientConfig: { ...place, forcePathStyle: true },
+  }) as unknown as { client: { deleteObject: (of: object) => Promise<unknown> } };
+  await client.deleteObject({ Bucket: "files", Key: id });
+  expect((await get(`${id}?width=160`, "eva")).status).toBe(404);
+  expect((await get(id, "eva")).status).toBe(404);
+});
+
 test("a small picture lies in the bucket beside its file", async () => {
   const { default: sharp } = await import("sharp");
   const plain = { width: 900, height: 600, channels: 3, background: "#a63" } as const;

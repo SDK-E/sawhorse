@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { createReadStream } from "node:fs";
-import { readFile, rename, rm, writeFile } from "node:fs/promises";
+import { open as openFile, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable } from "node:stream";
 import { SawhorseError } from "@sdk-e/sawhorse-core";
@@ -28,9 +27,20 @@ export const storeAt = async (place: Place): Promise<Store> => {
   throw new SawhorseError("not_configured", "This project has no place for its files yet.");
 };
 
+const told = new Set<string>();
+/** A file that should lie here and doesn't is not found, and the log says it once. Any other trouble stays what it is. */
+const isLost = (id: string) => (error: Error & { code?: string }) => {
+  if (error.code !== "ENOENT" && error.name !== "NoSuchKey") throw error;
+  if (!told.has(id)) console.warn(`The content of the file ${id} is gone from its place.`);
+  told.add(id);
+  throw new SawhorseError("not_found", "The content of this file is gone.");
+};
+
 async function inFolder(directory: string): Promise<Store> {
   const { FileStore } = await import("@tus/file-store");
-  const open: Store["open"] = async (id, part) => createReadStream(join(directory, id), part);
+  // Opened before anybody reads: a stream would only find out later that there is no file, where nobody hears it.
+  const open: Store["open"] = (id, part) =>
+    openFile(join(directory, id)).then((file) => file.createReadStream(part), isLost(id));
   return Object.assign(new FileStore({ directory }), {
     open,
     find: (name: string) => readFile(join(directory, name)).catch(() => undefined),
@@ -49,7 +59,8 @@ async function inBucket(config: Bucket): Promise<Store> {
   class InBucket extends Kept {
     async open(Key: string, part?: Part): Promise<Readable> {
       const Range = part && `bytes=${part.start}-${part.end}`;
-      return (await this.client.getObject({ Bucket: this.bucket, Key, Range })).Body as Readable;
+      const found = this.client.getObject({ Bucket: this.bucket, Key, Range });
+      return (await found.catch(isLost(Key))).Body as Readable;
     }
     find = (Key: string) =>
       this.client.getObject({ Bucket: this.bucket, Key }).then(

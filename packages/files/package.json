@@ -1,8 +1,12 @@
 {
   "name": "@sdk-e/sawhorse-files",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",
@@ -26,7 +30,7 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 3,
-    "lines": 550
+    "lines": 565
   },
   "scripts": {
     "maker": "maker"
