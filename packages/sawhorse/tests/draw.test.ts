@@ -70,3 +70,31 @@ it("keeps two visitors apart who open the same page at the same moment", async (
     expect(ben.asked.join()).not.toContain("ann");
   }
 });
+
+it("loads the words of the project that the page belongs to, and of the main one", async () => {
+  const asked: string[] = [];
+  const words = (at: string | undefined, language: string) => ({
+    at,
+    language,
+    load: async () => ({ default: (asked.push(`${at} ${language}`), {}) }),
+  });
+  const draw = createDraw({
+    pages: ["", "/shop", "/shopping"].map((at) => ({
+      path: at || "/",
+      at,
+      load: async () => ({ default: Page }),
+    })),
+    frames: {},
+    kinds: {},
+    languages: ["en", "fr", "de"],
+    words: [undefined, "", "/shop", "/shopping"].flatMap((at) => [
+      words(at, "fr"),
+      words(at, "de"),
+    ]),
+  });
+  const open = (path: string) => draw(new URL(path, "http://here"), "fr", async () => [], "ann");
+  await open("/");
+  expect(asked.splice(0)).toEqual(["undefined fr", " fr"]);
+  await open("/shop");
+  expect(asked.splice(0)).toEqual(["/shop fr"]);
+});

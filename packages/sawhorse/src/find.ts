@@ -80,11 +80,11 @@ export function wordFilesOf(
   parts: readonly Part[],
   { languages, addOns = [] }: Config,
 ) {
-  const own = parts.flatMap(({ dir }) =>
+  const own = parts.flatMap(({ dir, at }) =>
     globSync("**/*.{ts,json}", { cwd: join(root, dir, "src/words") }).map((one): WordsFile => {
       const { dir: folder, name: language, ext } = parse(join(dir, "src/words", one));
       const file = join(root, folder, language + ext);
-      return { language, file, folder: ext === ".ts" ? folder : undefined };
+      return { language, file, at, folder: ext === ".ts" ? folder : undefined };
     }),
   );
   const ours = new Set(languages ?? own.map(({ language }) => language));

@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.14
+
+- a page loads only the words of its own project and the main one (#100)
+
 ## 0.59.13
 
 - the README opens with the drawn name and an agent asking for a yes (#99)

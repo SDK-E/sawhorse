@@ -27,6 +27,8 @@ export default function Home() {
 
 A larger project has a folder for each subject: `src/words/shop/en.ts` and `src/words/shop/fr.ts`.
 
+A page loads the words of the project it belongs to and of the main one, never those of the other [joined projects](projects.md).
+
 ## Whole sentences
 
 What you wrote in English where it is used needs no file of its own: titles of fields and actions, choices, what an agent suggests, `new SawhorseError("conflict", "This bike is sold.")`. Give the sentence and what it is in French, `{0}` for what changes:

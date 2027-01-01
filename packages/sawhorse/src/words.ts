@@ -5,6 +5,8 @@ export interface WordsSource {
   language: string;
   /** Its folder: the files in one folder say the same in different languages. Undefined for `fr.json`, which has whole sentences: `{ "Sign in": "Se connecter" }`. */
   folder?: string | undefined;
+  /** The address of the project it belongs to. The words of a joined project are there on its own pages only. */
+  at?: string | undefined;
   load: () => Promise<{ default: Words }>;
 }
 
@@ -19,14 +21,10 @@ const sentences = new Map<string, Record<string, string>>();
 const translators = new Map<string, (text: string) => string>();
 const loaded = new WeakSet<WordsSource>();
 
-/** Loads the words of a project, once each. `only` are the languages needed now; the browser needs two at most. */
-export async function loadWords(
-  all: readonly WordsSource[],
-  languages: readonly string[] = ["en"],
-  only = languages,
-): Promise<void> {
+/** Loads these words, once each. */
+export async function loadWords(needed: readonly WordsSource[], languages: readonly string[]) {
   spoken = languages;
-  for (const one of all.filter((at) => only.includes(at.language) && !loaded.has(at))) {
+  for (const one of needed.filter((words) => !loaded.has(words))) {
     const { language, folder } = one;
     const { default: words } = await one.load();
     loaded.add(one);

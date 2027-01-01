@@ -69,11 +69,14 @@ export async function pageElement(
   visit: Omit<Visit, "leads" | "say">,
 ): Promise<ReactElement> {
   const { languages } = all;
-  await loadWords(all.words, languages, [languages[0]!, visit.language]);
+  const isOn = (at = "") => `${page.at ?? ""}/`.startsWith(`${at}/`);
+  const spoken = [languages[0], visit.language];
+  const needed = all.words.filter((one) => isOn(one.at) && spoken.includes(one.language));
+  await loadWords(needed, languages);
   const { default: Here } = await page.load();
   const { language, path } = splitPath(visit.path, languages);
   let drawn = <Here key={visit.path + visit.search} params={match(page.path, path) ?? {}} />;
-  const around = Object.keys(all.frames).filter((at) => `${page.at}/`.startsWith(`${at}/`));
+  const around = page.at === undefined ? [] : Object.keys(all.frames).filter((at) => isOn(at));
   for (const at of around.toSorted((a, b) => b.length - a.length)) {
     const Around = (await all.frames[at]?.())?.default ?? Fragment;
     drawn = <Around>{drawn}</Around>;
