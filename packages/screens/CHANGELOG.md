@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.34.1
+
+- the rows of useList stay the same array until something changes (#63)
+
 ## 0.34.0
 
 - a page brings more than 500 records when it asks for them, and hours are drawn the same on the server (#62)

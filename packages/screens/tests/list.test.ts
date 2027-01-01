@@ -1,3 +1,6 @@
+import { useList, VisitContext } from "@sdk-e/sawhorse-screens/live";
+import { createElement, useContext, useState } from "react";
+import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
 import { bring } from "../src/live/list.ts";
 
@@ -37,4 +40,21 @@ test("the second time the known pieces come at once, and what is gone stays out"
   const { ask } = serverWith(300, 500);
   const parts = await bring(ask, { size: 500, wanted: Infinity, before: 3 });
   expect(parts.map((part) => part.length)).toEqual([300]);
+});
+
+test("the rows are the same ones until something changes, so that a page may hold on to them", () => {
+  const brought = [{ id: "1" }];
+  const model = { name: "tool", list: async () => brought };
+  // As many do it: what comes from the rows is kept until there are others.
+  function Count() {
+    const { rows } = useList(model);
+    const [last, setLast] = useState<unknown>();
+    if (last !== rows) setLast(rows);
+    return createElement("p", null, `${rows.length} tool`);
+  }
+  function Drawn() {
+    const value = { ...useContext(VisitContext), known: () => brought };
+    return createElement(VisitContext, { value }, createElement(Count));
+  }
+  expect(renderToString(createElement(Drawn))).toBe("<p>1 tool</p>");
 });

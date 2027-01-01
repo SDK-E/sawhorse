@@ -1,4 +1,4 @@
-import { useContext, useEffect, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { VisitContext } from "../visit.ts";
 import { ask, asking, listen } from "./client.ts";
 
@@ -56,29 +56,30 @@ export function useList<M extends Readable>(
     const keep = (next: Partial<Seen<Row<M>>>) =>
       setSeen((before) => ({ parts: before.parts, address, ...next }));
     const before = seen.address === address ? seen.parts.length : 0;
-    const isWhole = known && (known.length <= size || wanted <= size);
-    return follow(name, { at, size, wanted, before }, !isWhole, keep);
+    return follow(name, { at, size, wanted, before }, !isEnough(known, size, wanted), keep);
   }, [address, name, wanted]);
-  const more = () => setPressed({ address, times: times + 1 });
-  return { of: model, limit, error: seen.error, ...shown(seen, { size, wanted, limit, more }) };
+  const { rows, loading, isMore } = useRows(seen, size, wanted, limit);
+  const more = isMore && !loading ? () => setPressed({ address, times: times + 1 }) : undefined;
+  return { of: model, rows, loading, error: seen.error, more, limit };
 }
 
-/** What a page has now, and whether that is all it asked for. */
-function shown<R extends { id?: unknown }>(
+/** The rows in all pieces: the same array until something changes, because a page may hold on to it. */
+function useRows<R extends { id?: unknown }>(
   { parts, address, error }: Seen<R>,
-  asked: { size: number; wanted: number; limit: number | undefined; more: () => void },
+  size: number,
+  wanted: number,
+  limit = size,
 ) {
-  const { size, wanted, limit = size, more } = asked;
-  const rows = joined(parts, size);
-  const isMore = (parts.at(-1)?.length ?? 0) > size || rows.length > wanted;
-  // The first piece came with the page, the others are on their way.
-  const isPart = isMore && parts.length === 1 && size < limit && !error;
-  return {
-    rows: rows.slice(0, wanted),
-    loading: address === undefined || isPart,
-    more: isMore && !isPart ? more : undefined,
-  };
+  const all = useMemo(() => joined(parts, size), [parts, size]);
+  const rows = useMemo(() => all.slice(0, wanted), [all, wanted]);
+  const isMore = all.length > wanted || (parts.at(-1)?.length ?? 0) > size;
+  // Only the piece that came with the page is there, and more were wanted.
+  const isFirst = isMore && parts.length === 1 && size < limit && !error;
+  return { rows, isMore, loading: address === undefined || isFirst };
 }
+/** What came with the page is all that is wanted now. */
+const isEnough = (known: readonly unknown[] | undefined, size: number, wanted: number): boolean =>
+  known !== undefined && (known.length <= size || wanted <= size);
 
 interface Pieces {
   size: number;
