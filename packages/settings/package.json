@@ -1,8 +1,12 @@
 {
   "name": "@sdk-e/sawhorse-settings",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Values a project keeps in its code and an administrator changes while it runs: settings, texts, switches, rules",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",

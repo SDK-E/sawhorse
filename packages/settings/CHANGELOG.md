@@ -1,5 +1,9 @@
 # What changed in settings
 
+## 0.4.2
+
+- the settings of a page are put together once, however many parts ask for them (#9)
+
 ## 0.4.1
 
 - a page that has the settings doesn't ask for them again at once (#8)
