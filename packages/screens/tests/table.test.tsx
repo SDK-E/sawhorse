@@ -1,5 +1,5 @@
 import { Table, ThemeProvider } from "@sdk-e/sawhorse-screens";
-import { useList, VisitContext } from "@sdk-e/sawhorse-screens/live";
+import { FieldKinds, useList, VisitContext } from "@sdk-e/sawhorse-screens/live";
 import { useContext, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
@@ -62,4 +62,15 @@ test("more than four fields leave only the text above the table, and a button fo
   expect(html).toContain('type="search"');
   expect(html).toContain("Filter</button>");
   expect(html).not.toContain(">All<");
+});
+
+const show = ({ value }: { value: unknown }) => <a href={`/ideas/${String(value)}`}>Idea</a>;
+
+test("a project's own part for links gets the number of the record, and without one its name stands there", () => {
+  const vote = { name: "vote", fields: [field("idea", "link", { link: "idea" })] };
+  const rows = [{ id: "1", idea: "i7", names: { idea: "A longer table" } }];
+  const table = <Table label="Votes" of={{ of: vote, rows }} />;
+  expect(draw(table)).toContain("A longer table");
+  const own = draw(<FieldKinds value={{ link: { show } }}>{table}</FieldKinds>);
+  expect(own).toContain("/ideas/i7");
 });

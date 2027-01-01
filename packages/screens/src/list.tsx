@@ -167,13 +167,15 @@ interface Named {
 /** The columns as they are given, or those of the model. */
 function useColumns<Item>({ columns, of, href }: TableProps<Item>): readonly TableColumn<Item>[] {
   const say = useSay();
+  const isNamed = !useKinds()["link"]?.show; // a part of the project's own looks the name up, and leads there
   const fields = of?.of.fields ?? [];
   const drawn = (id: string, at: number) => (item: Item) => {
     const field = fields.find(({ name }) => name === id) ?? { name: id, label: "", type: "" };
     const currency = isCurrency(field.currency)
       ? field.currency
       : item[field.currency as keyof Item];
-    const value = field.type === "link" ? (item as Named).names?.[id] : item[id as keyof Item];
+    const value =
+      isNamed && field.type === "link" ? (item as Named).names?.[id] : item[id as keyof Item];
     return (
       <To href={at === 0 ? href?.(item) : undefined}>
         <Value field={{ ...field, currency: currency as string }} value={value} />
