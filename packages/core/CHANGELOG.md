@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.48.0
+
+- whoever measures hears of each call and each error (#78)
+
 ## 0.47.0
 
 - a list never gives fewer than there are without a word (#76)

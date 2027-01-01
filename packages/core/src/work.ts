@@ -4,6 +4,7 @@ import { cuts, type Database } from "./database.ts";
 import type { Ear } from "./ear.ts";
 import type { MachineOptions } from "./machine.ts";
 import { SawhorseError } from "./error.ts";
+import { performed, type Performed } from "./measures.ts";
 import { isAtWork, plan } from "./happens.ts";
 import { isBeyond, isWhole, refusal } from "./rights.ts";
 import { Save, saving } from "./save.ts";
@@ -63,7 +64,10 @@ export function work(options: Options): () => Promise<void> {
     const { rows } = await pool.query<Taken>(TAKE, [news.me, ...mayTake, ...share()]);
     for (const call of rows) {
       const [mine, deaf] = stoppable(call.id, around, news);
-      const done = perform(call, find, mine).finally(() => {
+      const { id, parent, name, tries } = call;
+      const told: Performed = { id, parent, name, tries, kind: find(name)?.kind };
+      const doIt = () => perform(call, find, mine, told);
+      const done = performed.tracePromise(doIt, told).finally(() => {
         deaf();
         // It may have been given out again meanwhile, to this same program.
         if (held.get(call.id) === done) held.delete(call.id);
@@ -108,12 +112,18 @@ type Finish = (
 ) => Promise<boolean>;
 
 /** The one road of everything that happens. */
-async function perform(call: Taken, find: Options["find"], around: Around): Promise<void> {
+async function perform(
+  call: Taken,
+  find: Options["find"],
+  around: Around,
+  told: Performed,
+): Promise<void> {
   const action = find(call.name);
   const save = new Save(around.pool, call, isWhole(call.agent, find));
   const context = new Running(call, around, save, action?.kind === "agent");
-  const finish: Finish = (how, output = null, why = null, again = null) =>
-    save.end("select sawhorse.finish($1, $2, $3, $4, $5, $6) as mine", [
+  const finish: Finish = (how, output = null, why = null, again = null) => {
+    told.how = how;
+    return save.end("select sawhorse.finish($1, $2, $3, $4, $5, $6) as mine", [
       call.id,
       call.turn,
       how,
@@ -121,6 +131,7 @@ async function perform(call: Taken, find: Options["find"], around: Around): Prom
       why,
       again,
     ]);
+  };
   try {
     if (!action) throw new SawhorseError("not_found", `Nothing here is called ${call.name}.`);
     await plan(around.pool, action, call.key);
@@ -141,7 +152,10 @@ async function perform(call: Taken, find: Options["find"], around: Around): Prom
             call.wake,
             caught.until,
           ])
-        : failed(call, action?.retries ?? 0, caught, finish, around.say)
+        : failed(call, action?.retries ?? 0, caught, finish, (error, one) => {
+            told.error = error;
+            return around.say(error, one);
+          })
     ).catch(() => {});
   }
 }

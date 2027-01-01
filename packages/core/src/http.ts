@@ -8,6 +8,7 @@ import { errorOf, type Call } from "./call.ts";
 import { SawhorseError } from "./error.ts";
 import type { Webhook } from "./happens.ts";
 import type { Asker, Machine } from "./machine.ts";
+import { broke } from "./measures.ts";
 import { asksGroupsOf, asksOf, pieceOf, type Model } from "./model.ts";
 import { meant } from "./nearest.ts";
 import { describeOffers, offersIn, type Offer } from "./offer.ts";
@@ -118,7 +119,9 @@ const tooBig = (): never => {
 export function createServer(options: ServerOptions): Hono<Env> {
   const { machine, project, dev } = options;
   const app = new Hono<Env>();
-  app.onError((error) => (SawhorseError.is(error) ? error : unexpected(error)).toResponse());
+  app.onError((error, { req }) =>
+    (SawhorseError.is(error) ? error : unexpected(error, `${req.method} ${req.path}`)).toResponse(),
+  );
   app.get("/healthz", async (c) => {
     await machine.rows("select 1");
     return c.json({ status: "ok" });
@@ -239,7 +242,8 @@ async function fromQuery(
   );
 }
 
-function unexpected(error: Error): SawhorseError {
+function unexpected(error: Error, where: string): SawhorseError {
+  broke(error, where);
   console.error(error);
   return new SawhorseError("unexpected", "Something went wrong. The server's output says what.");
 }
@@ -504,7 +508,7 @@ function addWindow(app: Hono<Env>, machine: Machine, project: () => Project): vo
   // All records, whoever they belong to.
   app.get("/_dev/models/:name", async (c) => {
     const made = modelsOf(project().things).find(({ name }) => name === c.req.param("name"));
-    const all = async () => made?.list({ names: true, limit: 100 }) ?? [];
+    const all = async () => (made ? pieceOf(made, { names: true, limit: 100 }) : []);
     return c.json(await machine.read({ who: null }, () => asProject(all)));
   });
   app.get("/_dev/calls/:id/live", (c) => live(c, newsOf(machine, c.req.param("id"))));
