@@ -20,5 +20,6 @@
 | [people](people) | 0.17.3 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
 | [screens](screens) | 0.33.0 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
 | [search](search) | 0.7.1 | One search over everything a person may read, from all models of a project |
+| [seo](seo) | 0.1.0 | Lets search engines and readers find a project: a sitemap, robots.txt and feeds, made from its pages and models |
 | [settings](settings) | 0.4.2 | Values a project keeps in its code and an administrator changes while it runs: settings, texts, switches, rules |
 | [stripe](stripe) | 0.3.0 | Stripe for the payments of a project: a plug-in for the money add-on, never tried against Stripe itself |

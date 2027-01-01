@@ -1,0 +1,51 @@
+{
+  "name": "@sdk-e/sawhorse-seo",
+  "version": "0.1.0",
+  "description": "Lets search engines and readers find a project: a sitemap, robots.txt and feeds, made from its pages and models",
+  "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/seo"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 5,
+    "lines": 295
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@sdk-e/sawhorse-maker": "0.11.1",
+    "@sdk-e/sawhorse-core": "0.45.0",
+    "sawhorse": "0.63.0"
+  },
+  "dependencies": {
+    "feed": "^6.0.0"
+  },
+  "peerDependencies": {
+    "sawhorse": ">=0.63.0"
+  },
+  "keywords": [
+    "sawhorse-add-on"
+  ]
+}
