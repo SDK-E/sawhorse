@@ -1,3 +1,4 @@
+import { hash } from "node:crypto";
 import {
   cpSync,
   existsSync,
@@ -10,12 +11,12 @@ import {
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { parseEnv } from "node:util";
-import { packagesOf, type Agent } from "@sdk-e/sawhorse-agents";
+import { packagesOf } from "@sdk-e/sawhorse-agents";
 import { SawhorseError } from "@sdk-e/sawhorse-core";
-import { build as bundle, type ManifestChunk } from "vite";
+import { build as bundle, type Rolldown } from "vite";
 import { builtDirOf, frameOf, pagesOf, type WithFolder } from "../find.ts";
 import { loadOnce, type Loaded } from "../load.ts";
-import { CONFIG, envFile, missingPackages, type FullConfig } from "../project.ts";
+import { ownAgents, CONFIG, envFile, missingPackages, type FullConfig } from "../project.ts";
 import type { Built } from "../run.ts";
 import { CLIENT, PAGES, SERVER, viteConfig, wordsText } from "../vite.ts";
 
@@ -37,8 +38,7 @@ export async function build(root: string): Promise<void> {
   if (missing) throw new SawhorseError("not_configured", missing);
   const dist = join(root, "dist");
   rmSync(dist, { recursive: true, force: true });
-  await bundlePages(root, { things, config, configs }, dist);
-  const files = filesIn(dist, root, config);
+  const files = await bundlePages(root, { things, config, configs }, dist);
   noSecretsIn(root, join(dist, "public"));
   const text = serverText(root, { things, config, configs }, files);
   await bundle({
@@ -76,17 +76,17 @@ export async function build(root: string): Promise<void> {
 }
 
 /** Bundles the pages twice: for browsers, and for the server that draws them first. */
-async function bundlePages(root: string, { things, config }: Loaded, dist: string): Promise<void> {
+async function bundlePages(root: string, { things, config }: Loaded, dist: string): Promise<Files> {
   const pages = viteConfig({ root, dev: false, things: () => things, config: () => config });
-  await bundle({
-    ...pages,
-    build: {
-      outDir: join(dist, "public"),
-      chunkSizeWarningLimit: 1000,
-      manifest: true,
-      rolldownOptions: { input: CLIENT },
-    },
-  });
+  const forBrowsers = async (rolldownOptions: Rolldown.RolldownOptions, write = true) => {
+    const outDir = join(dist, "public");
+    const how = { outDir, write, chunkSizeWarningLimit: 1000, rolldownOptions };
+    return ((await bundle({ ...pages, build: how })) as Rolldown.RolldownOutput).output;
+  };
+  // First only to see what each page loads, then with that in few files.
+  const groups = [together(await forBrowsers({ input: CLIENT }, false), root, config)];
+  const output = { codeSplitting: { groups } };
+  const made = await forBrowsers({ input: CLIENT, preserveEntrySignatures: false, output });
   for (const { at, dir } of config.parts) {
     const files = join(root, dir, "public");
     if (at && existsSync(files))
@@ -104,6 +104,7 @@ async function bundlePages(root: string, { things, config }: Loaded, dist: strin
       rolldownOptions: { input: PAGES, output: { entryFileNames: "pages.js" } },
     },
   });
+  return filesIn(made, root, config);
 }
 
 /** Escapes every letter outside of ASCII. With a single one, Node keeps the whole program at two bytes a letter: 3 MB more memory. */
@@ -121,35 +122,48 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --start-interval=1s C
 CMD ["node", "server.js"]
 `;
 
-type Files = Built["files"];
+type Files = Required<Built["files"]>;
+type Output = Rolldown.RolldownOutput["output"];
+/** Puts what the same pages load into one file. Whatever several projects share goes by project, or a page would still ask for a hundred. */
+function together(output: Output, root: string, config: FullConfig) {
+  const { more } = filesIn(output, root, config);
+  const within = config.parts.map(({ at }) => at).toSorted();
+  const projectOf = (path: string) => within.findLast((at) => `${path}/`.startsWith(`${at}/`));
+  const names = new Map<string, string>();
+  for (const one of output) {
+    const pages = Object.keys(more).filter((path) => more[path]!.includes(`/${one.fileName}`));
+    const projects = new Set(pages.map(projectOf));
+    const name = hash("sha256", [...(projects.size > 1 ? projects : pages)].join()).slice(0, 8);
+    if (one.type === "chunk" && pages[0]) for (const id of one.moduleIds) names.set(id, name);
+  }
+  const name = (id: string) => names.get(id);
+  return { debugName: "pages", name, includeDependenciesRecursively: false };
+}
+
 /** The one script, by the name the bundler gave it, and the scripts and styles each page loads beside it. */
-function filesIn(dist: string, root: string, config: FullConfig): Files {
-  const folder = join(dist, "public/.vite");
-  const manifest: Record<string, ManifestChunk> = JSON.parse(
-    readFileSync(join(folder, "manifest.json"), "utf8"),
-  );
-  rmSync(folder, { recursive: true });
-  const [entry] = Object.entries(manifest).find(([, { isEntry }]) => isEntry)!;
-  const withAll = (key = "", all = new Set<string>()): Set<string> => {
-    const { file, imports = [], css = [] } = manifest[key] ?? {};
-    if (!file || all.has(`/${file}`)) return all;
-    for (const one of [file, ...css]) all.add(`/${one}`);
-    for (const one of imports) withAll(one, all);
+function filesIn(output: Output, root: string, config: FullConfig): Files {
+  const chunks = output.filter((one) => one.type === "chunk");
+  const named = new Map(chunks.map((one) => [one.fileName, one]));
+  const entry = chunks.find(({ isEntry }) => isEntry)!;
+  const holding = (file = "") => chunks.find((one) => one.moduleIds.includes(join(root, file)));
+  // What others build on stands first, so that the styles of a single page win.
+  const withAll = (chunk = entry, all = new Set<string>()): Set<string> => {
+    if (all.has(`/${chunk.fileName}`)) return all;
+    all.add(`/${chunk.fileName}`);
+    for (const one of chunk.imports) withAll(named.get(one), all);
+    const isOwn = (css: string) => Number(css.includes(`/${chunk.name}-`));
+    const styles = [...chunk.viteMetadata!.importedCss].toSorted((a, b) => isOwn(a) - isOwn(b));
+    for (const one of styles) all.add(`/${one}`);
     return all;
   };
   const frames = new Map(config.parts.map((part) => [part.at, frameOf(root, part)]));
-  const styles = Object.values(manifest).flatMap(({ css = [] }) => css);
-  // What more parts import stands first, so that the styles of a single part win.
-  const users = (file: string) => styles.filter((one) => `/${one}` === file).length;
   const pages = [{ path: "/not-found", file: "", at: "" }, ...pagesOf(root, config)];
   const more = pages.map(({ path, file, at = "" }) => {
-    const all = [entry, frames.get(""), frames.get(at), file].flatMap((one) => [...withAll(one)]);
-    return [path, [...new Set(all)].slice(1).toSorted((a, b) => users(b) - users(a))];
+    const own = [frames.get(""), frames.get(at), file].map((one) => withAll(holding(one)));
+    return [path, [...new Set([withAll(), ...own].flatMap((one) => [...one]))]];
   });
-  return {
-    script: `/${manifest[entry]!.file}`,
-    more: Object.fromEntries(more),
-  };
+  // Of two pages at one address the first is shown.
+  return { script: `/${entry.fileName}`, more: Object.fromEntries(more.toReversed()) };
 }
 
 const list = (keys: Iterable<string>, letter: string): string =>
@@ -165,9 +179,7 @@ const later = (packages: Iterable<readonly [string, string]>): string =>
 function serverText(root: string, { things, config }: Loaded, its: Files): string {
   const files = [...new Set(things.map(({ file }) => file))];
   const makers = new Map(
-    things
-      .filter(({ kind }) => kind === "agent")
-      .flatMap(({ made }) => Object.entries(packagesOf((made as Agent).model))),
+    ownAgents(things).flatMap(({ model }) => Object.entries(packagesOf(model))),
   );
   const has = config.parts
     .map(({ dir }) => join(root, dir, CONFIG))

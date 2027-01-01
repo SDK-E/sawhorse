@@ -63,14 +63,8 @@ export async function withProject(
     };
   const sign = join(root, ADDRESS_FILE);
   const url = existsSync(sign) ? readFileSync(sign, "utf8") : undefined;
-  if (
-    url &&
-    (await fetch(`${url}/healthz`).then(
-      ({ ok }) => ok,
-      () => false,
-    ))
-  )
-    return work(asking(url));
+  const there = url ? await fetch(`${url}/healthz`).catch(() => undefined) : undefined;
+  if (url && there?.ok) return work(asking(url));
   const own = await dev(root, { port: 0, quiet: true });
   try {
     return await work(asking(own.url));
@@ -88,9 +82,7 @@ async function follow(ask: Ask, { id }: Call, options: Options): Promise<number>
     const [call, ...steps] = tree;
     for (const step of steps.filter((one) => !told.has(one.id))) {
       if (isQuestion(step))
-        await ask(`/api/calls/${step.id}/answer`, {
-          yes: await isYes(step, options),
-        });
+        await ask(`/api/calls/${step.id}/answer`, { yes: await isYes(step, options) });
       else if (!isOver(step)) continue;
       else if (!options.json && !step.name.includes(":")) console.log(lineFor(step));
       told.add(step.id);

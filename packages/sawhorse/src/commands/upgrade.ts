@@ -65,10 +65,8 @@ export async function upgrade(root: string, wanted = "latest"): Promise<number> 
     const args = [cli, "upgrade", "--from", before[i]!];
     return spawnSync(process.execPath, args, { cwd: folder, stdio: "inherit" }).status ?? 1;
   });
-  news(
-    root,
-    before.reduce((a, b) => (later(a, b) ? b : a)),
-  );
+  const oldest = before.reduce((a, b) => (later(a, b) ? b : a));
+  news(root, oldest);
   return Math.max(...ends);
 }
 

@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.59.19
+
+- a page asks for a few files at once, not for hundreds (#105)
+
 ## 0.59.18
 
 - pages of a project joined at the root are found again (#104)

@@ -107,10 +107,14 @@ const lines = (keys: readonly (string | undefined)[], who: string): string[] =>
     .filter((key) => key && !process.env[key])
     .map((key) => `${key} is missing. ${who} needs it. Put it in ${envFile.name}.`);
 
+/** The agents of the project itself, without those that only work for another agent. */
+export const ownAgents = (things: readonly Thing[]): Agent[] =>
+  things.filter(({ kind }) => kind === "agent").map(({ made }) => made as Agent);
+
 /** The settings that a live project can't start without, each with its repair. */
 export const missingFor = (things: Thing[], config: Config): string[] => [
-  ...things.flatMap(({ kind, name, made }) =>
-    kind === "agent" ? lines(missingKeys((made as Agent).model), `The agent "${name}"`) : [],
+  ...ownAgents(things).flatMap(({ name, model }) =>
+    lines(missingKeys(model), `The agent "${name}"`),
   ),
   ...missingForFiles(things, config),
   ...(config.addOns ?? []).flatMap(({ name, settings = [] }) =>
@@ -119,8 +123,7 @@ export const missingFor = (things: Thing[], config: Config): string[] => [
 ];
 
 /** Models whose price nobody knows, in agents with a budget: the budget couldn't be kept. */
-export const pricesFor = (things: Thing[]): Promise<string[]> =>
-  missingPrices(things.filter(({ kind }) => kind === "agent").map(({ made }) => made as Agent));
+export const pricesFor = (things: Thing[]): Promise<string[]> => missingPrices(ownAgents(things));
 
 /** What is missing before real people can use it. */
 export const notesOn = (things: Thing[], config: Config): string[] => [
@@ -143,7 +146,7 @@ const howToAdd = (channel: string): string =>
 /** Packages that the models and the channels of the agents need and that aren't installed, each with the line that adds it. */
 export function missingPackages(root: string, things: Thing[], { addOns = [] }: Config): string[] {
   const { resolve } = createRequire(join(root, "package.json"));
-  const agents = things.filter(({ kind }) => kind === "agent").map(({ made }) => made as Agent);
+  const agents = ownAgents(things);
   const missing = [
     ...new Set(agents.flatMap(({ model }) => Object.values(packagesOf(model)))),
   ].filter((name) => !resolve.paths(name)!.some((at) => existsSync(join(at, name))));

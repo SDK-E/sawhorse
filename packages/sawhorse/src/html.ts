@@ -21,12 +21,14 @@ export function languageOf(
 
 /** The languages of a page. Of several beginnings the longest counts. */
 function languagesAt(path: string, { languages, translated = ["/"] }: PageRequest) {
-  const isList = Array.isArray(translated);
-  const starts: readonly string[] = isList ? translated : Object.keys(translated);
+  const said: Record<string, readonly string[]> = Array.isArray(translated)
+    ? Object.fromEntries(translated.map((start) => [start, languages]))
+    : translated;
   const isIn = (start: string) => `${path}/`.startsWith(`${start.replace(/\/$/, "")}/`);
-  const nearest = starts.filter(isIn).toSorted((a, b) => b.length - a.length)[0];
-  if (nearest === undefined) return languages.slice(0, 1);
-  return isList ? languages : (translated as Record<string, readonly string[]>)[nearest]!;
+  const nearest = Object.keys(said)
+    .filter(isIn)
+    .toSorted((a, b) => b.length - a.length)[0];
+  return nearest === undefined ? languages.slice(0, 1) : said[nearest]!;
 }
 
 export type Answer = (request: Request) => Response | Promise<Response>;

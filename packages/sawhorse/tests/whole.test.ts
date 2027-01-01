@@ -686,8 +686,11 @@ async function arrivesWhole(url: string) {
   expect(await read("/gone")).toMatch(/^404 .*<title>There is nothing at this address/s);
   expect(await read("/hello")).toContain('<a href="/sign-in">Hello.</a>');
   // Its styles come with it, and with no other page.
-  expect(await read("/hello")).toMatch(/<link rel="stylesheet" href="[^"]*hello[^"]*\.css"/);
-  expect(await read("/map/rome")).not.toContain("hello");
+  const teal = globSync("assets/*.css", { cwd: join(project, "dist/public") }).find((file) =>
+    readFileSync(join(project, "dist/public", file), "utf8").includes(".hello"),
+  )!;
+  expect(await read("/hello")).toContain(`<link rel="stylesheet" href="/${teal}"`);
+  expect(await read("/map/rome")).not.toContain(teal);
   expect(await read("/hello?to=%20Ada")).toContain('<a href="/sign-in">Hello Ada.</a>');
   const french = await read("/fr/hello");
   expect(french).toMatch(/^200 .*<html lang="fr".*hreflang="en" href="[^"]*\/en\/hello"/s);
@@ -902,6 +905,36 @@ test("it goes to a server with everything it needs, and says first what is missi
   expect(readFileSync(join(server, "done"), "utf8")).toMatch(/build -q shop\n.*up -d --wait/);
   expect(readFileSync(join(server, "said"), "utf8")).not.toContain("very-secret");
 }, 60_000);
+
+const rowPage = (says: string) =>
+  `import { Row } from "sawhorse/react";\nexport default () => <Row>${says}</Row>;\n`;
+test("a page asks at once for what it needs, in few files, also where another project has a page at its address", () => {
+  for (const name of ["front", "behind"]) {
+    sawhorse("new", name, "--template", "empty", "--no-install");
+    const at = join(folder, name);
+    if (!existsSync(join(at, "node_modules")))
+      symlinkSync(join(project, "node_modules"), join(at, "node_modules"));
+    mkdirSync(join(at, "src/pages"), { recursive: true });
+    for (const one of ["index", "about", "terms"])
+      writeFileSync(join(at, `src/pages/${one}.tsx`), rowPage(`${one} of ${name}`));
+  }
+  const front = join(folder, "front");
+  writeFileSync(
+    join(front, "sawhorse.config.ts"),
+    'import { config } from "sawhorse";\nexport default config({ projects: { "/": "../behind" } });\n',
+  );
+  const { status, stderr } = spawnSync(process.execPath, [join(OURS, "dist/cli.js"), "build"], {
+    cwd: front,
+  });
+  expect([status, `${stderr}`]).toEqual([0, ""]);
+  const server = readFileSync(join(front, "dist/server.js"), "utf8");
+  const [list = ""] = server.split('"/":[').at(-1)!.split("]");
+  const files = [...list.matchAll(/\/assets\/[\w.-]+\.js/g)].map(([file]) => file);
+  const code = files.map((file) => readFileSync(join(front, "dist/public", file), "utf8")).join("");
+  expect(code).toContain("index of front");
+  expect(code).not.toContain("about of front");
+  expect(files.length).toBeLessThan(6);
+}, 30_000);
 
 test("a project keeps the registry it was made from", () => {
   const line = "@sdk-e:registry=https://packages.example/\n";

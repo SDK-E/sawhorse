@@ -1,4 +1,5 @@
 import { createServer as createHttp, type RequestListener, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { getRequestListener } from "@hono/node-server";
@@ -214,8 +215,5 @@ const listenOn = (http: Server, port: number): Promise<number> =>
     http.once("error", (error: NodeJS.ErrnoException) =>
       error.code === "EADDRINUSE" ? go(listenOn(http, port + 1)) : no(error),
     );
-    http.listen(port, "127.0.0.1", () => {
-      const at = http.address();
-      go(typeof at === "object" && at ? at.port : port);
-    });
+    http.listen(port, "127.0.0.1", () => go((http.address() as AddressInfo).port));
   });
