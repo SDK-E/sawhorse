@@ -21,6 +21,7 @@ export default function One({ params: { slug } }: { params: { slug: string } }) 
           {photo.name}, {Math.round(photo.size / 1000)} kB
         </a>
       )}
+      <a href={`/api/pdf/recipe/${one.id}`}>To print</a>
       <Formatted text={one.body} />
     </Page>
   );

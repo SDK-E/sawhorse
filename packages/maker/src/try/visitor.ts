@@ -1,4 +1,4 @@
-import type { Browser, Page } from "playwright-core";
+import type { Browser, BrowserContext, Page } from "playwright-core";
 import type { Running } from "./project.ts";
 
 const MOST_PAGES = 30;
@@ -33,6 +33,7 @@ export async function visit(
     if (!(await signIn(page, at, said))) return [];
     if ((await context.request.get(`${at}/account`)).ok()) toSee.push("/account");
   }
+  const lookFor = lookerFor(context, at, note);
   for (const path of toSee) {
     where = path;
     await openPage(page, at + path, note);
@@ -42,6 +43,7 @@ export async function visit(
       .evaluateAll((all) => all.map((one) => one.getAttribute("href")));
     for (const link of links) {
       const next = new URL(link as string, at).pathname;
+      await lookFor(link as string);
       if (!toSee.includes(next) && !next.startsWith("/api/") && toSee.length < MOST_PAGES)
         toSee.push(next);
     }
@@ -180,3 +182,15 @@ async function signIn(page: Page, at: string, said: () => string): Promise<boole
 }
 
 const settle = (page: Page): Promise<void> => page.waitForTimeout(150);
+
+/** Looks whether the file behind a link is there, such as a picture or a paper. Each is asked for once. */
+function lookerFor({ request }: BrowserContext, at: string, note: (what: string) => unknown) {
+  const asked = new Set<string>();
+  return async (link: string) => {
+    const { pathname } = new URL(link, at);
+    if (!pathname.startsWith("/api/") || asked.has(pathname)) return;
+    asked.add(pathname);
+    const status = (await request.get(at + link)).status();
+    if (status >= 400) note(`its link ${pathname} answers ${status}`);
+  };
+}

@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.18.0
+
+- a trial prints a paper, and links to files are asked for (#30)
+
 ## 0.17.0
 
 - the trials write in a shared text (#29)
