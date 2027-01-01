@@ -3,6 +3,7 @@ import { model, field } from "@sdk-e/sawhorse-core";
 import { createElement } from "react";
 import { expect, it } from "vitest";
 import { createDraw } from "../src/draw.tsx";
+import { draw as drawPage, visits } from "../src/html.ts";
 
 const [first, second] = ["first", "second"].map((name) =>
   model({ name, fields: { title: field.text() } }),
@@ -97,4 +98,29 @@ it("loads the words of the project that the page belongs to, and of the main one
   expect(asked.splice(0)).toEqual(["undefined fr", " fr"]);
   await open("/shop");
   expect(asked.splice(0)).toEqual(["/shop fr"]);
+});
+
+const paperThatTells = (of: Request, asked: [Request, Request][]) => ({
+  name: "Here",
+  languages: ["en"],
+  script: "/a.js",
+  path: "/",
+  draw: async () => async (_url: URL, _language: string, ask: (address: string) => unknown) => {
+    await Promise.all([ask("/api/one"), ask("/api/two")]);
+    return undefined as never;
+  },
+  answer: (request: Request) => {
+    asked.push([of, visits.get(request)!]);
+    return Response.json([]);
+  },
+});
+
+it("knows which visit each thing was asked for, and mixes no two visits", async () => {
+  const asked: [Request, Request][] = [];
+  const people = ["ann", "ben"].map(
+    (cookie) => new Request("http://here/", { headers: { cookie } }),
+  );
+  await Promise.all(people.map((one) => drawPage(one, paperThatTells(one, asked))));
+  expect(asked).toHaveLength(4);
+  for (const [of, visit] of asked) expect(visit).toBe(of);
 });

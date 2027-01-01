@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.60.2
+
+- a page finds out once who is looking, however much it asks for (#108)
+
 ## 0.60.1
 
 - links of a project joined at the root stay on this computer (#107)

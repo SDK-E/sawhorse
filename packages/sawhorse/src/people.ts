@@ -1,6 +1,6 @@
 import type { Machine } from "@sdk-e/sawhorse-core";
 import { createPeople, type People } from "@sdk-e/sawhorse-people";
-import { languageOf } from "./html.ts";
+import { languageOf, visits } from "./html.ts";
 import { urlOf, type FullConfig } from "./project.ts";
 import { remember } from "./say.ts";
 import { translatorFor } from "./words.ts";
@@ -23,10 +23,18 @@ export const peopleOf = async (
       ? ({ to, subject }) => show(`Mail to ${to}: ${subject}`)
       : mail && ((one) => mail.provider({ from: mail.from, ...one })),
   });
-  const whoAsks: People["whoAsks"] = async (request) => {
+  const find: People["whoAsks"] = async (request) => {
     const asked = await people.whoAsks(request);
     await remember(machine, asked.who, request);
     return asked;
+  };
+  const known = new WeakMap<Request, ReturnType<typeof find>>();
+  // A page asks for many things at once, and all as the same person. Whatever isn't for a page is looked up each time.
+  const whoAsks: typeof find = (request) => {
+    const visit = visits.get(request);
+    if (!visit) return find(request);
+    if (!known.has(visit)) known.set(visit, find(request));
+    return known.get(visit)!;
   };
   return { ...people, whoAsks };
 };

@@ -49,6 +49,9 @@ export interface PageRequest {
   answer: Answer;
 }
 
+/** What a page asks for while it is drawn, each with the request that asked for the page. */
+export const visits = new WeakMap<Request, Request>();
+
 /** Draws a page as this visitor may see it. A page that can't be drawn without a browser is sent empty, and the browser draws it. */
 export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   const url = new URL(asked.url);
@@ -58,7 +61,9 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   const headers = new Headers(asked.headers);
   headers.set("x-language", language);
   const ask = async (address: string) => {
-    const answer = await paper.answer(new Request(new URL(address, url), { headers }));
+    const request = new Request(new URL(address, url), { headers });
+    visits.set(request, asked);
+    const answer = await paper.answer(request);
     if (!answer.ok) throw new Error(`${address} says ${answer.status}`);
     return answer.json();
   };
