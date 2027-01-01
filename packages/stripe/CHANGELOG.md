@@ -1,5 +1,9 @@
 # What changed in stripe
 
+## 0.3.0
+
+- a page can be held to bank accounts or to cards (#5)
+
 ## 0.2.1
 
 - the newest parts (#2)

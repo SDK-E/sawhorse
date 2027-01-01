@@ -20,6 +20,7 @@ A notice that doesn't come is made up for within ten minutes, so a payment works
 ## What it uses
 
 - People pay on Stripe's own page (Checkout), with what you switched on in Stripe. No card touches your project.
+- A payment with `ways: ["bank"]` or `["card"]` shows only those of them that are switched on in Stripe and fit its currency. When none is, Stripe refuses to open the page.
 - A subscription keeps the card at Stripe with the first payment. Renewals are single charges of that card: your project says when, and Stripe's own subscriptions aren't used. Say in your terms that the card is kept and charged again.
 - `payouts: stripe()` sends money to the Stripe account of somebody else (`acct_…`, Connect), out of your balance there. How they open that account isn't part of this.
 - `stripe({ … })` hands its options to Stripe's library.

@@ -16,5 +16,5 @@
   "@sdk-e/sawhorse-screens": "0.32.7",
   "@sdk-e/sawhorse-search": "0.7.1",
   "@sdk-e/sawhorse-settings": "0.4.2",
-  "@sdk-e/sawhorse-stripe": "0.2.1"
+  "@sdk-e/sawhorse-stripe": "0.3.0"
 }

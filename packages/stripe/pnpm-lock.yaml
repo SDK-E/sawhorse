@@ -193,8 +193,8 @@ importers:
         specifier: 0.10.0
         version: 0.10.0(@opentelemetry/api@1.9.1)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1))
       '@sdk-e/sawhorse-money':
-        specifier: 0.11.2
-        version: 0.11.2(sawhorse@0.59.5(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1)))(yaml@2.9.1))
+        specifier: 0.12.0
+        version: 0.12.0(sawhorse@0.59.5(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1)))(yaml@2.9.1))
       react:
         specifier: ^19.3.1
         version: 19.3.1
@@ -1067,8 +1067,8 @@ packages:
       '@sdk-e/sawhorse-screens': '>=0.20.0'
       react: '>=19'
 
-  '@sdk-e/sawhorse-money@0.11.2':
-    resolution: {integrity: sha512-lIMz7DQCNZu+bVYUhZoYwq15AZP5Rqh9/5S1K5q6fzP8OVRhGUwaE22KOVl8hwZ3A+sP07C/8hWX9e9RBrbUCQ==}
+  '@sdk-e/sawhorse-money@0.12.0':
+    resolution: {integrity: sha512-thEsUFkBHiWTQxQsa7Ir1Ay9RgxuPcC4GHS/vBoW7HykYhXKVc5QXnmRebCF2cwxKPMU/tZGssjh0g2YZ5LFpw==}
     peerDependencies:
       sawhorse: '>=0.18.0'
 
@@ -2987,7 +2987,7 @@ snapshots:
       - kerberos
       - supports-color
 
-  '@sdk-e/sawhorse-money@0.11.2(sawhorse@0.59.5(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1)))(yaml@2.9.1))':
+  '@sdk-e/sawhorse-money@0.12.0(sawhorse@0.59.5(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1)))(yaml@2.9.1))':
     dependencies:
       sawhorse: 0.59.5(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.6(@types/node@26.6.12)(yaml@2.9.1)))(yaml@2.9.1)
 

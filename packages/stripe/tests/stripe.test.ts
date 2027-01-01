@@ -35,6 +35,18 @@ test("what was paid on a page comes with the card and the day the money is there
   expect(await it.read(once.session)).not.toHaveProperty("method");
 });
 
+const allowed = async (ways?: ("bank" | "card")[]) => {
+  await it.open({ ...bill, ways }, `w-${ways}`);
+  const sent = there.books.sessions.at(-1)!["allowed_payment_method_types"];
+  return sent && Object.values(sent as Record<string, string>);
+};
+test("a page can be held to bank accounts, and otherwise takes what is switched on", async () => {
+  expect(await allowed(["bank"])).toEqual(expect.arrayContaining(["sepa_debit", "ideal"]));
+  expect(await allowed(["bank"])).not.toContain("card");
+  expect(await allowed(["card"])).toEqual(["card"]);
+  expect(await allowed()).toBe(undefined);
+});
+
 test("nothing moves twice either once they forgot the key", async () => {
   for (let day = 0; day < 2; day++) {
     expect(await it.charge!(CARD, bill, "p1-1")).toEqual({ session: "pi_1" });

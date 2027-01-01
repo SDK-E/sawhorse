@@ -55,9 +55,21 @@ async function order(known: Order | undefined, send: () => Promise<Order>) {
 }
 type Api = () => Stripe;
 
+/** What each way is called there. Stripe shows those of them that are switched on and fit the currency and the person. */
+const WAYS = {
+  card: "card",
+  bank:
+    "acss_debit au_becs_debit bacs_debit nz_bank_account sepa_debit us_bank_account blik eps fpx " +
+    "ideal p24 pay_by_bank payto paynow pix promptpay swish wero",
+};
+const named = (ways: readonly ("bank" | "card")[]) =>
+  ways.flatMap(
+    (one) => WAYS[one].split(" ") as Stripe.Checkout.SessionCreateParams.AllowedPaymentMethodType[],
+  );
+
 const opening =
   (api: Api): Provider["open"] =>
-  async ({ id, title, back, email, keep, ...sum }, idempotencyKey) => {
+  async ({ id, title, back, email, keep, ways, ...sum }, idempotencyKey) => {
     const { amount: unit_amount, currency } = theirs(sum);
     const price_data = { currency, unit_amount, product_data: { name: title } };
     const page: Stripe.Checkout.SessionCreateParams = {
@@ -67,6 +79,7 @@ const opening =
       success_url: back,
       cancel_url: back,
       ...(email && { customer_email: email }),
+      ...(ways && { allowed_payment_method_types: named(ways) }),
       ...(keep && {
         customer_creation: "always",
         payment_intent_data: { setup_future_usage: "off_session" },
@@ -120,6 +133,7 @@ export function stripe(options: Stripe.StripeConfig = {}): Provider & Payer {
   return {
     name: "stripe",
     settings: ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"],
+    ways: ["bank", "card"],
     open: opening(api),
     charge: charging(api),
     read: reading(api),
