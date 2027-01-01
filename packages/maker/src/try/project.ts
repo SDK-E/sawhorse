@@ -82,6 +82,8 @@ export function must(name: string, { ok, output }: { ok: boolean; output: string
 export interface Running {
   at: string;
   said: () => string;
+  /** False once it ended by itself. */
+  lives: () => boolean;
   stop: () => Promise<void>;
 }
 
@@ -102,6 +104,7 @@ export async function start(folder: string, how: "dev" | "start"): Promise<Runni
   let words = "";
   for (const from of [program.stdout, program.stderr]) from.on("data", (piece) => (words += piece));
   const stop = () => stopped(program);
+  const lives = () => program.exitCode === null && program.signalCode === null;
   for (let wait = 0; wait < 240; wait++) {
     if (program.exitCode !== null) break;
     if (
@@ -110,7 +113,7 @@ export async function start(folder: string, how: "dev" | "start"): Promise<Runni
         () => false,
       )
     )
-      return { at, said: () => words, stop };
+      return { at, said: () => words, lives, stop };
     await new Promise((done) => setTimeout(done, 250));
   }
   await stop();

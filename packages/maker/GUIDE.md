@@ -7,7 +7,7 @@ Makes a part of the framework, checks it, lands changes and publishes them. Run 
 | Begin a part | `maker new part core --floor 1 --says "What it does, in one line"` |
 | Use another part here | `pnpm maker take core` |
 | Know whether all is well | `pnpm maker check`, with `--repair` for layout |
-| See it as a stranger does | `pnpm maker try`, with names such as `web club` for only those |
+| See it as a stranger does | `pnpm maker try`, with names such as `web club` for only those, and `--pictures <folder>` to look at each page |
 | Send your change | commit on a branch, then `pnpm maker send "feat: what users get" --why "who asked"` |
 
 `send` stays until the change is on main and published, or prints what is red. No log to open.

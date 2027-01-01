@@ -1,7 +1,7 @@
 import type { Browser, Page } from "playwright-core";
 import type { Running } from "./project.ts";
 
-const MOST_PAGES = 15;
+const MOST_PAGES = 30;
 const MOST_BUTTONS = 8;
 /** What would end the visit, or lead out of it. */
 const NOT_PRESSED = /sign out|log out|delete my account/i;
@@ -17,6 +17,7 @@ export async function visit(
   browser: Browser,
   { at, said }: Running,
   signsIn: boolean,
+  look: (page: Page, path: string) => Promise<unknown> = async () => {},
 ): Promise<string[]> {
   const wrong = new Set<string>();
   const context = await browser.newContext({ locale: "en-GB", timezoneId: "Europe/Paris" });
@@ -43,6 +44,7 @@ export async function visit(
   for (const path of toSee) {
     where = path;
     await openPage(page, at + path, note);
+    await look(page, path);
     const links = await page
       .locator("a[href^='/']")
       .evaluateAll((all) => all.map((one) => one.getAttribute("href")));

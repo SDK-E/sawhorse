@@ -23,6 +23,7 @@ const { values: options, positionals } = parseArgs({
     here: { type: "boolean", default: false },
     repair: { type: "boolean", default: false },
     try: { type: "boolean", default: false },
+    pictures: { type: "string" },
     why: { type: "string", default: "" },
     base: { type: "string", default: "" },
     head: { type: "string", default: "" },
@@ -59,9 +60,9 @@ const commands: Record<string, Command> = {
     },
   },
   try: {
-    says: "[project ...]   opens every starter and trial project in a browser, with this version as a stranger installs it",
+    says: "[project ...] [--pictures <folder>]   opens every starter and trial project in a browser, with this version as a stranger installs it",
     askedBy: "the owner, 1 January 2027: two versions went out with pages that came empty",
-    run: () => tryOut(here(), rest),
+    run: () => tryOut(here(), rest, options.pictures),
   },
   send: {
     says: '"feat: <what>" [--why "<text>"]   sends this branch and waits until it is landed or red',

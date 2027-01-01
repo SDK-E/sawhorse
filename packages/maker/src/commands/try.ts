@@ -1,7 +1,7 @@
-import { mkdtempSync, readdirSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { Browser } from "playwright-core";
+import type { Browser, Page } from "playwright-core";
 import { packageName } from "../identity.ts";
 import type { Repository } from "../repository.ts";
 import { Problem, attemptBeside, run } from "../shell.ts";
@@ -25,7 +25,11 @@ const INSTALLED_FROM = 4;
 const AT_ONCE = 2;
 
 /** Packs what lies here, makes every project that uses it as a stranger would, and goes through each in a browser. */
-export async function tryOut(repository: Repository, only: string[] = []): Promise<void> {
+export async function tryOut(
+  repository: Repository,
+  only: string[] = [],
+  pictures?: string,
+): Promise<void> {
   const { folder, part } = repository;
   if (repository.floor < INSTALLED_FROM) return;
   const names = only.length ? only : projectsWith(part);
@@ -45,7 +49,7 @@ export async function tryOut(repository: Repository, only: string[] = []): Promi
     const waiting = [...names];
     const next = async (): Promise<void> => {
       for (let name = waiting.shift(); name; name = waiting.shift())
-        wrong.push(...(await tryOne(browser, cli, name, packed)));
+        wrong.push(...(await tryOne(browser, cli, name, packed, pictures)));
     };
     await Promise.all(Array.from({ length: AT_ONCE }, next));
     if (wrong.length > 0) throw new Problem(`as a stranger installs it:\n${wrong.join("\n")}`);
@@ -70,6 +74,7 @@ async function tryOne(
   cli: string,
   name: string,
   packed: Packed,
+  pictures?: string,
 ): Promise<string[]> {
   try {
     const folder = await makeProject(cli, name, packed);
@@ -77,11 +82,18 @@ async function tryOne(
       attemptBeside(folder, process.execPath, "node_modules/sawhorse/dist/cli.js", ...args);
     must(name, await attemptBeside(folder, "pnpm", "check"));
     must(name, await sawhorse("build"));
+    if (existsSync(join(folder, "src/seed.ts"))) must(name, await sawhorse("seed"));
     const wrong: string[] = [];
     for (const how of ["start", "dev"] as const) {
       const running = await start(folder, how);
+      const look = async (page: Page, path: string) => {
+        const file = `${name}-${how}${path.replaceAll("/", "-")}.png`;
+        if (pictures) await page.screenshot({ path: join(pictures, file), fullPage: true });
+      };
       try {
-        wrong.push(...(await visit(browser, running, how === "dev")));
+        wrong.push(...(await visit(browser, running, how === "dev", look)));
+        if (!running.lives())
+          wrong.push(`ended by itself (${how}):\n${running.said().slice(-1500)}`);
       } catch (error) {
         wrong.push(`could not be gone through (${how}): ${(error as Error).message}`);
       } finally {

@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.13.0
+
+- the browser check takes pictures, fills in the sample data, and sees when the program ended (#23)
+
 ## 0.12.0
 
 - every starter and trial project is opened in a browser before anything is published (#22)
