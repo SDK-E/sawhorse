@@ -86,6 +86,14 @@ Each is a Zod type: `.optional()`, `.default(…)`, `.min(…)`. `.meta({ title:
 | `change(id, values, where)` | `null` empties a field |
 | `remove(id)` | |
 
+A list that grows to many thousands gets an `index`: what it is found and ordered by, as in `where` and `order`. Then the database reads a page of it straight from there, and doesn't sort all of them each time.
+
+```ts
+index: [["place", "-issued"]], // for list({ where: { place }, order: "-issued" })
+```
+
+Found by the fields that stand first, ordered by the one after them, `-` for the largest first. `owner` and `created` may stand there too. It is made once the new version runs, while people go on working, and it goes again when the model no longer names it. Each one makes saving a little slower, so add one where a page is slow, not in advance.
+
 Every record has an `owner` too: whoever asked. What you make in `asProject` has none, so only the project finds it again: name one, `create({ …, owner: who })`, with `who` from the context. It works in `where` and in `unique` like a field: `unique: [["game", "owner"]]` is one for each person.
 
 `where: { out: false, kind: ["hand", "motor"], price: { above: 5, below: 20 }, name: { has: "saw" } }`. Comparisons: `not` `above` `below` `from` `to` `has`.

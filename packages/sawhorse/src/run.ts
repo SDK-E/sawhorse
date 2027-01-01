@@ -59,11 +59,12 @@ async function run(built: Built): Promise<void> {
   for (const one of Object.entries(makers)) knowMaker(...one);
   let things = thingsIn(modules, (file) => join(folder, builtDirOf(file)));
   const settled = resolveConfig(folder, configs, undefined, words as unknown as WordsFile[]);
-  const { name, port, keep } = settled;
+  const { name, port, keep, longest = 15 } = settled;
   await loadWords(words, settled.languages);
   const machine = await createMachine({
     database: await databaseFor(folder, things, settled),
     keep,
+    longest: longest * 1000,
     only: onlyOf(process.env["ONLY"]),
     find: (one) => doable(things, one),
     say: (error, { id, name: what }) => unexpected(error, `${what}, call ${id}`).message,

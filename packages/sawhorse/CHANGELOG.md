@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.69.0
+
+- lists that stay fast, and answers that stay up to date (#120)
+
 ## 0.68.0
 
 - a job that breaks while you build stands in the terminal (#119)

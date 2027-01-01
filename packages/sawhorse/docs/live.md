@@ -98,3 +98,7 @@ Guests may use the agents too, and that costs money. `limit: "30 per hour"` on t
 ## How long calls are kept
 
 Each call carries the history and the undo of what it changed, so none is ever thrown away. After 30 days they move to a table of their own, and the one everybody works with stays small; history and undo go on working. To let old ones go for good, say when in `sawhorse.config.ts`: `keep: "2 years"`.
+
+## A page that is slow
+
+A question to the database that takes longer than 15 seconds is stopped when somebody waits for it: for a page, or for an action they began. Otherwise a few slow pages keep all lines to the database busy, long after everybody has left. The log says which question it was, and at which address. Mostly the list is long and the model needs an [`index`](models.md). Jobs and workflows take as long as they need. `longest: 60` in `sawhorse.config.ts` gives everybody a minute.

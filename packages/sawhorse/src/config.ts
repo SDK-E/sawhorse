@@ -15,6 +15,8 @@ export interface Config extends Models {
   translated?: readonly string[] | Readonly<Record<string, readonly string[]>>;
   /** How long calls are kept, with the history and the undo they carry: `"2 years"`. Without it: for ever. */
   keep?: string;
+  /** For how many seconds one question to the database may take when somebody waits for it: for a page, or an action they began. Then it is stopped, and the log says which one it was. Jobs and workflows take as long as they need. Without it: 15. */
+  longest?: number;
   /** Packages that add to the project: `[map()]`. */
   addOns?: readonly AddOn[];
   /** Whole projects that stand in this one, each at its address: `{ "/shop": "../shop", "/quiz": "@you/quiz" }`. A folder or a package. */

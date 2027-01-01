@@ -120,6 +120,7 @@ The admin and the account page in this picture are add-ons. Install one with `pn
 | [admin](https://github.com/SDK-E/sawhorse/tree/main/packages/admin) | Tables and forms for every model, what failed, what waits for a yes, and what your agents cost |
 | [charts](https://github.com/SDK-E/sawhorse/tree/main/packages/charts) | Sums of your records as charts: over time, by kind, always up to date |
 | [chats](https://github.com/SDK-E/sawhorse/tree/main/packages/chats) | Your agents in Slack, Telegram and other chats |
+| [editor](https://github.com/SDK-E/sawhorse/tree/main/packages/editor) | Text that people format as they write: headings, lists, to-do lists, links and tables |
 | [identity](https://github.com/SDK-E/sawhorse/tree/main/packages/identity) | Your app as the login for other programs, by OpenID Connect |
 | [incoming-mail](https://github.com/SDK-E/sawhorse/tree/main/packages/incoming-mail) | Mail that people write to your app becomes records |
 | [integrations](https://github.com/SDK-E/sawhorse/tree/main/packages/integrations) | Accounts at other services that people connect, for your app to read and write |
