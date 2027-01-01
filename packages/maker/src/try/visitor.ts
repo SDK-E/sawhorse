@@ -57,11 +57,13 @@ export async function visit(
 /** Jobs and listeners that broke with nobody looking: the program writes a line for each, and a page may never show it. */
 export const brokenIn = (said: string): string[] => [
   ...new Set(
-    [...said.matchAll(/^\s*(\S+), call \S+: (.+)$/gm)].map(
-      ([, name, why]) => `${name} broke: ${why}`,
-    ),
+    [...said.matchAll(/^\s*(\S+), call \S+: (.+)$/gm)]
+      .filter(([, , why]) => !why!.includes(NO_KEY))
+      .map(([, name, why]) => `${name} broke: ${why}`),
   ),
 ];
+/** What the company behind a model answers: no project that is tried has a key for one. */
+const NO_KEY = "invalid x-api-key";
 
 /** All that goes wrong in a browser without anybody pressing anything. */
 function listen(page: Page, note: (what: string) => void): void {

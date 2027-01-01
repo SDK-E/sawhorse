@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.16.1
+
+- a model without a key is no fault of what is tried (#28)
+
 ## 0.16.0
 
 - the trials write formatted text (#27)
