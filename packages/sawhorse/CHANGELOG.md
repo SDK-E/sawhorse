@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.63.1
+
+- pages that hold on to the rows of a list are drawn again, such as all pages of a project with settings (#112)
+
 ## 0.63.0
 
 - an add-on answers at addresses outside of /api and knows the pages of the project (#111)
