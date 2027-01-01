@@ -195,8 +195,8 @@ importers:
         specifier: 0.45.0
         version: 0.45.0
       '@sdk-e/sawhorse-files':
-        specifier: 0.8.2
-        version: 0.8.2(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.45.0)(@sdk-e/sawhorse-screens@0.35.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@26.6.12)(react@19.3.1)
+        specifier: 0.8.3
+        version: 0.8.3(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.45.0)(@sdk-e/sawhorse-screens@0.35.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@26.6.12)(react@19.3.1)
       '@sdk-e/sawhorse-messages':
         specifier: 0.10.1
         version: 0.10.1(@sdk-e/sawhorse-core@0.45.0)(@sdk-e/sawhorse-screens@0.35.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -1103,8 +1103,8 @@ packages:
   '@sdk-e/sawhorse-core@0.45.0':
     resolution: {integrity: sha512-1HJDSYElRONDKCL0HndDXWZBd846V+AmesnbpMumbREI43AFbLk0xHFzErUlK3zcSfe6sWGfCg6zOfqNEva/vA==}
 
-  '@sdk-e/sawhorse-files@0.8.2':
-    resolution: {integrity: sha512-4SbhPUs/tJPHWiT6Os9VIRzxDU25vpPLBND0j16cvBuIM7fHobX6XxDs6MJxI1VGuCs5j+stSkQ8FoMu+lmKtg==}
+  '@sdk-e/sawhorse-files@0.8.3':
+    resolution: {integrity: sha512-6xEDLFIGlkMOqrntQYLC/9ir4Fqx1d2nOiWALsM6wIMXypb36XDnQzvZQSq6/Ak4+IT71iuzmYxP6NiqDBtyog==}
     peerDependencies:
       '@sdk-e/sawhorse-core': '>=0.24.0'
       '@sdk-e/sawhorse-screens': '>=0.27.0'
@@ -2985,7 +2985,7 @@ snapshots:
     transitivePeerDependencies:
       - pg-native
 
-  '@sdk-e/sawhorse-files@0.8.2(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.45.0)(@sdk-e/sawhorse-screens@0.35.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@26.6.12)(react@19.3.1)':
+  '@sdk-e/sawhorse-files@0.8.3(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.45.0)(@sdk-e/sawhorse-screens@0.35.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@26.6.12)(react@19.3.1)':
     dependencies:
       '@sdk-e/sawhorse-core': 0.45.0
       '@sdk-e/sawhorse-screens': 0.35.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

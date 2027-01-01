@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.64.2
+
+- a lost picture no longer ends the program, and a new project's first page is loaded once (#115)
+
 ## 0.64.1
 
 - a page that asks for itself, or without end, no longer keeps the server busy (#114)

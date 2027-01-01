@@ -71,7 +71,10 @@ export const viteConfig = (options: ViteOptions): InlineConfig => ({
   environments: { pages: {} },
   // React itself is brought by its plugin.
   optimizeDeps: {
-    include: ["sawhorse/client", "sawhorse/react", "sawhorse/sign-in", "sawhorse/window"],
+    include: [
+      ...["client", "react", "sign-in", "window"].map((door) => `sawhorse/${door}`),
+      ...addOnPackages(options.root).flatMap((id) => pageDoors(options.root, id)),
+    ],
   },
 });
 
@@ -81,6 +84,11 @@ function addOnPackage(root: string, id: string) {
   const said = existsSync(at) && readJson(at);
   return said?.peerDependencies?.sawhorse && { door: said.exports?.["."]?.browser };
 }
+/** What pages take from an add-on. Found only when somebody opens one, it would load that first visit a second time. */
+const pageDoors = (root: string, id: string): string[] =>
+  Object.keys(readJson(join(root, "node_modules", id, "package.json")).exports ?? {})
+    .filter((door) => /^\.\/(react|pages?)(\/|$)/.test(door))
+    .map((door) => id + door.slice(1));
 /** The names of all add-ons. A joined project may have its own copy of one, and two copies don't know each other. */
 export const addOnPackages = (root: string): string[] =>
   Object.keys(readJson(join(root, "package.json")).dependencies ?? {}).filter((id) =>
