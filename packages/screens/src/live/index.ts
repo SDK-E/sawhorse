@@ -12,7 +12,7 @@ export { isAsked, isOver, useCall, type Call } from "./client.ts";
 export { useAsk } from "./watch.ts";
 export { ask, AskError, type AgentInfo, type Ask } from "./client.ts";
 export { Anchor, Inside, usePath, useSay, useSearchParams } from "../provider.tsx";
-export { VisitContext, words, type Visit } from "../visit.ts";
+export { VisitContext, words, type Drawn, type Visit } from "../visit.ts";
 export { Value } from "../list.tsx";
 export { useWriter } from "../values.ts";
 export { FieldKinds, type FieldKind, type FieldProps } from "../values.ts";

@@ -1,5 +1,5 @@
 import { useContext, useEffect, useState } from "react";
-import { VisitContext } from "../visit.ts";
+import { VisitContext, type Drawn } from "../visit.ts";
 import { ask, asking, listen } from "./client.ts";
 
 /** How long a page rests between two answers while changes keep coming, in milliseconds: briefly at first, so that one's own next press is seen at once. */
@@ -34,8 +34,9 @@ export function inTurns(work: () => Promise<void>): { now: () => void; stop: () 
 export function renew<T>(
   path: string,
   again: readonly string[],
-  isKnown: boolean,
+  now: boolean,
   keep: (said: T) => void,
+  since?: number,
 ): () => void {
   let here = true;
   const load = inTurns(() =>
@@ -46,9 +47,8 @@ export function renew<T>(
         () => {},
       ),
   );
-  // A line that isn't open yet begins with "look again".
-  if (!isKnown || again.length === 0 || isOpen()) load.now();
-  const stops = again.map((name) => watch(name, load.now));
+  if (now) load.now();
+  const stops = again.map((name) => watch(name, load.now, since));
   return () => {
     here = false;
     load.stop();
@@ -61,34 +61,58 @@ export function useAsk<T>(
   path: string,
   { again = [] }: { again?: readonly { name: string }[] } = {},
 ): T | undefined {
-  const { known } = useContext(VisitContext);
+  const { known, drawn } = useContext(VisitContext);
   const first = path ? (known(path) as T | undefined) : undefined;
   const [said, setSaid] = useState(first);
   const names = again.map(({ name }) => name).join(",");
   useEffect(() => {
     if (!path) return setSaid(undefined);
-    return renew(path, names ? names.split(",") : [], first !== undefined, setSaid);
+    const all = names ? names.split(",") : [];
+    const holds = all.length > 0 ? isStill(all, drawn) : isYoung(drawn);
+    return renew(path, all, first === undefined || !holds, setSaid, drawn?.at);
   }, [path, names]);
   return said;
 }
 
-const watched = new Map<string, Set<() => void>>();
+/** So long what came with a page is as good as new, in milliseconds. */
+const YOUNG = 5000;
+const met = new WeakMap<Drawn, number>();
+/** Whether the page was opened just now. A part of it that is opened later asks anew. */
+function isYoung(drawn?: Drawn): boolean {
+  if (!drawn) return false;
+  if (!met.has(drawn)) met.set(drawn, performance.now());
+  return performance.now() - met.get(drawn)! < YOUNG;
+}
+
+interface Watched {
+  all: Set<() => void>;
+  /** The oldest moment from which a part of the page has its records, by the clock of the server. 0: not known. */
+  since: number;
+}
+const watched = new Map<string, Watched>();
 /** What the open line tells of: nothing while it is broken. */
 let heard: readonly string[] = [];
+/** When it told of each model for the last time, by `performance.now()`. */
+const news = new Map<string, number>();
 let close: (() => void) | undefined;
 let soon: ReturnType<typeof setTimeout> | undefined;
 
-/** True while a line to the server is there. */
-export const isOpen = (): boolean => close !== undefined;
+/** Whether what the page brought of these models is still right, or the line will say that it isn't: one that opens begins with what changed. */
+export const isStill = (names: readonly string[], drawn?: Drawn): boolean =>
+  close === undefined ||
+  (drawn !== undefined &&
+    names.every((one) => !heard.includes(one) || (news.get(one) ?? -1) < drawn.asked));
 
-/** One line to the server for all the lists of a page. */
-export function watch(name: string, changed: () => void): () => void {
-  const all = watched.get(name) ?? new Set();
-  if (all.size === 0) reopen();
-  watched.set(name, all.add(changed));
+/** One line to the server for all the lists of a page. `since`: when the page was drawn that brought what is shown. */
+export function watch(name: string, changed: () => void, since = 0): () => void {
+  const it = watched.get(name) ?? { all: new Set(), since };
+  if (it.all.size === 0) reopen();
+  it.since = Math.min(it.since, since);
+  it.all.add(changed);
+  watched.set(name, it);
   return () => {
-    all.delete(changed);
-    if (all.size > 0) return;
+    it.all.delete(changed);
+    if (it.all.size > 0 || watched.get(name) !== it) return;
     watched.delete(name);
     reopen();
   };
@@ -102,18 +126,23 @@ function reopen(): void {
     close = undefined;
     if (names.length === 0) return before?.();
     const hear = (name: string | null) => {
-      // The first word, also after a broken line, is null: look at everything again.
+      // The first word, also after a broken line, is null: look at everything again. When the server
+      // knows since when, it is empty, and the names of what changed follow.
       // The line before stays until then, so what it told of is fresh.
       const fresh = before ? heard : [];
       before = before?.() as undefined;
       heard = names;
       asking.clear();
       const isNews = (one: string) => name === one || (name === null && !fresh.includes(one));
-      const told = [...watched].filter(([one]) => isNews(one)).flatMap(([, all]) => [...all]);
+      const told = [...watched].filter(([one]) => isNews(one));
+      for (const [one] of told) news.set(one, performance.now());
       // What is made from several models is asked for once.
-      for (const changed of new Set(told)) changed();
+      for (const changed of new Set(told.flatMap(([, { all }]) => [...all]))) changed();
     };
-    const stop = listen(`/api/live?of=${names.join(",")}`, hear, () => (heard = []));
+    const unheard = names.filter((one) => !heard.includes(one));
+    const since = Math.min(...unheard.map((one) => watched.get(one)!.since));
+    const from = since > 0 && since < Infinity ? `&since=${since}` : "";
+    const stop = listen(`/api/live?of=${names.join(",")}${from}`, hear, () => (heard = []));
     close = () => {
       stop();
       before?.();

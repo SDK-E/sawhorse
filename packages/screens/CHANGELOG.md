@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.38.0
+
+- a page that opens asks for nothing twice (#70)
+
 ## 0.37.0
 
 - answers of the server that stay up to date (#69)

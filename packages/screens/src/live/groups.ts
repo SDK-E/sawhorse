@@ -43,11 +43,14 @@ export function useGroups<M extends Groupable>(
   const isTime = fields.some((one) => one.type === "time" && by.some(isStepOf(one.name)));
   const zone = isTime ? { zone: here } : {};
   const address = addressOf(`${name}/groups`, { names: true, ...zone, ...given, by, sum });
-  const known = useContext(VisitContext).known(address) as Group<M>[] | undefined;
+  const visit = useContext(VisitContext);
+  const known = visit.known(address) as Group<M>[] | undefined;
   const [seen, setSeen] = useState<Seen>(known ? { address, parts: [known] } : {});
   useEffect(() => {
     const whole = { at: () => address, size: Infinity, wanted: Infinity, before: 0 };
-    return follow(name, whole, !known, (next) => setSeen({ address, ...next }));
+    return follow(name, { ...whole, isThere: known !== undefined, drawn: visit.drawn }, (next) =>
+      setSeen({ address, ...next }),
+    );
   }, [address, name]);
   const { parts: [groups = []] = [], error } = seen;
   return { of: model, groups, by, sum, loading: seen.address !== address, error };

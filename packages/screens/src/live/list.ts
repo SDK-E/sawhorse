@@ -1,7 +1,7 @@
 import { useContext, useEffect, useMemo, useState } from "react";
-import { VisitContext } from "../visit.ts";
+import { VisitContext, type Drawn } from "../visit.ts";
 import { ask } from "./client.ts";
-import { inTurns, isOpen, watch } from "./watch.ts";
+import { inTurns, isStill, watch } from "./watch.ts";
 
 /** A model as the code has it: what matters here is its name, and what its list takes and gives. */
 interface Readable {
@@ -56,7 +56,8 @@ export function useList<M extends Readable>(
   const size = Math.min(limit ?? 100, PIECE);
   const asks = limit === undefined ? options : { ...options, limit: size };
   const address = listOf(name, asks);
-  const known = useContext(VisitContext).known(address) as Row<M>[] | undefined;
+  const visit = useContext(VisitContext);
+  const known = visit.known(address) as Row<M>[] | undefined;
   const [seen, setSeen] = useState<Seen<Row<M>>>(
     known ? { parts: [known], address } : { parts: [] },
   );
@@ -69,7 +70,8 @@ export function useList<M extends Readable>(
     const keep = (next: Partial<Seen<Row<M>>>) =>
       setSeen((before) => ({ parts: before.parts, address, ...next }));
     const before = seen.address === address ? seen.parts.length : 0;
-    return follow(name, { at, size, wanted, before }, !isEnough(known, size, wanted), keep);
+    const isThere = isEnough(known, size, wanted);
+    return follow(name, { at, size, wanted, before, isThere, drawn: visit.drawn }, keep);
   }, [address, name, wanted]);
   const { rows, loading, isMore } = useRows(seen, size, wanted, limit);
   const more = isMore && !loading ? () => setPressed({ address, times: times + 1 }) : undefined;
@@ -112,6 +114,12 @@ interface Pieces {
   /** How many were there already. */
   before: number;
 }
+interface Followed extends Pieces {
+  at: (part: number) => string;
+  /** The page brought all that is wanted. */
+  isThere: boolean;
+  drawn: Drawn | undefined;
+}
 /** Brings pieces until there are as many as wanted. Those that were there `before` come at once, the others one after the other. */
 export async function bring<R>(
   get: (at: number) => Promise<R[]>,
@@ -130,8 +138,7 @@ export async function bring<R>(
 /** Asks for all parts of a list, and again when anybody changes something in it. */
 export function follow<R>(
   name: string,
-  { at, before, ...pieces }: Pieces & { at: (part: number) => string },
-  now: boolean,
+  { at, before, isThere, drawn, ...pieces }: Followed,
   keep: (next: Partial<Seen<R>>) => void,
 ): () => void {
   let here = true;
@@ -139,7 +146,7 @@ export function follow<R>(
   // The server says which models it looked into: a change in any of them changes the list.
   const hear = (names: string) => {
     for (const one of names.split(","))
-      if (here && !stops.has(one)) stops.set(one, watch(one, load.now));
+      if (here && !stops.has(one)) stops.set(one, watch(one, load.now, drawn?.at));
   };
   const one = (part: number) =>
     ask<R[]>(at(part), undefined, ({ headers }) => hear(headers.get("x-models") ?? name));
@@ -150,9 +157,9 @@ export function follow<R>(
     );
     if (here) keep(next);
   });
-  // The page brought its records, and the line that isn't open yet begins with "look again".
-  if (now || isOpen()) load.now();
-  hear(name);
+  const from = drawn?.from[at(0)] ?? name;
+  if (!isThere || !isStill(from.split(","), drawn)) load.now();
+  hear(from);
   return () => {
     here = false;
     load.stop();

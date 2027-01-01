@@ -1,5 +1,14 @@
 import { createContext, type ReactNode } from "react";
 
+/** About the answers a page was drawn with. */
+export interface Drawn {
+  /** When it was drawn, by the clock of the server. */
+  at: number;
+  /** When the browser asked for the page, by `performance.now()`. */
+  asked: number;
+  /** Which models an answer was made from, by its address. Left out where it is only the one that was asked for. */
+  from: Readonly<Record<string, string>>;
+}
 /** Where a page is drawn, and for whom. On a server the project says it: there is no `location` and no `document`. */
 export interface Visit {
   path: string;
@@ -10,6 +19,8 @@ export interface Visit {
   over?: ReactNode;
   /** What an address answers, if the server asked it to draw this page. */
   known: (address: string) => unknown;
+  /** With it a page that is opened doesn't ask once more for what it knows. */
+  drawn?: Drawn | undefined;
   /** Where a link leads: `/orders` of a project that stands at `/shop` in another one is `/shop/orders`. */
   leads: (href: string) => string;
   /** The languages one may choose from. */
