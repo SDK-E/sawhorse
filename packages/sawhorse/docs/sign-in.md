@@ -32,6 +32,8 @@ export default config({
 
 With a mail server it is one line: `provider: smtp(process.env.SMTP_URL ?? "")`, `smtp` from `"sawhorse"`.
 
+An organization may have 10,000 members and as many open invitations, and one person sends 50 invitations an hour. Yours are other numbers? `organizations: { members: 500, invitesPerHour: 300 }`.
+
 Whoever runs the project may set the roles: `admin: (process.env.ADMINS ?? "").split(",")`.
 
 Take only what you need. Google, GitHub, Microsoft and thirty more work by their name; the way back you write there is `https://your-address/api/auth/callback/google`. `more: { … }` takes anything else that [Better Auth](https://better-auth.com/docs) can do. Set `APP_URL=https://your-address` when the project stands behind another server.

@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.65.0
+
+- an organization can have more than a hundred members, and a file is open only while somebody reads it (#116)
+
 ## 0.64.2
 
 - a lost picture no longer ends the program, and a new project's first page is loaded once (#115)
