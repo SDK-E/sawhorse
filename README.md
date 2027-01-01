@@ -129,6 +129,7 @@ The admin and the account page in this picture are add-ons. Install one with `pn
 | [no-robots](https://github.com/SDK-E/sawhorse/tree/main/packages/no-robots) | Forms anybody may send, kept free of robots without a puzzle |
 | [outgoing-webhooks](https://github.com/SDK-E/sawhorse/tree/main/packages/outgoing-webhooks) | Your customers' programs hear what happens in your app: signed, and tried again until it arrives |
 | [pdf](https://github.com/SDK-E/sawhorse/tree/main/packages/pdf) | Invoices, tickets and reports as PDF, written like a page |
+| [qr-codes](https://github.com/SDK-E/sawhorse/tree/main/packages/qr-codes) | Codes on pages and papers, and read with the camera |
 | [search](https://github.com/SDK-E/sawhorse/tree/main/packages/search) | One search over everything a person may read |
 | [seo](https://github.com/SDK-E/sawhorse/tree/main/packages/seo) | A sitemap, `robots.txt` and feeds, made from your pages and models |
 | [settings](https://github.com/SDK-E/sawhorse/tree/main/packages/settings) | Settings, texts and switches that an administrator changes while the app runs |

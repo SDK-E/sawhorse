@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.73.1
+
+- secondTry is in sawhorse/react, as the docs say (#126)
+
 ## 0.73.0
 
 - an add-on can look at a request first, and ask for something to be done before (#125)
