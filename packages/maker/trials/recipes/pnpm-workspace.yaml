@@ -1,0 +1,7 @@
+# What is new waits before it comes here. The framework comes at once.
+minimumReleaseAgeExclude:
+  - "sawhorse"
+  - "create-sawhorse"
+  - "@sdk-e/sawhorse-*"
+allowBuilds:
+  onnxruntime-node: false

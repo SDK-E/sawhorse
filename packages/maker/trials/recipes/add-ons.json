@@ -1,7 +1,9 @@
 {
   "@sdk-e/sawhorse-editor": "latest",
+  "@sdk-e/sawhorse-meaning": "latest",
   "@sdk-e/sawhorse-no-robots": "latest",
   "@sdk-e/sawhorse-pdf": "latest",
+  "@sdk-e/sawhorse-search": "latest",
   "@sdk-e/sawhorse-seo": "latest",
   "@sdk-e/sawhorse-telemetry": "latest"
 }

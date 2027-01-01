@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.23.0
+
+- the trials look for a recipe by what it means (#35)
+
 ## 0.22.0
 
 - trials with maps, codes to read and a form kept free of robots (#34)

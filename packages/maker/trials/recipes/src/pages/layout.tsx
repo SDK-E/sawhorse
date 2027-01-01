@@ -11,6 +11,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <a href="/">recipes</a>
         <nav aria-label="Pages">
           <a href="/recipes">Recipes</a>
+          <a href="/find">Find one</a>
           <a href="/shopping">Shopping</a>
           <a href="/notes">Notes</a>
           <a href="/about">About</a>
