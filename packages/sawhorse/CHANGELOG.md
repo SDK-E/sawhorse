@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.73.0
+
+- an add-on can look at a request first, and ask for something to be done before (#125)
+
 ## 0.72.1
 
 - what somebody waits for goes first, and new indexes keep nobody from signing in (#124)

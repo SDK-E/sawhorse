@@ -30,8 +30,11 @@ export interface Host extends Pick<People, "emailOf" | "having"> {
 export interface Addition {
   /** Models, actions, tools, jobs and so on, as they would lie in the folders. */
   things?: readonly (Action | Model)[];
-  /** Answers `/api/<name>` and all below it, before anything asks for a cookie or for JSON. `whoAsks` says who it is. */
-  answer?: (request: Request, whoAsks: () => Promise<Sender>) => Promise<Response> | Response;
+  /** Answers `/api/<name>` and all below it, before anything asks for a cookie or for JSON. `whoAsks` says who it is. Nothing: the project answers, as if it had not been asked. */
+  answer?: (
+    request: Request,
+    whoAsks: () => Promise<Sender>,
+  ) => Promise<Response | undefined | void> | Response | undefined | void;
   /** Where it answers too, outside of `/api/<name>`: `["/robots.txt", "/maps/:place"]`. */
   serves?: readonly string[];
   /** Once the tables are made. */
@@ -113,13 +116,14 @@ function safely({ frames = [], languages }: FullConfig): MiddlewareHandler {
 /** Who asks is only looked up when the add-on wants to know, and a guest gets their cookie then. */
 const answering =
   (answer: NonNullable<Addition["answer"]>, people: People): Handler =>
-  async ({ req }) => {
+  async ({ req }, next) => {
     let cookies: readonly string[] = [];
     const said = await answer(req.raw, async () => {
       const asker = await people.whoAsks(req.raw);
       cookies = asker.cookies;
       return asker;
     });
+    if (!said) return next(); // who asks is looked at again there
     const whole = new Response(said.body, said);
     for (const cookie of cookies) whole.headers.append("set-cookie", cookie);
     return whole;

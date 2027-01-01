@@ -126,6 +126,7 @@ The admin and the account page in this picture are add-ons. Install one with `pn
 | [incoming-mail](https://github.com/SDK-E/sawhorse/tree/main/packages/incoming-mail) | Mail that people write to your app becomes records |
 | [integrations](https://github.com/SDK-E/sawhorse/tree/main/packages/integrations) | Accounts at other services that people connect, for your app to read and write |
 | [money](https://github.com/SDK-E/sawhorse/tree/main/packages/money) | Payments, subscriptions, refunds and invoices |
+| [no-robots](https://github.com/SDK-E/sawhorse/tree/main/packages/no-robots) | Forms anybody may send, kept free of robots without a puzzle |
 | [outgoing-webhooks](https://github.com/SDK-E/sawhorse/tree/main/packages/outgoing-webhooks) | Your customers' programs hear what happens in your app: signed, and tried again until it arrives |
 | [pdf](https://github.com/SDK-E/sawhorse/tree/main/packages/pdf) | Invoices, tickets and reports as PDF, written like a page |
 | [search](https://github.com/SDK-E/sawhorse/tree/main/packages/search) | One search over everything a person may read |

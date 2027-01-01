@@ -18,7 +18,7 @@ export default config({ addOns: [map()] });
 
 That is all. Its tools, models and addresses are there, its tables are made, and `pnpm sawhorse doctor` says which settings it needs.
 
-These exist: a map for search engines and feeds (`sawhorse docs seo`), files of Excel and CSV, out and in (`sawhorse docs spreadsheets`), charts (`sawhorse docs charts`), text that people format (`sawhorse docs editor`), papers as PDF (`sawhorse docs pdf`), calendars people follow (`sawhorse docs calendar-feeds`), errors and measures sent to where you look (`sawhorse docs telemetry`), other programs told what happens (`sawhorse docs outgoing-webhooks`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
+These exist: a map for search engines and feeds (`sawhorse docs seo`), files of Excel and CSV, out and in (`sawhorse docs spreadsheets`), charts (`sawhorse docs charts`), text that people format (`sawhorse docs editor`), papers as PDF (`sawhorse docs pdf`), calendars people follow (`sawhorse docs calendar-feeds`), forms kept free of robots (`sawhorse docs no-robots`), errors and measures sent to where you look (`sawhorse docs telemetry`), other programs told what happens (`sawhorse docs outgoing-webhooks`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
 
 ## Write one
 
@@ -74,7 +74,7 @@ What `begin` gives back, all of it optional:
 |                            |                                                                                                                                                                                                                                         |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `things`                   | models, actions, tools, jobs, listeners, workflows, webhooks: as they would lie in the folders. Give their names a beginning of yours, `map-place`, so that they don't meet those of a project                                          |
-| `answer(request, whoAsks)` | answers `/api/<name>` and all below it, for every method, with the body unread. Nothing was asked before: no cookie, no key. `await whoAsks()` gives `{ who }`, a guest as `"guest:…"`, and throws when guests may not come in |
+| `answer(request, whoAsks)` | answers `/api/<name>` and all below it, for every method, with the body unread. Nothing was asked before: no cookie, no key. `await whoAsks()` gives `{ who }`, a guest as `"guest:…"`, and throws when guests may not come in. Give nothing back, and the project answers as if you weren't there: for an address of the project that you only look at first |
 | `serves`                   | where it answers too, outside of `/api/<name>`: `["/robots.txt", "/maps/:place"]` |
 | `ready()`                  | runs when the tables are there                                                                                                                                                                                                          |
 | `end()`                    | runs before the program stops, to send what is left. It has three seconds |
@@ -181,6 +181,19 @@ export const fields: Record<string, FieldKind> = {
 `onChange` also takes a promise: the form waits for it before it is sent. Other parts, `export const BigMap = …`, a page imports by name from `@you/map/react`.
 
 A project does the same without a package: `<FieldKinds value={{ map: { form, show } }}>` from `sawhorse/react` around a page. It adds to those the add-ons brought.
+
+## Something to do first
+
+An answer that refuses may say what has to be done first, and the page does it by itself. Throw `new SawhorseError("map.agree", "Say yes to the terms first.", { status: 428, details })` in your `answer`, for an address of the project that stands in `serves`. The module in `react` says what follows:
+
+```tsx
+import { secondTry } from "sawhorse/react";
+
+secondTry["map.agree"] = async (details) =>
+  (await agreed(details)) ? { "x-agreed": "yes" } : undefined;
+```
+
+What it gives are headers. The same form, button or message goes out again with them, once; your `answer` sees them and gives nothing back. Without them the refusal is shown.
 
 ## Pages of its own
 

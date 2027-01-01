@@ -414,12 +414,17 @@ export const map = () => ({
       place,
       tool({ name: "map-find", description: "Finds an address", execute: () => "4,5" }),
     ],
-    answer: async (request, whoAsks) => Response.json({
-      url, method: request.method, path: new URL(request.url).pathname, who: (await whoAsks()).who,
-      size: (await request.arrayBuffer()).byteLength, things: things().map(({ name }) => name), ready,
-      place: things().filter(({ name }) => name === "map-place").map(shown)[0], pages: pages(),
-    }),
-    serves: ["/maps.txt"],
+    answer: async (request, whoAsks) => {
+      const path = new URL(request.url).pathname;
+      const { who } = await whoAsks();
+      if (path === "/api/calls") return; // only looked at
+      return Response.json({
+        url, method: request.method, path, who,
+        size: (await request.arrayBuffer()).byteLength, things: things().map(({ name }) => name), ready,
+        place: things().filter(({ name }) => name === "map-place").map(shown)[0], pages: pages(),
+      });
+    },
+    serves: ["/maps.txt", "/api/calls"],
     ready: async () => { ready += 1; },
   }),
 });\n`,
@@ -437,12 +442,15 @@ async function speaks(url: string): Promise<void> {
   expect(await page({ "accept-language": "ar", cookie: "language=fr" })).toContain('"fr"');
   expect(await page({ "accept-language": "xx" })).toContain('"en"');
 }
-/** An add-on also answers outside of /api, and knows the pages of the project, not its own. */
+/** An add-on also answers outside of /api, lets the project answer where it gives nothing, and knows the pages of the project, not its own. */
 async function serves(url: string): Promise<void> {
   expect(await (await fetch(`${url}/maps.txt`)).json()).toMatchObject({
     path: "/maps.txt",
     pages: ["/", "/terms"].map((path) => ({ path, languages: ["en", "fr", "ar"] })),
   });
+  const passed = await fetch(`${url}/api/calls`);
+  expect(await passed.json()).toEqual([]);
+  expect(passed.headers.getSetCookie()).toHaveLength(1);
 }
 /** Nobody sends more than an add-on takes, and only the pages named in `frames` stand in other sites. */
 async function isSafe(url: string): Promise<void> {
