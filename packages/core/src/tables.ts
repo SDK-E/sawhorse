@@ -483,7 +483,7 @@ create index on sawhorse.call (at);
 create index on sawhorse.call_old (at);
 create index on sawhorse.call_old (ended);
 `,
-  // "ahead": somebody waits for it, or for a call above it. It goes before all that happens by itself, which gets "behind" places at most.
+  // "ahead": somebody waits for it, or for a call above it. It goes before all that happens by itself, which gets "behind" places at most. Only these two lose the rights everybody has: others made functions here as well.
   `alter table sawhorse.call add ahead boolean not null default false;
 alter table sawhorse.call_old add ahead boolean not null default false;
 create index on sawhorse.call (ahead, due, id) where status = 'queued';
@@ -502,7 +502,7 @@ do $$ declare was text := pg_get_functiondef('sawhorse.note'::regproc); begin
     and (names is null or sawhorse.goes_apart(id, names) = mine) order by due, id limit least(behind, many - cardinality(first)) for update skip locked);
   return query update sawhorse.call set status = 'running', turn = turn + 1, tries = tries + 1, worker = me where id = any (first || rest) returning *;$new$);
 end $$;
-revoke execute on all functions in schema sawhorse from public;
+revoke execute on function sawhorse.note, sawhorse.take from public;
 `,
 ];
 
@@ -520,7 +520,7 @@ exception when insufficient_privilege then
 end $$;`;
 
 /** The texts this database doesn't have yet, with its own role in the place of "app". */
-export async function missing(client: PoolClient, at: number): Promise<string[]> {
+export async function missing(client: Pick<PoolClient, "query">, at: number): Promise<string[]> {
   const own: string = (await client.query(role)).rows[0].role;
   return tables
     .slice(at)

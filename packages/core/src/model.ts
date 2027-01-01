@@ -507,6 +507,13 @@ async function asked<R>(name: string, text: string, values: unknown[]): Promise<
       throw new SawhorseError("conflict", "What is written for good stays as it is.");
     if (code === "23514")
       throw new SawhorseError("invalid_input", "It has to end after it begins.");
+    // A record somebody may not see isn't there for them. So this is a fault in the rights themselves.
+    if (code === "42501" && /^\s*select/i.test(text))
+      throw new SawhorseError(
+        "forbidden",
+        `Nobody may read a ${name}: ${(error as Error).message}.`,
+        { cause: error },
+      );
     if (code === "42501") throw notYours(name);
     if (code === "25006")
       throw new SawhorseError("core.only_reads", `Reading can't change a ${name}.`);

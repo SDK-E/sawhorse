@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.52.1
+
+- a newer version leaves the functions that others made as they are (#87)
+
 ## 0.52.0
 
 - a place on the earth as a field, and what lies near it (#86)

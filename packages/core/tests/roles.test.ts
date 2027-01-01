@@ -1,7 +1,7 @@
 import pg from "pg";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { action, createMachine, model, field, sql, type Machine } from "../src/index.ts";
-import { tables } from "../src/tables.ts";
+import { missing, tables } from "../src/tables.ts";
 import { startPostgres } from "./postgres.ts";
 
 const note = model({ name: "note", fields: { text: field.text() } });
@@ -12,7 +12,8 @@ const write = action({
 });
 const spy = action({ name: "spy", execute: () => sql("select * from sawhorse.call") });
 const role = action({ name: "role", execute: () => sql("select current_user as is") });
-const all = [write, spy, role];
+const theirs = action({ name: "theirs", execute: () => sql("select sawhorse.theirs() as seven") });
+const all = [write, spy, role, theirs];
 
 let server: Awaited<ReturnType<typeof startPostgres>>;
 let admin: pg.Client;
@@ -88,4 +89,20 @@ test("a project from before keeps the role it has", async () => {
   const machine = await begin("old");
   expect(await run(machine, write, { text: "hello" })).toMatchObject({ status: "done" });
   expect((await run(machine, role)).output).toEqual([{ is: "app" }]);
+});
+
+test("a newer version leaves the functions of others as they are", async () => {
+  const ahead = tables.findIndex((text) => text.includes("add ahead boolean"));
+  await account("others", "createrole");
+  const before = new pg.Client(address("others"));
+  await before.connect();
+  await before.query(
+    "create schema sawhorse; create table sawhorse.version (version int not null)",
+  );
+  for (const text of (await missing(before, 0)).slice(0, ahead)) await before.query(text);
+  await before.query("insert into sawhorse.version values ($1)", [ahead]);
+  await before.query("create function sawhorse.theirs() returns int language sql as 'select 7'");
+  await before.end();
+  const machine = await begin("others");
+  expect((await run(machine, theirs)).output).toEqual([{ seven: 7 }]);
 });
