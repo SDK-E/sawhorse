@@ -18,6 +18,7 @@
 | [incoming-mail](incoming-mail) | 0.1.4 | Mails that people write to a project come in as records, each once, sorted from what machines send |
 | [integrations](integrations) | 0.2.2 | Accounts at outside services that people link, and that a project reads and writes through |
 | [maker](maker) | 0.21.0 | Makes, checks, lands, publishes and takes the parts of the framework |
+| [maps](maps) | 0.1.0 | Maps on pages, and places that people choose on them |
 | [messages](messages) | 0.10.2 | Tells people what happened, where they are: inbox, mail, push, any other way a project brings, their choices, and yes or no from a message |
 | [money](money) | 0.12.1 | Payments for a project: single ones, subscriptions, refunds, invoices and payouts. The payment company is a plug-in |
 | [no-robots](no-robots) | 0.1.0 | Forms that guests send, kept free of robots: the browser works for a moment, and nobody has to solve a puzzle |
