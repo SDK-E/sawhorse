@@ -16,5 +16,6 @@ Projects get this through `sawhorse` and write `auth: { … }` in their configur
 - `roles: { admin: ["ana@workshop.example"] }`. An admin gives roles with POST `/api/auth/admin/set-role`.
 - `apiKeys: true`: POST `/api/auth/api-key/create` with `{ name, metadata: { actions: ["book-repair"] } }`. The program sends `authorization: Bearer <key>`. It calls these actions only, never says yes for its person, and is dead once deleted.
 - `people(who)`, `people({ role: "keeper" })` and `people({ email })`, inside `execute`: `[{ id, name, email, roles }]`. For add-ons, outside: `emailOf(who)` and `having("organization:owner", who)`.
+- `organizations: true`, or its numbers: `{ members: 10_000, invitations: 10_000, invitesPerHour: 50 }` are those it has when you say nothing.
 - `more`: anything else of Better Auth, as it is written there.
 - `@sdk-e/sawhorse-people/react`: the page `/sign-in`, and `useUser()`: who is signed in, null for a guest. Signing out is `ask("/api/auth/sign-out", {})`, or the button on that page.

@@ -1,14 +1,31 @@
 import { SawhorseError } from "@sdk-e/sawhorse-core";
 import type { BetterAuthOptions } from "better-auth";
 
+/** What one organization may have. */
+export interface OrganizationLimits {
+  /** Members at most: 10,000. */
+  members?: number;
+  /** Invitations that nobody has answered yet: 10,000. */
+  invitations?: number;
+  /** How many one person may send in an hour: 50. More mails than that look like misuse. */
+  invitesPerHour?: number;
+}
+/** The numbers that count, with those nobody gave. */
+export const limitsOf = ({ organizations }: AuthConfig): Required<OrganizationLimits> => ({
+  members: 10_000,
+  invitations: 10_000,
+  invitesPerHour: 50,
+  ...(typeof organizations === "object" && organizations),
+});
+
 /** `auth` in the project's configuration. All of it can be left out: signing in by mail is there. */
 export interface AuthConfig {
   /** Accounts elsewhere that people may come in with: `["google", "github"]`. Their keys: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET. */
   providers?: string[];
   /** False: nobody gets in without signing in. */
   guests?: boolean;
-  /** People may open organizations and invite others. */
-  organizations?: boolean;
+  /** People may open organizations and invite others. With numbers, when yours are smaller or larger. */
+  organizations?: boolean | OrganizationLimits;
   /** Who has a role from the beginning: `{ admin: ["ana@workshop.example"] }`. Admins give roles to others. */
   roles?: Record<string, string[]>;
   /** People may make keys for other programs and agents, each for the actions it names. */

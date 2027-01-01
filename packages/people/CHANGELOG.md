@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.18.0
+
+- an organization can have more than a hundred members (#30)
+
 ## 0.17.3
 
 - every mail to an address is counted, invitations too (#29)

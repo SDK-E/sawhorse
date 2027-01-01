@@ -244,6 +244,40 @@ describe.each(places)("signing in, with a database %s", (_place, start) => {
     expect((await fay.asks()).who).toMatch(/^guest:/);
   });
 
+  test("a large organization takes everybody, and its own numbers count", async () => {
+    const open = (organizations: NonNullable<AuthConfig["organizations"]>) =>
+      createPeople({ machine, name: "Workshop", mail, dev: false, auth: { organizations } });
+    const people = await open({ invitesPerHour: 120 });
+    const lea = new Browser(people);
+    await lea.signIn("lea@example.test", sent);
+    const { id: organizationId } = await lea.post("organization/create", {
+      name: "Big",
+      slug: "big",
+    });
+    await machine.rows(`insert into people."user" (id, name, email, "emailVerified", "createdAt", "updatedAt")
+      select 'many' || n, 'Many ' || n, 'many' || n || '@example.test', true, now(), now() from generate_series(1, 150) n`);
+    await machine.rows(
+      `insert into people.member (id, "organizationId", "userId", role, "createdAt")
+      select 'many' || n, $1, 'many' || n, 'member', now() from generate_series(1, 150) n`,
+      [organizationId],
+    );
+    const whole = await (await lea.get("organization/get-full-organization")).json();
+    expect(whole.members).toHaveLength(151);
+    const invite = (n: number) =>
+      lea.post("organization/invite-member", { email: `new${n}@example.test`, role: "member" });
+    for (let n = 1; n <= 120; n++) expect((await invite(n)).status).toBe(200);
+    expect((await invite(121))["error"].message).toContain("a lot of invitations");
+
+    const small = new Browser(await open({ members: 151 }));
+    await small.signIn("new1@example.test", sent);
+    const [{ id: invitationId }] = await (
+      await small.get("organization/list-user-invitations")
+    ).json();
+    const answer = await small.post("organization/accept-invitation", { invitationId });
+    expect(answer["error"].message).toMatch(/limit reached/i);
+    await createPeople({ machine, name: "Workshop", mail, dev: true, auth });
+  });
+
   test("a key does the actions it names, in its person's name, and is dead once taken back", async () => {
     const gil = new Browser(full);
     const id = await gil.signIn("gil@example.test", sent);

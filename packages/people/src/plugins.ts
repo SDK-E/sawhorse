@@ -2,10 +2,16 @@ import { SawhorseError } from "@sdk-e/sawhorse-core";
 import { admin } from "better-auth/plugins/admin";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import type { PeopleOptions, Plugins } from "./auth.ts";
-import { hasPasskeys } from "./config.ts";
+import { hasPasskeys, limitsOf, type AuthConfig } from "./config.ts";
 
 /** A name in a mail is a name, and not a letter of its own. */
 const short = (name: string): string => name.replace(/\s+/g, " ").trim().slice(0, 60);
+
+/** Numbers and no functions: its lists only go by a number, and would stop at 100. */
+const sizeOf = (auth: AuthConfig) => {
+  const { members, invitations } = limitsOf(auth);
+  return { membershipLimit: members, invitationLimit: invitations };
+};
 
 /** The plugins of Better Auth that this project uses. The others aren't even loaded. */
 export async function pluginsOf(given: PeopleOptions): Promise<Plugins> {
@@ -44,6 +50,7 @@ export async function pluginsOf(given: PeopleOptions): Promise<Plugins> {
     found.push(
       organization({
         requireEmailVerificationOnInvitation: true,
+        ...sizeOf(auth),
         sendInvitationEmail: ({ id, email, inviter: { user }, organization: where }, asked) =>
           send(
             email,

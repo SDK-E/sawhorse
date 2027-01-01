@@ -4,7 +4,7 @@ import { betterAuth, type BetterAuthOptions, type GenericEndpointContext } from 
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { getMigrations } from "better-auth/db/migration";
 import { PostgresDialect } from "kysely";
-import { providersOf, type AuthConfig, type SendMail } from "./config.ts";
+import { limitsOf, providersOf, type AuthConfig, type SendMail } from "./config.ts";
 import { pluginsOf } from "./plugins.ts";
 import { END_OLD_SESSION, SETUP, followText, LAST_ORGANIZATION, COUNT_MAIL } from "./tables.ts";
 
@@ -79,10 +79,26 @@ async function countMail(machine: Machine, whose: string, most: number, message:
   if (is!.many > most) throw new APIError("TOO_MANY_REQUESTS", { message });
 }
 
+const INVITES = "/organization/invite-member";
 type Count = { window: number; max: number };
 /** Every page reads who is there and where they work, so an office behind one address would soon see empty pages. Only what somebody does is counted. */
 const unlessReading = ({ method, headers }: Request, usual: Count): Count | false =>
   method === "GET" && headers.get("cookie")?.includes("sawhorse.session_token=") ? false : usual;
+
+/** Nobody gets more mails than a person would ask for, and nobody sends more than a person would write. */
+const countMails = (machine: Machine, invites: number) =>
+  createAuthMiddleware(async (asked) => {
+    const { path, body } = asked;
+    if (path === INVITES) {
+      const { user } = (await getSessionFromCtx(asked)) ?? {};
+      const words = "That’s a lot of invitations. Go on in an hour.";
+      await countMail(machine, `by ${user?.id}`, invites, words);
+      await countMail(machine, `to ${body.email}`, 5, "They have an invitation already.");
+    } else if (SENDS.test(path)) {
+      const words = "Too many codes for this address. Try again in an hour.";
+      await countMail(machine, body.newEmail ?? body.email, 10, words);
+    }
+  });
 
 /** The options of Better Auth. There is one instance for http and one for https, because their cookies differ. */
 function options(given: Ready, secure: boolean): BetterAuthOptions {
@@ -93,7 +109,12 @@ function options(given: Ready, secure: boolean): BetterAuthOptions {
     logger: { level: "error" }, // it warns when APP_URL is missing, which is fine
     socialProviders: providersOf(auth, dev),
     session: { expiresIn: 60 * 60 * 24 * 30, freshAge: 0 }, // `FRESH_ONLY` in mine.ts asks for ten minutes instead
-    rateLimit: { enabled: !dev, storage: "database", customRules: { "/**": unlessReading } },
+    rateLimit: {
+      enabled: !dev,
+      storage: "database",
+      // Invitations are counted by person, below. A whole list of them goes out within seconds.
+      customRules: { [INVITES]: { window: 60, max: 1000 }, "/**": unlessReading },
+    },
     ...(!auth.more?.emailAndPassword?.enabled && {
       disabledPaths: PASSWORDS.map((path) => `/${path}`),
     }),
@@ -101,31 +122,15 @@ function options(given: Ready, secure: boolean): BetterAuthOptions {
     secret: process.env["APP_SECRET"] ?? secret,
     ...(process.env["APP_URL"] && { baseURL: process.env["APP_URL"] }),
     database: { dialect, type: "postgres", schemaName: "people" },
-    advanced: { cookiePrefix: "sawhorse", useSecureCookies: secure, disableOriginCheck: false },
+    advanced: {
+      cookiePrefix: "sawhorse",
+      useSecureCookies: secure,
+      disableOriginCheck: false,
+      // Every list of Better Auth ends here, and its own number is 100.
+      database: { defaultFindManyLimit: limitsOf(auth).members },
+    },
     databaseHooks: hooksOf(machine, auth),
-    hooks: dev
-      ? {}
-      : {
-          before: createAuthMiddleware(async (asked) => {
-            const { path, body } = asked;
-            if (path === "/organization/invite-member") {
-              const { user } = (await getSessionFromCtx(asked)) ?? {};
-              await countMail(
-                machine,
-                `by ${user?.id}`,
-                50,
-                "That’s a lot of invitations. Go on in an hour.",
-              );
-              await countMail(machine, `to ${body.email}`, 5, "They have an invitation already.");
-            } else if (SENDS.test(path))
-              await countMail(
-                machine,
-                body.newEmail ?? body.email,
-                10,
-                "Too many codes for this address. Try again in an hour.",
-              );
-          }),
-        },
+    hooks: dev ? {} : { before: countMails(machine, limitsOf(auth).invitesPerHour) },
     plugins,
   };
 }
