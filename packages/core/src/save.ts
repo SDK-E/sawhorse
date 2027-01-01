@@ -6,6 +6,8 @@ import { SawhorseError } from "./error.ts";
 /** Without a call it can only read. */
 type Person = Pick<Call, "who" | "agent"> & { id: string | null; language?: string | null };
 
+const STOPPED = "57014";
+
 /** One transaction as one person, opened when the project's code first asks the database something. */
 export class Save {
   readonly #pool: Pool;
@@ -17,10 +19,14 @@ export class Save {
   #client: Promise<PoolClient> | undefined;
   #last: Promise<unknown> = Promise.resolve();
 
-  constructor(pool: Pool, call: Person, whole: boolean) {
+  /** For how many milliseconds one question may take. Left out: for as long as it needs. */
+  readonly #most: number | undefined;
+
+  constructor(pool: Pool, call: Person, whole: boolean, most?: number) {
     this.#pool = pool;
     this.#call = call;
     this.whole = whole;
+    this.#most = most;
   }
 
   get language(): string | null | undefined {
@@ -40,10 +46,20 @@ export class Save {
     // One after the other, so nothing of another task comes between who asks and what is asked.
     const asked = this.#last.then(async () => {
       if (as !== this.#as) await this.#enter(client, as);
-      return client.query(text, values);
+      return client.query(text, values).catch((error) => this.#tooLong(error, text));
     });
     this.#last = asked.catch(() => {});
     return (await asked).rows as R[];
+  }
+
+  /** PostgreSQL doesn't say which question it was that it stopped. */
+  #tooLong(error: Error & { code?: string }, text: string): never {
+    if (error.code !== STOPPED || this.#most === undefined) throw error;
+    const words = text.replace(/\s+/g, " ").slice(0, 300);
+    throw new Error(
+      `A question to the database took longer than ${this.#most / 1000} seconds and was stopped. An index in the model may help: ${words}`,
+      { cause: error },
+    );
   }
 
   async #enter(client: PoolClient, as: "person" | "project"): Promise<void> {
@@ -57,6 +73,7 @@ export class Save {
   async #begin(): Promise<PoolClient> {
     const client = await this.#pool.connect();
     await client.query(this.#call.id === null ? "begin read only" : "begin");
+    if (this.#most !== undefined) await client.query(`set local statement_timeout = ${this.#most}`);
     await this.#enter(client, "person");
     return client;
   }

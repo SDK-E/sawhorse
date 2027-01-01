@@ -1,3 +1,4 @@
+import type { Action } from "./action.ts";
 import type { Call, Taken } from "./call.ts";
 import { Running, Lost, Pause, type Around } from "./context.ts";
 import { cuts, type Database } from "./database.ts";
@@ -48,12 +49,12 @@ function hourly(tidyUp: () => Promise<void>): () => void {
 
 /** Takes what is due and runs it, until it is stopped. */
 export function work(options: Options): () => Promise<void> {
-  const { find, size, patience, say, pool, news, share, follow } = options;
+  const { find, size, patience, pool, news, share, follow } = options;
   const beat = Math.min(1000, patience / 4);
   const held = new Map<string, Promise<void>>();
   const stopping = new AbortController();
   const { signal } = stopping;
-  const around: Around = { pool, signal, say, tell: (id, one) => news.tell(id, one) };
+  const around: Around = { ...options, signal, tell: (id, one) => news.tell(id, one) };
 
   const tidyHourly = hourly(() => tidy(options));
   const take = async (): Promise<number> => {
@@ -111,6 +112,13 @@ type Finish = (
   again?: Date | null,
 ) => Promise<boolean>;
 
+/** Somebody waits for an action they began, so its questions have an end. A job, and all it calls, may take its time. */
+function saveFor(call: Call, action: Action | undefined, find: Options["find"], around: Around) {
+  const isAwaited = action?.kind === "action" && call.parent === null;
+  const most = isAwaited ? around.longest : undefined;
+  return new Save(around.pool, call, isWhole(call.agent, find), most);
+}
+
 /** The one road of everything that happens. */
 async function perform(
   call: Taken,
@@ -119,7 +127,7 @@ async function perform(
   told: Performed,
 ): Promise<void> {
   const action = find(call.name);
-  const save = new Save(around.pool, call, isWhole(call.agent, find));
+  const save = saveFor(call, action, find, around);
   const context = new Running(call, around, save, action?.kind === "agent");
   const finish: Finish = (how, output = null, why = null, again = null) => {
     told.how = how;

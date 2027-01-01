@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.50.0
+
+- a question to the database has an end (#80)
+
 ## 0.49.0
 
 - an index in a model, for lists that grow large (#79)

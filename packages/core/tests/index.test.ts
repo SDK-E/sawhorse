@@ -31,8 +31,29 @@ const invoice = (index?: readonly (readonly any[])[]) =>
     fields: { place: field.text(), state: field.choice("open", "paid"), issued: field.date() },
     ...(index && { index }),
   });
-const BY = "select indexname as name from pg_indexes where indexname like '% by %' order by 1";
+const BY = "select indexname as name from pg_indexes where indexname like 'big% by %' order by 1";
 const names = async () => (await outside.query(BY)).rows.map(({ name }) => name as string);
+
+/** What a list gives, and how PostgreSQL found it with the rights of that person. */
+async function planned<T>(machine: Machine, work: () => Promise<T>): Promise<[T, string]> {
+  const asked: [string, unknown[]][] = [];
+  const { query } = pg.Client.prototype;
+  const spy = vi.spyOn(pg.Client.prototype, "query").mockImplementation(function (
+    this: pg.Client,
+    ...given: any[]
+  ) {
+    const text = String(given[0]?.text ?? given[0]);
+    if (/^\s*select.*\blimit\b/is.test(text)) asked.push([text, given[1] ?? given[0].values]);
+    return (query as any).apply(this, given);
+  } as any);
+  const given = await machine.read({ who: "bo" }, work).finally(() => spy.mockRestore());
+  const client = await outside.connect();
+  await client.query("begin; select sawhorse.enter(null, 'bo', null, true)");
+  const { rows } = await client.query(`explain ${asked[0]![0]}`, asked[0]![1]);
+  await client.query("rollback");
+  client.release();
+  return [given, rows.map((row) => row["QUERY PLAN"]).join("\n")];
+}
 
 test("a list is read straight from an index, in its order and behind the rules of who may read", async () => {
   const machine = await start();
@@ -44,32 +65,12 @@ test("a list is read straight from an index, in its order and behind the rules o
   );
   await outside.query(`set session_replication_role = replica; insert into big_invoice (owner, place, state, issued)
     select 'ana', 'p' || n % 20, 'open', date '2020-01-01' + n % 2000 from generate_series(1, 40000) n; analyze big_invoice; reset session_replication_role`);
-  const asked: string[] = [];
-  const { query } = pg.Client.prototype;
-  const spy = vi.spyOn(pg.Client.prototype, "query").mockImplementation(function (
-    this: pg.Client,
-    ...given: any[]
-  ) {
-    const text = String(given[0]?.text ?? given[0]);
-    if (text.includes("limit") && text.includes("big_invoice")) {
-      asked.push(JSON.stringify([text, given[1] ?? given[0].values]));
-    }
-    return (query as any).apply(this, given);
-  } as any);
-  const rows = await machine.read({ who: "bo" }, () =>
+  const [rows, plan] = await planned(machine, () =>
     made.list({ where: { place: "p1", state: "open" }, order: "-issued", limit: 50 }),
   );
-  spy.mockRestore();
   expect(rows).toHaveLength(50);
-  const [text, values] = JSON.parse(asked[0]!);
-  const client = await outside.connect();
-  await client.query("begin; select sawhorse.enter(null, 'bo', null, true)");
-  const { rows: plan } = await client.query(`explain ${text}`, values);
-  await client.query("rollback");
-  client.release();
-  const said = plan.map((one) => one["QUERY PLAN"]).join("\n");
-  expect(said).toContain("big_invoice by place -issued");
-  expect(said).not.toContain("Sort");
+  expect(plan).toContain('Index Scan using "big_invoice by place -issued"');
+  expect(plan).not.toContain("Sort");
 });
 
 test("it comes and goes with the model, and what isn't ours stays", async () => {
@@ -132,9 +133,9 @@ test("in the database inside the process it is there at once", async () => {
 const listed = () =>
   model({ name: "listed", fields: { tags: field.list(field.text()) }, index: [["tags"]] });
 
-test("a field that isn't there, or that has no order, is refused", () => {
+test("a field that isn't there, or that is a list, is refused", () => {
   expect(() => invoice([["plcae"]])).toThrow('there is no field "plcae" for index');
-  expect(listed).toThrow('the field "tags" is a list');
+  expect(listed).toThrow('an index can\'t look into "tags"');
 });
 
 test("a line that breaks while it waits for its turn ends nothing but that", async () => {

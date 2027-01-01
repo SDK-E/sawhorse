@@ -21,6 +21,8 @@ export interface MachineOptions {
   size?: number;
   /** For how long another program may be silent before its calls go on here, while its connection stands: a heavy job lets it say nothing. In milliseconds. */
   patience?: number;
+  /** For how long one question to the database may take, when a page asks it or an action that somebody began, in milliseconds. Jobs, workflows and what the project itself reads take as long as they need. Left out: 15 seconds. */
+  longest?: number | undefined;
   /** `"pages"`: does only what somebody waits for. `"work"`: only jobs, listeners, webhooks and workflows, with what they call and start. Left out: all. */
   only?: "pages" | "work" | undefined;
   /** For how long it is remembered what happened: `"2 years"`. After that nobody can look it up or undo it. Left out: for ever. */
@@ -81,7 +83,8 @@ const ownWords = (error: unknown): string =>
 
 /** Opens the table of calls. `work()` starts it. */
 export async function createMachine(options: MachineOptions): Promise<Machine> {
-  const { find, size = 20, patience = 300_000, say = ownWords, only, keep } = options;
+  const { find, size = 20, patience = 300_000, longest = 15_000, only, keep } = options;
+  const { say = ownWords } = options;
   const database = openDatabase(options.database);
   const { pool, inside } = database;
   await prepare(database);
@@ -98,8 +101,7 @@ export async function createMachine(options: MachineOptions): Promise<Machine> {
       rows,
       get: (id) => get(rows, id),
       listen: (id, hear) => news.listen(id.replaceAll("-", "_"), hear),
-      read: ({ who, agent = null }, look) =>
-        looking(new Save(pool, { id: null, who, agent }, !isAgent(agent)), look),
+      read: reading(pool, longest),
       apply,
       async start(action, input, { who, agent, from, key = randomUUID(), due = new Date() }) {
         const given = await checked(action, input);
@@ -116,7 +118,7 @@ export async function createMachine(options: MachineOptions): Promise<Machine> {
       tree: (id) => rows(`${TREE} select * from tree order by id`, [id]),
       ...asking(rows),
       work() {
-        const stop = work({ find, size, patience, say, keep, pool, news, ...shared });
+        const stop = work({ find, size, patience, longest, say, keep, pool, news, ...shared });
         workers.add(stop);
         return stop;
       },
@@ -130,6 +132,14 @@ export async function createMachine(options: MachineOptions): Promise<Machine> {
     pool,
   );
 }
+
+/** The project itself may take as long as it needs. */
+const reading =
+  (pool: Database["pool"], longest: number): Machine["read"] =>
+  ({ who, agent = null }, look) => {
+    const most = who === null ? undefined : longest;
+    return looking(new Save(pool, { id: null, who, agent }, !isAgent(agent), most), look);
+  };
 
 /** What nobody waits for. */
 const BY_ITSELF = new Set(["job", "listener", "webhook", "workflow"]);

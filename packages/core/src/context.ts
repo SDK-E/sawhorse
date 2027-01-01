@@ -58,6 +58,7 @@ export interface Asked {
 export interface Around {
   pool: Pool;
   signal: AbortSignal;
+  longest?: number | undefined;
   tell: (id: string, news: unknown) => void;
   say: (error: unknown, call: Call) => string;
 }
