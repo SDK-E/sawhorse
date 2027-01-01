@@ -1,0 +1,13 @@
+# Maker brings the tools, so that all repositories test with the same ones.
+publicHoistPattern:
+  - "@types/node"
+  - vitest
+# A new package waits a week before we take it. Our own come at once.
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  - "sawhorse"
+  - "create-sawhorse"
+  - "@sdk-e/sawhorse-*"
+allowBuilds:
+  # It fetches what only graphics cards need.
+  onnxruntime-node: false

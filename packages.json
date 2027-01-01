@@ -13,6 +13,7 @@
   "@sdk-e/sawhorse-integrations": "0.2.2",
   "@sdk-e/sawhorse-maker": "0.22.0",
   "@sdk-e/sawhorse-maps": "0.1.0",
+  "@sdk-e/sawhorse-meaning": "0.1.0",
   "@sdk-e/sawhorse-messages": "0.10.2",
   "@sdk-e/sawhorse-money": "0.12.1",
   "@sdk-e/sawhorse-no-robots": "0.1.0",
