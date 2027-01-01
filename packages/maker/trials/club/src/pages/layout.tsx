@@ -7,6 +7,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   const items = [
     { label: "Ideas", href: "/" },
     { label: "Suggest one", href: "/suggest" },
+    { label: "Evenings", href: "/evenings" },
     { label: "Contacts", href: "/contacts" },
     { label: "Many", href: "/many" },
     { label: "Seats", href: "/seats" },

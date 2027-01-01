@@ -1,10 +1,12 @@
 import { accounts } from "@sdk-e/sawhorse-accounts";
 import { admin } from "@sdk-e/sawhorse-admin";
+import { calendarFeeds } from "@sdk-e/sawhorse-calendar-feeds";
 import { charts } from "@sdk-e/sawhorse-charts";
 import { outgoingWebhooks } from "@sdk-e/sawhorse-outgoing-webhooks";
 import { settings } from "@sdk-e/sawhorse-settings";
 import { spreadsheets } from "@sdk-e/sawhorse-spreadsheets";
 import { config } from "sawhorse";
+import { evenings } from "./src/calendars.ts";
 import { idea } from "./src/models/idea.ts";
 import * as values from "./src/settings.ts";
 
@@ -14,6 +16,7 @@ export default config({
   addOns: [
     accounts(),
     admin(),
+    calendarFeeds({ feeds: [evenings] }),
     charts(),
     outgoingWebhooks({ events: { "idea.created": idea.created() } }),
     settings(values),

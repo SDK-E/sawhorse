@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.19.0
+
+- the club's trial has a calendar to subscribe to (#31)
+
 ## 0.18.0
 
 - a trial prints a paper, and links to files are asked for (#30)

@@ -1,6 +1,7 @@
 import { person } from "sawhorse/test";
 import { team, contact } from "./models/contact.ts";
 import { entry } from "./models/entry.ts";
+import { evening } from "./models/evening.ts";
 import { idea } from "./models/idea.ts";
 import { sale } from "./models/sale.ts";
 import { vote } from "./models/vote.ts";
@@ -21,6 +22,13 @@ export default async () => {
   const kim = await person("kim@club.example", "keeper"); // sign in with this address to decide
   const ideas = await ana.run(() => Promise.all(TITLES.map((title) => idea.create({ title }))));
   for (const who of [ana, bo]) await who.run(() => vote.create({ idea: ideas[0]!.id }));
+  const inDays = (many: number, hour: number) =>
+    new Date(new Date().setUTCHours(hour, 0, 0, 0) + many * 86_400_000).toISOString();
+  await kim.run(async () => {
+    const place = "The old workshop, 12 Mill Lane";
+    await evening.create({ title: "Mend it together", place, starts: inDays(4, 18), ends: inDays(4, 21) });
+    await evening.create({ title: "A film", place, starts: inDays(11, 19), off: true });
+  });
   await ana.run(async () => {
     const { id } = await team.create({ name: "Rowers" });
     for (let n = 1; n <= 60; n++) {
