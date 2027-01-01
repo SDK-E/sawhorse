@@ -80,7 +80,7 @@ export default function Read({ params: { slug } }: { params: { slug: string } })
 }
 ```
 
-`description` is what stands under the title in a search. `<NotFound />` says that there is nothing here, and the server answers 404. `<title>`, `<meta>` and `<link>` may stand anywhere: they go where they belong. `useAsk("/api/actions/prices")` gives what an address of the server answers, `undefined` until it is known, and is in the drawn page too.
+`description` is what stands under the title in a search. `<NotFound />` says that there is nothing here, and the server answers 404. `<title>`, `<meta>` and `<link>` may stand anywhere: they go where they belong. `useAsk("/api/actions/prices")` gives what an address of the server answers, `undefined` until it is known, and is in the drawn page too. An empty address asks for nothing. Only addresses under `/api` answer while a page is drawn, never another page, and one page may ask for 300 things: past that it is sent undrawn, and the log says which address was the last.
 
 ## An address with nothing behind it
 

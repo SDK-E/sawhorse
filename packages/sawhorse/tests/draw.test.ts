@@ -1,6 +1,6 @@
-import { useList } from "@sdk-e/sawhorse-screens/live";
+import { useAsk, useList } from "@sdk-e/sawhorse-screens/live";
 import { model, field } from "@sdk-e/sawhorse-core";
-import { createElement } from "react";
+import { createElement, type ReactElement } from "react";
 import { expect, it } from "vitest";
 import { createDraw } from "../src/draw.tsx";
 import { draw as drawPage, visits } from "../src/html.ts";
@@ -123,4 +123,43 @@ it("knows which visit each thing was asked for, and mixes no two visits", async 
   await Promise.all(people.map((one) => drawPage(one, paperThatTells(one, asked))));
   expect(asked).toHaveLength(4);
   for (const [of, visit] of asked) expect(visit).toBe(of);
+});
+
+// Two folders, each inside the other: the page goes down without end.
+function Folder({ at = 1 }: { at?: number }): ReactElement {
+  useAsk(`/api/folder/${at}`);
+  return createElement("div", null, createElement(Folder, { at: at + 1 }));
+}
+const later = () => new Promise((done) => setTimeout(done, 0));
+
+it("stops a page that never comes to an end, and says why", async () => {
+  const draw = createDraw({
+    pages: [{ path: "/", load: async () => ({ default: () => createElement(Folder) }) }],
+    frames: {},
+    kinds: {},
+    languages: ["en"],
+    words: [],
+  });
+  const drawn = draw(new URL("http://here/"), "en", later, "ann");
+  await expect(drawn).rejects.toThrow(/more than 300 things, the last was \/api\/folder\//);
+});
+
+it("does not draw a page inside a page", async () => {
+  // What a page asks for may be the address of a page: its own, or one that asks for the first again.
+  let drawn = 0;
+  const paper = {
+    name: "Here",
+    languages: ["en"],
+    script: "/a.js",
+    path: "/",
+    draw: async () => async (_url: URL, _language: string, ask: (address: string) => unknown) => {
+      if (++drawn < 20) await ask("/other");
+      return undefined as never;
+    },
+    answer: async (request: Request): Promise<Response> =>
+      new Response((await drawPage(request, paper)).html),
+  };
+  const { html } = await drawPage(new Request("http://here/"), paper);
+  expect(drawn).toBe(1);
+  expect(html).toContain('<div id="root"></div>');
 });

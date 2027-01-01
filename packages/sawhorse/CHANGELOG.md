@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.64.1
+
+- a page that asks for itself, or without end, no longer keeps the server busy (#114)
+
 ## 0.64.0
 
 - a table sorts by a press on a column, and filters stand above it (#113)

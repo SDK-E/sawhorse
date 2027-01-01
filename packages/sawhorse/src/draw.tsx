@@ -22,6 +22,9 @@ export type Draw = (
 /** The lists a visitor's page asked for the last time. It learns of them one after the other: the next time it asks for all at once. Never somebody else's, and no actions, because those leave a trace. */
 const askedBefore = new Map<string, string[]>();
 
+/** What one page may ask for while it is drawn. One that never comes to an end, such as two folders each inside the other, would keep the server busy for good. */
+const MOST = 300;
+
 /** Makes the function that draws the pages of a project on the server. `ask` gets what a page wants to know, as this visitor. */
 export const createDraw =
   (all: Pages): Draw =>
@@ -33,7 +36,13 @@ export const createDraw =
     const known: Record<string, unknown> = {};
     let missing = !there || at.path.endsWith("/not-found");
     // Refused: the browser asks again, and says why not.
-    const learn = (address: string) => (asked[address] ??= ask(address).catch(() => undefined));
+    const learn = (address: string) => {
+      if (!(address in asked) && Object.keys(asked).length >= MOST)
+        throw new Error(
+          `while it was drawn it asked for more than ${MOST} things, the last was ${address}`,
+        );
+      return (asked[address] ??= ask(address).catch(() => undefined));
+    };
     askedBefore.get(mine)?.forEach(learn);
     const visit = {
       path,

@@ -58,6 +58,13 @@ export const visits = new WeakMap<Request, Request>();
 /** Draws a page as this visitor may see it. A page that can't be drawn without a browser is sent empty, and the browser draws it. */
 export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   const url = new URL(asked.url);
+  // A page asked for a page, perhaps for itself: drawn inside each other they would never end.
+  if (visits.has(asked)) {
+    warnOnce(
+      `${url.pathname} was asked for by a page, and is one itself: ask for what begins with /api`,
+    );
+    return { html: "", missing: true };
+  }
   const { language: said, path } = splitPath(url.pathname, paper.languages);
   const languages = languagesAt(path, paper);
   const language = said ?? languageOf(asked, languages);
@@ -73,7 +80,9 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   const drawing = await paper
     .draw()
     .then((it) => it(url, language, ask, hash("sha256", `${asked.headers.get("cookie")} ${url}`)))
-    .catch((error: Error) => warnOnce(paper.path, error));
+    .catch((error: Error) =>
+      warnOnce(`${paper.path} is empty for search engines: ${error.message}`, paper.path),
+    );
   return {
     html: html(paper, language, alternateLinks(languages, url, path), drawing),
     missing: drawing?.missing,
@@ -82,9 +91,9 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
 
 const told = new Set<string>();
 /** Warns once for each page, not for each visitor. */
-function warnOnce(path: string, { message }: Error): undefined {
-  if (!told.has(path)) console.warn(`  ${path} is empty for search engines: ${message}`);
-  told.add(path);
+function warnOnce(words: string, page = words): undefined {
+  if (!told.has(page)) console.warn(`  ${words}`);
+  told.add(page);
 }
 
 /** During a release a script may be gone, or not there yet. Then the page loads itself again, at most five times. */
