@@ -13,12 +13,12 @@ type Row<M extends Readable> = Awaited<ReturnType<M["list"]>>[number];
 export interface Listed<M extends Readable = Readable> {
   of: M;
   rows: Row<M>[];
-  /** True until the first answer. */
+  /** True until all that was asked for is there. Before that, `rows` may be a part of it. */
   loading: boolean;
   error: Error | undefined;
   /** Brings the next ones. Undefined when these are all. */
   more: (() => void) | undefined;
-  /** How many were asked for at once. Left out: 100, and a `Table` offers the next ones itself. */
+  /** How many were asked for at once: `Infinity` for all, such as for a sum. Left out: 100, and a `Table` offers the next ones itself. */
   limit: number | undefined;
 }
 /** The rows a page brought, or that came later: in parts, each with one more when there are more. */
@@ -28,6 +28,11 @@ interface Seen<R> {
   error?: Error | undefined;
 }
 
+/** What a server gives at once. More than that comes in pieces. */
+const PIECE = 500;
+/** More than a page should hold. */
+const MOST = 50_000;
+
 /** The records of a model that this person may see. It changes by itself when anybody changes one. */
 export function useList<M extends Readable>(
   model: M,
@@ -35,37 +40,71 @@ export function useList<M extends Readable>(
 ): Listed<M> {
   const { name } = model;
   const { limit, skip = 0 } = options as { limit?: number; skip?: number };
-  const size = Math.min(limit ?? 100, 500);
-  const address = addressOf(name, options);
+  const size = Math.min(limit ?? 100, PIECE);
+  const asks = limit === undefined ? options : { ...options, limit: size };
+  const address = addressOf(name, asks);
   const known = useContext(VisitContext).known(address) as Row<M>[] | undefined;
   const [seen, setSeen] = useState<Seen<Row<M>>>(
     known ? { parts: [known], address } : { parts: [] },
   );
-  const [wanted, setWanted] = useState({ address, parts: 1 });
-  const parts = wanted.address === address ? wanted.parts : 1;
+  const [pressed, setPressed] = useState({ address, times: 1 });
+  const times = pressed.address === address ? pressed.times : 1;
+  const wanted = times * (limit ?? size);
   useEffect(() => {
-    const all = Array.from({ length: parts }, (_, at) =>
-      at === 0 ? address : addressOf(name, { ...options, skip: skip + at * size }),
-    );
+    const at = (part: number) =>
+      part === 0 ? address : addressOf(name, { ...asks, skip: skip + part * size });
     const keep = (next: Partial<Seen<Row<M>>>) =>
       setSeen((before) => ({ parts: before.parts, address, ...next }));
-    return follow(name, all, !known || parts > 1, keep);
-  }, [address, name, parts]);
-  const isMore = (seen.parts.at(-1)?.length ?? 0) > size;
+    const before = seen.address === address ? seen.parts.length : 0;
+    const isWhole = known && (known.length <= size || wanted <= size);
+    return follow(name, { at, size, wanted, before }, !isWhole, keep);
+  }, [address, name, wanted]);
+  const more = () => setPressed({ address, times: times + 1 });
+  return { of: model, limit, error: seen.error, ...shown(seen, { size, wanted, limit, more }) };
+}
+
+/** What a page has now, and whether that is all it asked for. */
+function shown<R extends { id?: unknown }>(
+  { parts, address, error }: Seen<R>,
+  asked: { size: number; wanted: number; limit: number | undefined; more: () => void },
+) {
+  const { size, wanted, limit = size, more } = asked;
+  const rows = joined(parts, size);
+  const isMore = (parts.at(-1)?.length ?? 0) > size || rows.length > wanted;
+  // The first piece came with the page, the others are on their way.
+  const isPart = isMore && parts.length === 1 && size < limit && !error;
   return {
-    of: model,
-    rows: joined(seen.parts, size),
-    loading: seen.address === undefined,
-    error: seen.error,
-    more: isMore ? () => setWanted({ address, parts: seen.parts.length + 1 }) : undefined,
-    limit,
+    rows: rows.slice(0, wanted),
+    loading: address === undefined || isPart,
+    more: isMore && !isPart ? more : undefined,
   };
+}
+
+interface Pieces {
+  size: number;
+  wanted: number;
+  /** How many were there already. */
+  before: number;
+}
+/** Brings pieces until there are as many as wanted. Those that were there `before` come at once, the others one after the other. */
+export async function bring<R>(
+  get: (at: number) => Promise<R[]>,
+  { size, wanted, before }: Pieces,
+): Promise<R[][]> {
+  const parts = await Promise.all(Array.from({ length: before || 1 }, (_, at) => get(at)));
+  const isMore = () => parts.at(-1)!.length > size;
+  while (isMore() && parts.length * size < Math.min(wanted, MOST))
+    parts.push(await get(parts.length));
+  if (isMore() && parts.length * size < wanted)
+    throw new Error("These are more than 50,000. Let an action add them up on the server.");
+  const end = parts.findIndex((part) => part.length <= size);
+  return end < 0 ? parts : parts.slice(0, end + 1);
 }
 
 /** Asks for all parts of a list, and again when anybody changes something in it. */
 function follow<R>(
   name: string,
-  all: readonly string[],
+  { at, before, ...pieces }: Pieces & { at: (part: number) => string },
   now: boolean,
   keep: (next: Partial<Seen<R>>) => void,
 ): () => void {
@@ -80,15 +119,13 @@ function follow<R>(
           watch(one, () => void load()),
         );
   };
+  const one = (part: number) =>
+    ask<R[]>(at(part), undefined, ({ headers }) => hear(headers.get("x-models") ?? name));
   const load = async (): Promise<void> => {
     if (busy) return void (again = true);
     busy = true;
-    const next = await Promise.all(
-      all.map((one) =>
-        ask<R[]>(one, undefined, ({ headers }) => hear(headers.get("x-models") ?? name)),
-      ),
-    ).then(
-      (parts) => ({ parts }),
+    const next = await bring(one, { ...pieces, before }).then(
+      (parts) => ((before = parts.length), { parts }),
       (error: Error) => ({ error }),
     );
     busy = false;

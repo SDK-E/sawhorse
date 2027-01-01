@@ -5,7 +5,7 @@ import { AgentActivity, ChatInput, ChatMessage } from "../chat.tsx";
 import { Column, Row } from "../layout.tsx";
 import { useSay, useTheme } from "../provider.tsx";
 import { Text } from "../text.tsx";
-import { useKinds, wordsOf } from "../values.ts";
+import { useKinds, wordsOf, useZone } from "../values.ts";
 import { useSending } from "./action.ts";
 import { Approval, titleOf } from "./approval.tsx";
 import { useAttached } from "./attached.tsx";
@@ -127,6 +127,7 @@ interface AnsweredProps {
 function Answered({ agent, turn, onMove }: AnsweredProps) {
   const { strings } = useTheme();
   const { locale } = useLocale();
+  const timeZone = useZone();
   const say = useSay();
   const { tree, saying, trouble, load } = useCall(turn.id);
   const [call] = tree;
@@ -148,7 +149,12 @@ function Answered({ agent, turn, onMove }: AnsweredProps) {
   const idle = asked.length > 0 ? strings.needsYes : strings.working;
   return (
     <Column gap="sm">
-      <ChatMessage fromMe who={strings.you} text={turn.message} when={timeOf(call, locale)}>
+      <ChatMessage
+        fromMe
+        who={strings.you}
+        text={turn.message}
+        when={timeOf(call, locale, timeZone)}
+      >
         <Sent {...turn} />
       </ChatMessage>
       {more.map(({ id, input }) => (
@@ -178,7 +184,7 @@ function Sent({ files = [] }: Turn) {
     files.map((id) => <Show key={id} field={{ name: id, label, type: "image" }} value={id} />);
   return files.length > 0 && <Row>{all}</Row>;
 }
-const timeOf = (call: Call | undefined, locale: string): string =>
-  call ? new Date(call.at).toLocaleTimeString(locale, { timeStyle: "short" }) : "";
+const timeOf = (call: Call | undefined, locale: string, timeZone: string): string =>
+  call ? new Date(call.at).toLocaleTimeString(locale, { timeStyle: "short", timeZone }) : "";
 const statusOf = ({ status }: Call) =>
   status === "done" || status === "failed" ? status : ("now" as const);

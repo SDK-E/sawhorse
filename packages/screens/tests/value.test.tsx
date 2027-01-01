@@ -17,6 +17,14 @@ test("a value is written as people read it, or by the project's own part", () =>
   expect(draw(<Value field={{ ...field, type: "stars" }} value={4} />)).toContain("stars</i>");
 });
 
+test("a server writes an hour as no place's own, so that the browser finds the page as it was drawn", () => {
+  const before = process.env["TZ"];
+  process.env["TZ"] = "Asia/Tokyo";
+  const field = { name: "at", label: "At", type: "time" };
+  expect(draw(<Value field={field} value="2027-01-04T10:15:00Z" />)).toContain("10:15");
+  process.env["TZ"] = before;
+});
+
 test("what waits for a yes shows what it was given in the same way", () => {
   const call = { parent: null, who: "ana", output: null, trouble: null, at: "", ended: null };
   const question = { ...call, id: "7", name: "rate:ask", input: { taste: 5 }, status: "waiting" };

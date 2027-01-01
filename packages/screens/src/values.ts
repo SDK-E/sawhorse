@@ -1,4 +1,4 @@
-import { createContext, createElement, useContext, useMemo } from "react";
+import { createContext, createElement, useContext, useMemo, useSyncExternalStore } from "react";
 import type { ComponentType, ProviderProps, ReactNode } from "react";
 import { useLocale } from "react-aria-components";
 import type { Visit } from "./visit.ts";
@@ -65,15 +65,29 @@ export const choicesOf = ({ options = [] }: FieldInfo, say: Visit["say"]) =>
     return { value, label: say(label) };
   });
 
+const never = () => () => {};
+/** Where this person's clock stands. A server doesn't know it: a page is drawn with UTC, and right after it is there with the hours of its place. */
+export const useZone = (): string =>
+  useSyncExternalStore(
+    never,
+    () => new Intl.DateTimeFormat().resolvedOptions().timeZone,
+    () => "UTC",
+  );
+
 /** Writes any value the way the person's language does, and never as data. */
 export function useWriter(): (value: unknown, type?: string, currency?: string) => string {
   const { locale } = useLocale();
   const { yes, no } = useTheme().strings;
   const say = useSay();
+  const timeZone = useZone();
   return useMemo(() => {
     const number = new Intl.NumberFormat(locale);
     const day = new Intl.DateTimeFormat(locale, { dateStyle: "long", timeZone: "UTC" });
-    const moment = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
+    const moment = new Intl.DateTimeFormat(locale, {
+      dateStyle: "medium",
+      timeStyle: "short",
+      timeZone,
+    });
     const ofText = (text: string, type: string): string => {
       if (type === "choice") return say(wordsOf(text));
       if (DAY.test(text)) return day.format(new Date(text));
@@ -95,5 +109,5 @@ export function useWriter(): (value: unknown, type?: string, currency?: string) 
       return ofText(String(value), type);
     };
     return write;
-  }, [locale, yes, no, say]);
+  }, [locale, yes, no, say, timeZone]);
 }

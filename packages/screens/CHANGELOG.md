@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.34.0
+
+- a page brings more than 500 records when it asks for them, and hours are drawn the same on the server (#62)
+
 ## 0.33.0
 
 - a list says when there are more and brings the next ones, and a table offers them itself (#61)
