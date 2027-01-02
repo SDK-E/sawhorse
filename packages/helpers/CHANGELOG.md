@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.3.0
+
+- finds code that a helper does in one call (#2)
+
 ## 0.2.0
 
 - while a page is drawn, now is the moment it was asked for (#1)

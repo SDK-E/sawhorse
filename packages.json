@@ -8,7 +8,7 @@
   "@sdk-e/sawhorse-core": "0.52.1",
   "@sdk-e/sawhorse-editor": "0.2.0",
   "@sdk-e/sawhorse-files": "0.9.1",
-  "@sdk-e/sawhorse-helpers": "0.2.0",
+  "@sdk-e/sawhorse-helpers": "0.3.0",
   "@sdk-e/sawhorse-identity": "0.2.1",
   "@sdk-e/sawhorse-incoming-mail": "0.1.4",
   "@sdk-e/sawhorse-integrations": "0.2.2",

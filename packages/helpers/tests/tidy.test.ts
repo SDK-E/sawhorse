@@ -1,0 +1,93 @@
+import { expect, test } from "vitest";
+import { parseSync } from "rolldown/utils";
+import * as helpers from "../src/index.ts";
+import { createLook, written, type Code } from "../src/tidy/index.ts";
+
+/** Code that people write by hand, and what a helper makes of it. */
+const look = createLook((file, text) => {
+  const { program, comments, errors } = parseSync(file, text, { preserveParens: false });
+  return errors.length > 0
+    ? undefined
+    : ({ text, body: program.body, comments } as unknown as Code);
+}, Object.keys(helpers));
+const done = (text: string, only?: string) => {
+  let now = text;
+  for (let next = look("a.tsx", now, only).changes; next.length > 0;) {
+    now = written(now, next);
+    next = look("a.tsx", now, only).changes;
+  }
+  return now;
+};
+const seen = (text: string) =>
+  look("a.tsx", text).places.map(({ name, exact }) => `${name}${exact ? "!" : ""}`);
+
+test.each([
+  ["const a = [...new Set(b.filter(Boolean))];", "const a = unique(compact(b));"],
+  ["const a = b.values().filter(Boolean);", "const a = b.values().filter(Boolean);"],
+  ["await new Promise((go) => setTimeout(go, 20));", "await sleep(20);"],
+  [
+    'const a = await bed.list({ where: { owner: who }, order: "sun", limit: Infinity });',
+    'const a = await bed.all({ owner: who }, { order: "sun" });',
+  ],
+  ["const a = await bed.list({ limit: Infinity });", "const a = await bed.all();"],
+  ["const a = await bed.list({ limit: Infinity, skip: 3 });", undefined],
+  [
+    'const [a] = await bed.list({ where: { name: "N" }, limit: 1 });',
+    'const a = await bed.first({ name: "N" });',
+  ],
+  [
+    'const a = (await bed.list({ where: { name: "N" }, limit: 1 }))[0]?.sun;',
+    'const a = (await bed.first({ name: "N" }))?.sun;',
+  ],
+  // A condition that may have no value: first() would refuse what list() passed over.
+  ["const [a] = await bed.list({ where: { name }, limit: 1 });", undefined],
+  ["/** 🌱 */ const a = new Date().toISOString();", "/** 🌱 */ const a = now();"],
+  ["const a = [...new Set(/* in any order */ b)];", undefined],
+])("%s", (before, after) => {
+  expect(done(before).replace(/^import .*\n/gm, "")).toBe(after ?? before);
+});
+
+test("refusals in one line, and what was found in the same", () => {
+  const before = `import { SawhorseError } from "sawhorse";
+import { bed } from "../models/bed.ts";
+export async function plant(name: string, who: string) {
+  const one = await bed.first({ name });
+  if (!one) throw new SawhorseError("not_found", "There is no such bed.");
+  if (one.owner !== who) {
+    throw new SawhorseError("forbidden", "This bed isn’t yours.");
+  }
+  if (one.isFull) throw new SawhorseError("conflict", "It is full.");
+}
+`;
+  expect(done(before)).toBe(`import { ensureFound, ensure, ensureAllowed } from "sawhorse";
+import { bed } from "../models/bed.ts";
+export async function plant(name: string, who: string) {
+  const one = ensureFound(await bed.first({ name }), "There is no such bed.");
+  ensureAllowed(one.owner === who, "This bed isn’t yours.");
+  ensure(!one.isFull, "It is full.");
+}
+`);
+});
+
+test("a name that the file has already is left alone, and so is what only looks alike", () => {
+  const own = "const now = () => new Date().toISOString();\nexport const a = now();";
+  expect(done(own)).toBe(own);
+  expect(seen(own)).toEqual(["now", "now"]);
+  expect(seen("const a = { now: new Date().toISOString() };")).toEqual(["now!"]);
+  expect(seen("const a = b.filter(isBoolean); const c = n === 1 ? 2 : 3; if (x) throw e;")).toEqual(
+    [],
+  );
+  expect(seen("const a = (b;")).toEqual([]);
+  expect(seen("const a = n === 1 ? t`one seat` : t`${n} seats`;")).toEqual(["pluralize"]);
+  expect(seen("const toString = () => 1;")).toEqual([]);
+});
+
+test("what needs a look is shown, and done only for the helper somebody names", () => {
+  const before =
+    "const [a] = await bed.list({ where: { name }, limit: 1 });\nconst b = c.reduce((sum, one) => sum + one.price, 0);";
+  expect(seen(before)).toEqual(["first", "sumBy"]);
+  expect(done(before, "first")).toBe(
+    "const a = await bed.first({ name });\nconst b = c.reduce((sum, one) => sum + one.price, 0);",
+  );
+  expect(done(before, "sumBy")).toContain('sumBy(c, "price")');
+});
