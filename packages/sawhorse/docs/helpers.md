@@ -10,7 +10,9 @@ const open = sortBy(invoices, "-amount", "name");
 const total = formatMoney(sumBy(open, "amount"), "EUR"); // "€1,240"
 ```
 
-The same function works in an action, in a tool and on a page. A page only loads the ones it uses. `pnpm sawhorse docs helpers` ends with all of them and an example each, and `pnpm sawhorse docs truncate` finds one.
+The same function works in an action, in a tool and on a page. A page only loads the ones it uses.
+
+Don't know its name? Say what you want to do, in your own words: `pnpm sawhorse docs remove duplicates` shows the code you would write by hand, the helper, and what it gives. This page ends with all of them, a line each. On the web they have [a page with a search](https://sawhorse.sdk.enterprises/helpers).
 
 - **A date is text**: `"2026-12-31"`. So is a time: `"2026-12-31T09:30:00Z"`. That is how a model's fields give them, so nothing has to be turned into something else.
 - **Days and hours.** A date plus days is a date. A time plus days is so many times 24 hours, and shows another hour once the clocks have changed. For the same hour on another day: `zonedTime(addDays("2026-03-28", 1), "12:00", "Europe/Paris")`.

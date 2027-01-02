@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.82.0
+
+- Say what you want to do, and the documentation shows the helper (#141)
+
 ## 0.81.2
 
 - A page that was asked for before is drawn once (#140)

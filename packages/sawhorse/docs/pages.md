@@ -103,7 +103,7 @@ For a record that is gone, a page can show the same one: `import Gone from "../n
 
 ## Until it is here
 
-What a page asks for is on its way, here, empty, or refused. `LoadState` draws what belongs to each, and your own code only meets what is here:
+What `useList` and `useRecord` give changes by itself when anybody changes it: there is no websocket to write and nothing to ask for again. What a page asks for is on its way, here, empty, or refused. `LoadState` draws what belongs to each, and your own code only meets what is here:
 
 ```tsx
 import { LoadState, Page, useList, useRecord } from "sawhorse/react";

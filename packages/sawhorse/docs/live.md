@@ -1,6 +1,6 @@
 # Live
 
-From your computer to an address of its own, on any server.
+Deploy from your computer to an address of its own, on any server.
 
 ```
 pnpm sawhorse ship root@203.0.113.7 shop.example
