@@ -978,9 +978,13 @@ test("it goes to a server with everything it needs, and says first what is missi
   );
   const settings = `SERVER=me@there\nAPP_URL=http://localhost:${port}\nMAP_KEY='a$b'\nANTHROPIC_API_KEY=very-secret\n`;
   writeFileSync(join(project, ".env.live"), settings);
+  const wishes = "services: { shop: { mem_limit: 1g } }\n";
+  writeFileSync(join(project, "compose.override.yaml"), wishes);
   expect(await ship()).toBe("");
+  rmSync(join(project, "compose.override.yaml"));
   people.close();
   const there = join(server, "sawhorse/shop");
+  expect(readFileSync(join(there, "compose.override.yaml"), "utf8")).toBe(wishes);
   const { services } = JSON.parse(readFileSync(join(there, "compose.yaml"), "utf8"));
   expect(services.shop.environment).toMatchObject({
     MAP_KEY: "a$$b",

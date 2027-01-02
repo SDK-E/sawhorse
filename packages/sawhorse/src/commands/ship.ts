@@ -57,6 +57,8 @@ export async function ship(
   return tell(code, APP_URL, began, since);
 }
 
+/** What a project wants otherwise on its server, in Docker's own words. */
+const OWN = "compose.override.yaml";
 /** Writes the files that go to the server beside the project. Gives their folder. */
 function pack(root: string, live: Live): string {
   const folder = join(root, ".sawhorse/ship");
@@ -64,6 +66,8 @@ function pack(root: string, live: Live): string {
   mkdirSync(join(folder, live.files ? "files" : ""), { recursive: true });
   const all = {
     "compose.yaml": composeOf(live),
+    // Docker reads it after ours. Without one, an earlier one of theirs is emptied.
+    [OWN]: existsSync(join(root, OWN)) ? readFileSync(join(root, OWN), "utf8") : "{}\n",
     "up.sh": SCRIPT,
     ...(!live.port && { site: siteOf(live), "door.json": DOOR }),
   };

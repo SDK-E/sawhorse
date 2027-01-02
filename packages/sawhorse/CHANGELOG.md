@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.81.0
+
+- Your own settings for the server go along with sawhorse ship (#138)
+
 ## 0.80.1
 
 - What an add-on needs beside the server comes along into a built project (#137)

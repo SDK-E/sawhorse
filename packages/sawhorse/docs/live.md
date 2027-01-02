@@ -26,6 +26,14 @@ pnpm sawhorse ship --yes     # also what can't be taken back in the tables, afte
 
 `--back` changes the program and leaves the data as it is. What can't be taken back in the tables is told first, and nothing is done: `sawhorse docs models`.
 
+Should something be otherwise on the server, such as a limit for the memory, write it in Docker's own words into `compose.override.yaml` beside your `package.json`. It goes along, and wins over what `ship` writes:
+
+```yaml
+services:
+  shop: # the name of your project
+    mem_limit: 1g
+```
+
 Several projects can share a server. On it, each has a folder `~/sawhorse/<name>`, with `compose.yaml` and the copies of seven nights in `save`. To see what it says: `docker logs -f shop`. To bring a copy back, as the project `shop`:
 
 ```
