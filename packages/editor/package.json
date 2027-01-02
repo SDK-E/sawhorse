@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-editor",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "A field for formatted text, kept as Markdown",
   "license": "MIT",
   "author": {
