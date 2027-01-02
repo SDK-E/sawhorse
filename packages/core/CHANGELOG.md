@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.55.0
+
+- reminders for dates, limits and locks inside an action, and actions begun once for a key (#91)
+
 ## 0.54.0
 
 - the log names questions to the database that are slow (#90)

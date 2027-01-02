@@ -19,7 +19,7 @@ type Validated<I> =
 
 /** A value, or how to find it. A function is asked each time, so the answer may change while the project runs. */
 export type Now<T> = T | (() => T);
-type Limit = `${number} per ${"minute" | "hour" | "day"}`;
+export type Limit = `${number} per ${"minute" | "hour" | "day"}`;
 
 /** What an action is made of. A name and what it does are enough. */
 export interface ActionOptions<I, O, G = unknown> {

@@ -30,6 +30,10 @@ export class Save {
     this.#most = most;
   }
 
+  get id(): string | null {
+    return this.#call.id;
+  }
+
   get who(): string | null {
     return this.#call.who;
   }
@@ -59,6 +63,23 @@ export class Save {
     const { rows, took } = await asked;
     warnOfSlow(text, took);
     return rows as R[];
+  }
+
+  /** What is said again when all the rest is taken back. */
+  readonly #stays: [text: string, values: unknown[]][] = [];
+  /** Something of our own that stays, also when this call fails. Never a second connection while we hold one: many at once would wait for each other. */
+  async aside<R>(text: string, values: unknown[]): Promise<R[]> {
+    if (!this.#client) return (await this.#pool.query(text, values)).rows;
+    const client = await this.#client;
+    const asked = this.#last.then(async () => {
+      await client.query("reset role");
+      const { rows } = await client.query(text, values);
+      this.#stays.push([text, values]);
+      await this.#enter(client, this.#as);
+      return rows as R[];
+    });
+    this.#last = asked.catch(() => {});
+    return asked;
   }
 
   /** PostgreSQL doesn't say which question it was that it stopped. */
@@ -101,7 +122,9 @@ export class Save {
   async drop(): Promise<void> {
     const client = await this.#client?.catch(() => undefined);
     await this.#last;
-    if (client) await this.#close(client, "rollback");
+    if (!client) return;
+    await this.#close(client, "rollback");
+    for (const [text, values] of this.#stays) await this.#pool.query(text, values);
   }
 
   async #close(client: PoolClient, how: "commit" | "rollback"): Promise<void> {
@@ -130,13 +153,15 @@ export async function looking<T>(save: Save, work: () => Promise<T>): Promise<T>
   }
 }
 
-const here = (what: string) => {
-  const store = now.getStore();
-  if (store) return store;
-  throw new SawhorseError(
+const outside = (what: string) =>
+  new SawhorseError(
     "core.outside_a_call",
     `${what} works inside execute, where it's known who asks. Put this in an action.`,
   );
+const here = (what: string) => {
+  const store = now.getStore();
+  if (store) return store;
+  throw outside(what);
 };
 
 /** Rows from the project's own tables, as the person who asks. */
@@ -147,6 +172,16 @@ export async function sql<R = Record<string, unknown>>(
   const { save, project } = here("The database");
   return save.query<R>(text, values, project ? "project" : "person");
 }
+
+/** Something of our own beside what the project's code saves. */
+export const aside = <R>(
+  what: string,
+  text: (call: string) => [text: string, values: unknown[]],
+): Promise<R[]> => {
+  const { save } = here(what);
+  if (save.id === null) throw outside(what);
+  return save.aside<R>(...text(save.id));
+};
 
 /** Inside, the project itself asks: it may see and change every record. */
 export const asProject = <T>(work: () => T): T =>

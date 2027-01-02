@@ -8,6 +8,7 @@ import { keepPool } from "./part.ts";
 import { forbidden, isAgent, withRoles } from "./rights.ts";
 import { looking, Save } from "./save.ts";
 import { followJobs } from "./happens.ts";
+import { count } from "./limits.ts";
 import { indexing } from "./indexes.ts";
 import { applyAll, type Described } from "./shape.ts";
 import { work } from "./work.ts";
@@ -31,7 +32,7 @@ export interface MachineOptions {
   say?: (error: unknown, call: Call) => string;
 }
 
-/** Who asks: a person, or an agent in that person's name. */
+/** A person, or an agent in that person's name. */
 export interface Asker {
   /** `"ana"`, `"ana@acme"` in an organization, `"guest:…"`, or null: the project itself. */
   who: string | null;
@@ -45,7 +46,7 @@ export interface StartOptions extends Asker {
   due?: Date;
 }
 
-/** Runs what is written down, in this program and in any number of others. */
+/** Runs what is written down, in any number of programs. */
 export interface Machine {
   start(action: Action, input: unknown, options: StartOptions): Promise<Call>;
   /** The call once it is done, has failed or waits for a person. */
@@ -151,7 +152,11 @@ const starting = (pool: Database["pool"], rows: Machine["rows"]): Pick<Machine, 
   async start(action, input, { who, agent, from, key = randomUUID(), due }) {
     const given = await checked(action, input);
     if (action.roles) await mustBeAllowed(rows, action, { who, agent });
-    if (action.limit) await count(rows, action.name, action.limit, from ?? who ?? "");
+    if (action.limit) {
+      const by = `${action.name}/${from ?? who ?? ""}`;
+      const text = "select sawhorse.use($1, $2::interval) as times";
+      await count(action.limit, (unit) => rows(text, [by, unit]));
+    }
     const ahead = !due && !BY_ITSELF.has(action.kind);
     return note(pool, { name: action.name, key, input: given, who, agent, due, ahead });
   },
@@ -202,15 +207,6 @@ async function said(rows: Machine["rows"], what: string, ...given: unknown[]): P
 async function mustBeAllowed(rows: Machine["rows"], action: Action, by: Asker): Promise<void> {
   const no = forbidden(await withRoles(rows, by), action);
   if (no) throw new SawhorseError(no === "Sign in first." ? "unauthenticated" : "forbidden", no);
-}
-
-/** One more time. Too often is an error that says so. */
-async function count(rows: Machine["rows"], name: string, limit: string, by: string) {
-  const [times, unit] = limit.split(" per ");
-  const text = "select sawhorse.use($1, $2::interval) as times";
-  const [now] = await rows<{ times: number }>(text, [`${name}/${by}`, `1 ${unit}`]);
-  if (now!.times > Number(times))
-    throw new SawhorseError("limit_reached", `No more than ${limit}. Try again later.`);
 }
 
 const TREE = `with recursive tree as (select * from sawhorse.every_call where id = $1

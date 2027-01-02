@@ -2,7 +2,7 @@ import { SawhorseError } from "./error.ts";
 import { sql } from "./save.ts";
 
 /**
- * Forgets persons, with their records and all they said.
+ * Forgets persons and all they said.
  *
  * That something happened stays. What has to be kept gets another owner first. Works inside `execute`, for oneself. For somebody else: an admin, or inside `asProject`.
  */

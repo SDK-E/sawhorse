@@ -504,6 +504,15 @@ do $$ declare was text := pg_get_functiondef('sawhorse.note'::regproc); begin
 end $$;
 revoke execute on function sawhorse.note, sawhorse.take from public;
 `,
+  `
+-- The same as begin, once for each key.
+create function sawhorse.begin(called text, given jsonb, at_time timestamptz, once text) returns bigint language sql security definer set search_path = pg_catalog as $$
+  select (n.call).id from sawhorse.call c, lateral sawhorse.note(called, 'once ' || once, given,
+    case when current_setting('app.roles')::text[] && '{project}' then null else c.who end, null, 'queued', null, at_time, c.agent) n
+  where c.id = current_setting('app.call')::bigint $$;
+revoke execute on function sawhorse.begin(text, jsonb, timestamptz, text) from public;
+grant execute on function sawhorse.begin(text, jsonb, timestamptz, text) to app;
+`,
 ];
 
 /** The role the project's own code runs as. Roles belong to the whole server, so each database has one of its own; one that is there already keeps its first. */

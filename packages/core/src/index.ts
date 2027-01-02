@@ -15,6 +15,9 @@ export { job } from "./happens.ts"; // for: report, booking site
 export { workflow } from "./happens.ts"; // for: automation, online shop
 export { listener } from "./happens.ts"; // for: automation, project board
 export { webhook } from "./happens.ts"; // for: online shop, public api
+export { ensureLimit } from "./limits.ts"; // for: messenger, booking site
+export { lock } from "./limits.ts"; // for: booking site, online shop
+export { reminder } from "./reminder.ts"; // for: booking site, internal tool
 export { start } from "./happens.ts"; // for: automation, online shop
 export { undo } from "./undo.ts"; // for: project board, online shop
 export { forget } from "./undo.ts"; // for: quiz, online shop

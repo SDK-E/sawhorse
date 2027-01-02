@@ -49,7 +49,11 @@ export interface Position {
 /** The id of a record, that knows for the types what it leads to. */
 export type Link<F extends z.ZodRawShape = any> = z.ZodString & { readonly leads?: F };
 
-/** Fields of a model or an input. Each is a Zod type, so `.optional()`, `.default(…)`, `.min(…)` and `.meta({ title: "Label" })` work. */
+/**
+ * Fields of a model or an input. Each is a Zod type.
+ *
+ * So `.optional()`, `.default(…)`, `.min(…)` and `.meta({ title: "Label" })` work.
+ */
 export const field = {
   text: () => z.string(),
   longText: () => z.string().meta({ kind: "longText" }),

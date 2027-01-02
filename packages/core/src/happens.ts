@@ -19,7 +19,7 @@ export interface Job extends Action<null> {
   readonly timeZone: string;
 }
 
-/** What runs by itself at its time. What was missed is made up for once. */
+/** What runs by itself at its time. Missed ones are made up for once. */
 export function job<O>({ timeZone = "UTC", ...options }: JobOptions<O>): Job {
   const made = make<Job>("job", { timeZone, ...options });
   // One that is asked for each time may not be known yet: it is looked at when the project starts.
@@ -38,7 +38,11 @@ export interface WebhookOptions<I, O> extends Omit<ActionOptions<I, O>, "roles">
 /** Where a company calls us. */
 export type Webhook<I = any, O = any> = Action<I, O> & Pick<WebhookOptions<I, O>, "verify">;
 
-/** What happens when a company calls us. The same body sent twice happens once. */
+/**
+ * What happens when a company calls us.
+ *
+ * The same body sent twice happens once.
+ */
 export const webhook = <I, O>(options: WebhookOptions<I, O>): Webhook<I, O> =>
   make("webhook", options);
 
@@ -77,11 +81,27 @@ export const listener = <R, O>({ on, ...options }: ListenerOptions<R, O>): Liste
   ...options,
 });
 
-/** Starts it if this call is saved, and doesn't wait. Gives its number. */
-export async function start<I>(action: Action<I>, input: I, at = new Date()): Promise<string> {
+export interface StartOptions {
+  /** Not before this moment. Left out: now. */
+  at?: Date | string;
+  /** The same action is begun once for each key, whoever says it again: `reminder ${id} ${day}`. It is remembered for 30 days. */
+  key?: string;
+}
+/**
+ * Starts it once this call is saved, and doesn't wait.
+ *
+ * Gives its number, with a `key` that of the first time.
+ */
+export async function start<I>(
+  action: Action<I>,
+  input: I,
+  options: Date | StartOptions = {},
+): Promise<string> {
+  const { at = new Date(), key } = options instanceof Date ? { at: options } : options;
   const given = JSON.stringify((await checked(action, input)) ?? null);
-  const text = "select sawhorse.begin($1, $2, $3)::text as id";
-  const [row] = await sql<{ id: string }>(text, [action.name, given, at]);
+  const once = key === undefined ? "" : ", $4";
+  const text = `select sawhorse.begin($1, $2, $3${once})::text as id`;
+  const [row] = await sql<{ id: string }>(text, [action.name, given, at, ...(once && [key])]);
   return row!.id;
 }
 
@@ -102,7 +122,7 @@ function cronOf(schedule: string): string {
 }
 
 /** When it is due the next time after this. */
-function nextOf(
+export function nextOf(
   { name, schedule, timeZone }: Pick<Job, "name" | "schedule" | "timeZone">,
   after = new Date(),
 ): Date {
@@ -119,10 +139,12 @@ function nextOf(
 }
 
 const isJob = (action: Action): action is Job => "schedule" in action;
+/** A reminder is a job that is also begun for one record and told of changes: then it isn't its time. */
+const isOwnTime = (key: string) => !/^(once|change) /.test(key);
 
 /** Puts down when a job is due next, after this time of it. Many programs may say it at once: it is one call. */
 export async function plan(pool: Pick<Pool, "query">, action: Action, key = ""): Promise<void> {
-  if (!isJob(action)) return;
+  if (!isJob(action) || !isOwnTime(key)) return;
   // This computer's clock may be behind the database's: the same time must not come out again.
   const due = nextOf(action, new Date(Math.max(Date.now(), Date.parse(key.slice(3)) || 0)));
   const { name } = action;
@@ -131,9 +153,9 @@ export async function plan(pool: Pick<Pool, "query">, action: Action, key = ""):
 
 /** Whether the same job is still at work from last time. Then this time is left out. */
 export async function isAtWork(pool: Pool, call: Call, action: Action): Promise<boolean> {
-  if (!isJob(action)) return false;
+  if (!isJob(action) || !isOwnTime(call.key)) return false;
   const text =
-    "select 1 from sawhorse.call where name = $1 and id < $2 and status = 'running' and parent is null";
+    "select 1 from sawhorse.call where name = $1 and id < $2 and status = 'running' and parent is null and key !~ '^(once|change) '";
   return (await pool.query(text, [call.name, call.id])).rows.length > 0;
 }
 

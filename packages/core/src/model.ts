@@ -87,7 +87,11 @@ type Asks = ListOptions<any, any, any> & { after?: string };
 
 type By<R> = (keyof R & string) | `${keyof R & string}.${string}`;
 
-/** Something the project remembers. Gives each person only what the rules allow. */
+/**
+ * Something the project remembers.
+ *
+ * Gives each person only what the rules allow.
+ */
 export interface Model<F extends z.ZodRawShape = any> extends Described {
   readonly kind: "model";
   readonly title: string;
