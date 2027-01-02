@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.64.2
+
+- a slow removal is told with its reason, not with advice about an index (#107)
+
 ## 0.64.1
 
 - the window at /_dev keeps calls that failed in sight, also when much happens after them (#106)

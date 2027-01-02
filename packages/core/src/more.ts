@@ -56,8 +56,11 @@ export function warnOfSlow(text: string, took: number): void {
   const words = text.replace(/\s+/g, " ").slice(0, 300);
   if (took < SLOW || told.has(words)) return;
   told.add(words);
+  const helps = /^delete/i.test(words)
+    ? "What belonged to it went too"
+    : "An index in the model may help, or asking for less";
   console.warn(
-    `A question to the database took ${Math.round(took)} ms${placeIn(new Error("here").stack)}. An index in the model may help, or asking for less: ${words}`,
+    `A question to the database took ${Math.round(took)} ms${placeIn(new Error("here").stack)}. ${helps}: ${words}`,
   );
 }
 
