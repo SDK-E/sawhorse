@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.61.1
+
+- A file that a formatted text shows counts as a file of that record, and nobody puts one there that they can't open (#100)
+
 ## 0.61.0
 
 - Times of a record are written as JavaScript writes them, and a job knows which moment it runs for (#99)

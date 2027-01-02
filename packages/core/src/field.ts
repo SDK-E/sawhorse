@@ -164,10 +164,12 @@ const fieldsIn = ({ properties = {}, required = [] }: Json): Field[] =>
     };
   });
 
-/** The files in a value of this field: itself, in the lines of a list, in the parts of a group. */
+/** The files in a value of this field: itself, in the lines of a list, in the parts of a group, by their address in a formatted text. */
 export const filesIn = ({ type, link, fields = [] }: Field, value: any): string[] => {
   if (value === null || value === undefined) return [];
   if (link) return link === "stored-file" ? [value] : [];
+  if (/^(formatted|illustrated)$/.test(type))
+    return [...value.matchAll(/\/api\/files\/([\w-]+)/g)].map(([, id]) => id!);
   if (type === "list") return value.flatMap((one: unknown) => filesIn(fields[0]!, one));
   return fields.flatMap((one) => filesIn(one, value[one.name]));
 };

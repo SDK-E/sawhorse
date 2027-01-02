@@ -44,6 +44,7 @@ const album = model({
     pages: field
       .list(z.object({ text: field.text(), picture: field.image().optional() }))
       .optional(),
+    words: z.string().meta({ kind: "formatted" }).optional(),
   },
 });
 const change = model({
@@ -206,7 +207,7 @@ test("rules in a list of their own only count together", async () => {
   );
 });
 
-test("nobody puts a file they can't see into a list, however deep, and what was there may stay", async () => {
+test("nobody puts a file they can't see into a list, however deep, or into a formatted text, and what was there may stay", async () => {
   const hers = await as("ana", () => stored.create({ name: "hers" }));
   const his = await as("bo", () => stored.create({ name: "his" }));
   const made = await as("ana", () => album.create({ pictures: [hers.id, hers.id] }));
@@ -216,6 +217,11 @@ test("nobody puts a file they can't see into a list, however deep, and what was 
   await expect(
     as("bo", () => album.create({ pictures: [], pages: [{ text: "", picture: hers.id }] })),
   ).rejects.toThrow("There is no such stored-file.");
+  const words = `Look: ![A rose](/api/files/${hers.id}?width=640)`;
+  await expect(as("bo", () => album.create({ pictures: [], words }))).rejects.toThrow(
+    "There is no such stored-file.",
+  );
+  expect((await as("ana", () => album.create({ pictures: [], words }))).words).toBe(words);
   // Bo may change the album and can't see her file here. He keeps it, and adds his.
   const both = await as("bo", () =>
     album.change(made.id, { pictures: [hers.id, his.id], pages: [{ text: "One" }] }),
