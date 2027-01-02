@@ -4,6 +4,7 @@ create schema if not exists editor;
 create table if not exists editor.text (id text primary key default replace(gen_random_uuid()::text, '-', ''),
   model text not null, record text not null, field text not null, base text, words text not null default '',
   last int not null default 0, seen timestamptz not null default now(), unique (model, record, field));
+alter table editor.text add column if not exists files text[] not null default '{}';
 create table if not exists editor.step (text text not null references editor.text on delete cascade, n int not null,
   change text not null, primary key (text, n));
 alter table editor.text enable row level security;
@@ -30,6 +31,11 @@ export const WRITE = `with t as (update editor.text set last = last + 1, seen = 
 export const TAKE = `with t as (update editor.text set last = last + 1, words = $3, base = $4
     where id = $1 and words = $5 and base is not distinct from $6 returning id, last)
   insert into editor.step select id, last, $2 from t returning text as id, n`;
+
+/** Somebody who may open this file put it into the text. */
+export const SHOWS = `update editor.text set files = array_append(files, $4) where model = $1 and record = $2 and field = $3`;
+/** Whether one may open this file. */
+export const SEEN = "select id from stored_file where id = $1";
 
 export const HOLD = "select * from editor.text where id = $1 for update";
 export const STEPS = "select n, change from editor.step where text = $1 order by n";

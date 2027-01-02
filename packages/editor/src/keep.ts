@@ -1,5 +1,6 @@
 import { action, asProject, job, SawhorseError, sql, z } from "sawhorse";
 import type { Action, AddOn, Model } from "sawhorse";
+import { filesIn } from "./read.ts";
 import * as tables from "./tables.ts";
 
 export type Here = Parameters<AddOn["begin"]>[0];
@@ -22,10 +23,28 @@ export interface Text {
   last: number;
   steps: Step[];
 }
+/**
+ * Who saves is not always who put a picture there: one of them does it for all. So a new one counts only when somebody
+ * showed that they may open it, and the project saves it. Any other address leads nowhere, or one could write
+ * somebody's file into the text and wait until they save it.
+ */
+async function kept(made: Model, { record, field, files, words }: Row, said: string) {
+  const old = filesIn(words);
+  const added = filesIn(said).filter((id) => !old.includes(id));
+  const strange = added.filter((id) => !files.includes(id));
+  const clean = strange.reduce((text, id) => text.replaceAll(`/api/files/${id}`, "#"), said);
+  const change = () => made.change(record, { [field]: clean });
+  if (added.length === strange.length) return change();
+  const may = "select sawhorse.may_change($1, $2) as yes";
+  const [can] = await sql<{ yes: boolean }>(may, [tableOf(made.name), record]);
+  return can?.yes ? asProject(change) : change();
+}
+
+type Row = Text & { model: string; record: string; field: string; files: string[] };
 type Words = Readonly<Record<string, string | null>>;
 
 const isFormatted = ({ fields }: Model, name: string): boolean =>
-  fields.some((field) => field.name === name && (field.type as string) === "formatted");
+  fields.some((field) => field.name === name && /^(formatted|illustrated)$/.test(field.type));
 export function modelOf({ things }: Here, { of, field }: Pick<Place, "of" | "field">): Model {
   const made = things().find(({ kind, name }) => kind === "model" && name === of)?.made as Model;
   if (made && isFormatted(made, field)) return made;
@@ -40,7 +59,6 @@ export const keeping = (here: Here): Action =>
     description: "Brings what several people wrote into the record",
     inputSchema: z.object({ text: z.string() }),
     async execute({ text: id }) {
-      type Row = Text & { model: string; record: string; field: string };
       const [text] = await asProject(() => sql<Row>(tables.HOLD, [id]));
       const steps = await asProject(() => sql<Step>(tables.STEPS, [id]));
       if (!text || steps.length === 0) return;
@@ -52,7 +70,7 @@ export const keeping = (here: Here): Action =>
       const { joined, wordsOf } = await import("./merge.ts");
       const whole = joined([...(base ? [base] : []), ...steps.map(({ change }) => change)]);
       const said = wordsOf(whole);
-      const then = (said === words ? now : await made.change(record, { [field]: said })) as Words;
+      const then = (said === words ? now : await kept(made, text, said)) as Words;
       await asProject(() => sql(tables.KEPT, [id, whole, then[field] ?? ""]));
       await asProject(() => sql(tables.SHORTER, [id, steps.at(-1)!.n]));
     },

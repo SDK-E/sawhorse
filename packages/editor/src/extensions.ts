@@ -5,7 +5,7 @@ import Paragraph from "@tiptap/extension-paragraph";
 import { TableKit } from "@tiptap/extension-table";
 import { Markdown } from "@tiptap/markdown";
 import StarterKit from "@tiptap/starter-kit";
-import { isOurs, isSafe } from "./read.ts";
+import { isOurs, isSafe, sized } from "./read.ts";
 
 /** What makes a heading, a list or a line of a line's beginning. In the middle of one they are only signs. */
 const BEGINS = /^[ \t]*(?:(#{1,6}|[-+]|\d{1,9}[.)])(?=\s|$)|([-=~]+)(?=[-=~\s]*$))/gm;
@@ -22,7 +22,7 @@ const Words = Paragraph.extend({
 /** A picture from elsewhere stands there by its name, and isn't asked for. */
 const Picture = Image.extend({
   renderHTML: ({ HTMLAttributes: { src = "", alt } }) =>
-    isOurs(src) ? ["img", { src, alt }] : ["span", { class: "e-picture" }, alt || src],
+    isOurs(src) ? ["img", { src: sized(src), alt }] : ["span", { class: "e-picture" }, alt || src],
 });
 
 /** All that Markdown can say, so that nothing is lost when a text is opened and saved. Who writes with others takes back only what is their own, and brings another way for it. */

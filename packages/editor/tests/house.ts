@@ -12,9 +12,12 @@ export const note = model({
   write: ["own", "role:helper"],
 });
 
+/** As the part for files has it. */
+const stored = model({ name: "stored-file", fields: { name: field.text() } });
+
 /** A project with the editor, put together as the framework does it. `ben` is a helper and writes in every note. */
 export async function build() {
-  const known = new Map<string, Action | Model>([[note.name, note]]);
+  const known = new Map<string, Action | Model>([note, stored].map((one) => [one.name, one]));
   const machine = await createMachine({
     database: "file:",
     find: (name) => known.get(name) as Action,
@@ -26,7 +29,7 @@ export async function build() {
     [...known.values()].map((made) => ({ kind: made.kind, name: made.name, made }));
   const added = await editor().begin({ machine, things } as unknown as Here);
   for (const one of added.things!) known.set(one.name, one);
-  for (const one of Object.values(note.tools)) known.set(one.name, one);
+  for (const one of [...Object.values(note.tools), stored.tools.create]) known.set(one.name, one);
   await machine.apply([...known.values()]);
   await added.ready!();
   machine.work();
@@ -41,7 +44,7 @@ export async function build() {
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
     try {
-      return await added.answer!(request, async () => ({ who }) as any);
+      return (await added.answer!(request, async () => ({ who }) as any)) ?? new Response();
     } catch (error) {
       return new Response((error as Error).message, { status: 400 });
     }
@@ -54,6 +57,9 @@ export async function build() {
     known,
     ask,
     does,
+    /** The address of a file of this person. */
+    file: async (who: string) =>
+      `/api/files/${(await does(stored.tools.create, { name: "rose" }, who)).id as string}`,
     body: async () => (await machine.read({ who: null }, () => note.get(place.record)))?.body,
     change: (body: string, who = "ana") => does(note.tools.change, { id: place.record, body }, who),
     open: (who: string) => page(who, place, ask),

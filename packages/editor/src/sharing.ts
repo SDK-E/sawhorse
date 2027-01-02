@@ -1,4 +1,4 @@
-import { people, SawhorseError, z } from "sawhorse";
+import { people, SawhorseError, sql, z } from "sawhorse";
 import type { AddOn } from "sawhorse";
 import { deskFor, type Asker, type Desk } from "./desk.ts";
 import { tidying, type Here } from "./keep.ts";
@@ -15,6 +15,8 @@ const SENT = {
   write: z.object({ ...PLACE, change: change.optional(), leaving: z.boolean().default(false) }),
   /** What brings in `words`, which the record got elsewhere when the text said `before`. */
   take: z.object({ ...PLACE, change, words: z.string(), before: z.string() }),
+  /** A picture that somebody puts there. */
+  picture: z.object({ ...PLACE, file: z.string().max(100) }),
   /** Where somebody is in the text. */
   here: z.object({ ...PLACE, change: z.string().max(3000) }),
 };
@@ -40,6 +42,11 @@ const doingAt = ({ machine, keep, wordsIn, look, tell, follow }: Desk) => ({
     const values = [id, said, words, joined(base ? [base, said] : [said]), before, base];
     const [step] = await machine.rows<{ id: string; n: number }>(tables.TAKE, values);
     if (step) await follow(step, said, by.who);
+  },
+  async picture({ file, of, record, field }: z.infer<typeof SENT.picture>, by: Asker) {
+    const [seen] = await machine.read(by, () => sql(tables.SEEN, [file]));
+    if (!seen) throw new SawhorseError("not_found", "There is no such file.");
+    await machine.rows(tables.SHOWS, [of, record, field, file]);
   },
   async here({ change: said, ...place }: z.infer<typeof SENT.here>, by: Asker) {
     const who = by.who ?? "guest";

@@ -36,5 +36,8 @@ export const STYLE = `
 .e-caret { position: relative; border-inline-start: 2px solid var(--e-color); margin-inline: -1px; }
 .e-caret > span { position: absolute; bottom: 100%; inset-inline-start: -2px; padding: 1px 6px; border-radius: 4px 4px 4px 0; background: var(--e-color); color: #fff; font: 600 11px/1.5 system-ui, sans-serif; white-space: nowrap; pointer-events: none; user-select: none; z-index: 1; }
 .e-turned > span { inset-inline: auto -2px; border-radius: 4px 4px 0 4px; }
+.s-words img { max-width: 100%; height: auto; border-radius: calc(var(--s-field-radius) / 2); }
+.s-words img.ProseMirror-selectednode { outline: 3px solid var(--s-link); outline-offset: 2px; }
+.e-tools > [role="toolbar"] + .e-link { margin-top: 4px; }
 .e-picture { color: var(--s-muted); text-decoration: underline dotted; }
 `;

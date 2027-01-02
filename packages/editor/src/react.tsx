@@ -3,6 +3,7 @@ import { StatusText, useSay, type FieldKind } from "sawhorse/react";
 import { draw, plain } from "./read.ts";
 import type { Standing } from "./line.ts";
 import type { Someone } from "./merge.ts";
+import type { WriterProps } from "./writer.tsx";
 import { STYLE } from "./style.ts";
 
 const Style = () => (
@@ -33,6 +34,8 @@ export interface EditorProps {
   value: string;
   onChange: (value: string) => void;
   error?: string | undefined;
+  /** Pictures may be put into it. They are kept with the record that has the text in an `illustrated` field: `formatted({ pictures: true })`. */
+  pictures?: boolean;
 }
 interface FrameProps {
   label: string;
@@ -75,15 +78,18 @@ function useLater<P>(load: () => Promise<ComponentType<P>>): ComponentType<P> | 
 }
 
 /** Formatted text that one writes as one sees it. Forms have it for every `formatted()` field; this is for a form of your own. */
-export function Editor({ label, value, onChange, error }: EditorProps) {
+export const Editor = (props: EditorProps) => <Field {...props} />;
+
+type FieldProps = Omit<EditorProps, "value"> & Pick<WriterProps, "value" | "onWait">;
+function Field({ label, error, pictures = false, ...text }: FieldProps) {
   const Writer = useLater(() => import("./writer.tsx").then((it) => it.Writer));
   return (
     <Frame {...{ label, error }}>
       {(names) =>
         Writer ? (
-          <Writer {...{ value, onChange, names }} invalid={Boolean(error)} />
+          <Writer {...{ ...text, names, pictures }} invalid={Boolean(error)} />
         ) : (
-          <Before text={value} />
+          <Before text={text.value ?? ""} />
         )
       }
     </Frame>
@@ -92,7 +98,7 @@ export function Editor({ label, value, onChange, error }: EditorProps) {
 
 export interface TogetherProps {
   /** The model. */
-  of: { name: string; fields?: readonly { name: string; label: string }[] };
+  of: { name: string; fields?: readonly { name: string; label: string; type?: string }[] };
   record: { id: string };
   /** A field that is `formatted()`. */
   field: string;
@@ -105,7 +111,8 @@ export function Together({ of: { name: of, fields = [] }, record, field, label }
   const [standing, onStanding] = useState<Standing>("opening");
   const [trouble, onTrouble] = useState<string>();
   const [others, onOthers] = useState<Someone[]>([]);
-  const title = label ?? fields.find((one) => one.name === field)?.label ?? field;
+  const its = fields.find((one) => one.name === field);
+  const title = label ?? its?.label ?? field;
   const before = <Before text={textOf((record as Record<string, unknown>)[field])} />;
   const place = { of, record: record.id, field };
   return (
@@ -115,6 +122,7 @@ export function Together({ of: { name: of, fields = [] }, record, field, label }
           <Shared
             {...{ before, place, names, onStanding, onTrouble, onOthers }}
             invalid={Boolean(trouble)}
+            pictures={its?.type === "illustrated"}
           />
         ) : (
           before
@@ -145,11 +153,16 @@ function Here({ others, standing }: { others: readonly Someone[]; standing: Stan
 }
 
 const textOf = (value: unknown): string => (typeof value === "string" ? value : "");
+const kindOf = (pictures: boolean): FieldKind => ({
+  form: ({ field: { label }, value, error, onChange }) => (
+    <Field
+      {...{ label, error, onChange, pictures, onWait: onChange }}
+      value={value instanceof Promise ? undefined : textOf(value)}
+    />
+  ),
+  show: ({ value }) => plain(textOf(value), 120),
+});
 export const fields: Record<string, FieldKind> = {
-  formatted: {
-    form: ({ field: { label }, value, error, onChange }) => (
-      <Editor {...{ label, error, onChange }} value={textOf(value)} />
-    ),
-    show: ({ value }) => plain(textOf(value), 120),
-  },
+  formatted: kindOf(false),
+  illustrated: kindOf(true),
 };

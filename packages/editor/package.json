@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-editor",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A field for formatted text, kept as Markdown",
   "license": "MIT",
   "author": {
@@ -31,19 +31,21 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 5,
-    "lines": 1160
+    "lines": 1300
   },
   "scripts": {
     "maker": "maker"
   },
   "devDependencies": {
-    "@sdk-e/sawhorse-core": "0.48.0",
-    "@sdk-e/sawhorse-maker": "0.16.1",
+    "@sdk-e/sawhorse-core": "0.61.1",
+    "@sdk-e/sawhorse-maker": "0.28.0",
+    "@types/jsdom": "^30.0.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sawhorse": "0.68.0"
+    "sawhorse": "0.87.0"
   },
   "dependencies": {
     "@tiptap/core": "3.35.3",
@@ -66,7 +68,7 @@
   "peerDependencies": {
     "react": "^19",
     "react-dom": "^19",
-    "sawhorse": ">=0.67.0"
+    "sawhorse": ">=0.87.0"
   },
   "keywords": [
     "sawhorse-add-on"

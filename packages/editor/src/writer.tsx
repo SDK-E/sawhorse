@@ -1,128 +1,126 @@
-import { EditorContent, useEditor, type Editor, type UseEditorOptions } from "@tiptap/react";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { Button, useSay } from "sawhorse/react";
+import { EditorContent, useEditor, useEditorState } from "@tiptap/react";
+import type { Editor, UseEditorOptions } from "@tiptap/react";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { StatusText } from "sawhorse/react";
 import { extensions, tidied } from "./extensions.ts";
+import { filesIn } from "./read.ts";
+import { LinkLine, PictureLine } from "./lines.tsx";
+import { again, copiedIn, picturesIn, usePictures } from "./pictures.ts";
 import { Tools } from "./tools.tsx";
 
 const markdown = { contentType: "markdown" } as const;
 /** Such as a chatbot writes, or a file of a programmer. */
 const IS_MARKDOWN = /^(#{1,6} |[-*+] |\d+\. |> |```)|\*\*\S.*?\S?\*\*|\[[^\]\n]+\]\([^)\s]+\)/m;
 
-/** "example.com" and "ana@example.com" are enough. */
-function wholeOf(address: string): string {
-  const typed = address.trim();
-  if (!typed || /^([a-z][a-z\d+.-]*:|[/#])/i.test(typed)) return typed;
-  return /^[^\s/@]+@[^\s/@]+$/.test(typed) ? `mailto:${typed}` : `https://${typed}`;
-}
-
-interface LinkLineProps {
-  editor: Editor;
-  onClose: () => void;
-}
-/** Where one writes the address of a link. Empty, it takes the link away. */
-function LinkLine({ editor, onClose }: LinkLineProps) {
-  const say = useSay();
-  const [address, setAddress] = useState<string>(editor.getAttributes("link")["href"] ?? "");
-  const set = () => {
-    const href = wholeOf(address);
-    const go = editor.chain().focus().extendMarkRange("link");
-    if (!href) go.unsetLink().run();
-    else if (!editor.state.selection.empty || editor.isActive("link")) go.setLink({ href }).run();
-    else go.insertContent({ type: "text", text: address.trim(), marks: [linked(href)] }).run();
-    onClose();
-  };
-  const press = (event: KeyboardEvent) => {
-    if (event.key !== "Enter" && event.key !== "Escape") return;
-    event.preventDefault(); // or the form around it would be sent
-    event.stopPropagation();
-    if (event.key === "Enter") return set();
-    onClose();
-    editor.commands.focus();
-  };
-  return (
-    <div className="e-link">
-      <input
-        autoFocus
-        inputMode="url"
-        placeholder="https://"
-        aria-label={say("Address of the link")}
-        value={address}
-        onChange={({ target }) => setAddress(target.value)}
-        onKeyDown={press}
-      />
-      <Button variant="ghost" onPress={set}>
-        {say(address.trim() ? "Link" : "No link")}
-      </Button>
-    </div>
-  );
-}
-const linked = (href: string) => ({ type: "link", attrs: { href } });
-
 export interface SheetProps {
   /** For whoever hears the page: what names it, and what is said below it. */
   names: { labelledby: string; describedby: string };
   invalid: boolean;
+  /** Pictures may be put into it. */
+  pictures: boolean;
 }
+interface SheetMore {
+  options: UseEditorOptions;
+  /** Pictures are on their way, or all are there: then it is undefined. */
+  onSending?: (sending: Promise<void> | undefined) => void;
+  onSent?: (id: string) => Promise<unknown>;
+  /** The editor that is at work now. React may have made another one before. */
+  ref?: Ref<Editor>;
+}
+const saidOf = ({ labelledby, describedby }: SheetProps["names"], invalid: boolean) => ({
+  class: "s-words",
+  role: "textbox",
+  "aria-multiline": "true",
+  "aria-labelledby": labelledby,
+  "aria-describedby": describedby,
+  "aria-invalid": String(invalid),
+});
 /** Text that can be written in, with its tools above it. */
-export function Sheet({ names, invalid, options }: SheetProps & { options: UseEditorOptions }) {
+export function Sheet({ names, invalid, pictures, options, ...on }: SheetProps & SheetMore) {
   const [linking, setLinking] = useState(false);
+  const sends = usePictures(
+    () => editor,
+    () => on.onSending?.(sends.sending.current),
+    on.onSent,
+  );
   const editor: Editor = useEditor({
     ...options,
     editorProps: {
-      attributes: {
-        class: "s-words",
-        role: "textbox",
-        "aria-multiline": "true",
-        "aria-labelledby": names.labelledby,
-        "aria-describedby": names.describedby,
-        "aria-invalid": String(invalid),
-      },
+      attributes: saidOf(names, invalid),
       handleKeyDown: (_, { key, metaKey, ctrlKey }) => {
         const isLink = key === "k" && (metaKey || ctrlKey);
         if (isLink) setLinking(true);
         return isLink;
       },
+      handleDrop: (view, { clientX: left, clientY: top, dataTransfer }, _, isMoved) => {
+        const dropped = pictures && !isMoved ? picturesIn(dataTransfer) : [];
+        sends.send(dropped, view.posAtCoords({ left, top })?.pos);
+        return dropped.length > 0;
+      },
       handlePaste: (_, { clipboardData }) => {
+        const said = ["text/html", "text/plain"].map((type) => clipboardData?.getData(type));
+        for (const id of filesIn(said.join(" "))) void on.onSent?.(id).catch(() => undefined);
+        const copied = pictures ? copiedIn(clipboardData) : [];
+        sends.send(copied);
+        if (copied.length > 0) return true;
         const text = clipboardData?.getData("text/plain") ?? "";
         if (clipboardData?.getData("text/html") || !IS_MARKDOWN.test(text)) return false;
         return !editor.isActive("codeBlock") && editor.commands.insertContent(text, markdown);
       },
     },
   });
+  useImperativeHandle(on.ref, () => editor);
+  const onPicture = useEditorState({ editor, selector: () => editor.isActive("image") });
   return (
     <>
       <div className="e-tools">
-        <Tools {...{ editor }} onLink={() => setLinking(!linking)} />
+        <Tools
+          {...{ editor, ...(pictures && { send: sends.send }) }}
+          onLink={() => setLinking(!linking)}
+        />
         {linking && <LinkLine {...{ editor }} onClose={() => setLinking(false)} />}
+        {pictures && onPicture && <PictureLine {...{ editor }} isNew={sends.isNew} />}
+        <StatusText status={sends.status} />
       </div>
-      <EditorContent {...{ editor }} className="e-text" />
+      <EditorContent {...{ editor }} className="e-text" onErrorCapture={again} />
     </>
   );
 }
 
 export interface WriterProps extends SheetProps {
-  value: string;
+  /** Left out while the form waits for a picture. */
+  value: string | undefined;
   onChange: (value: string) => void;
+  /** What the text will be when its pictures are there. */
+  onWait?: ((value: Promise<string>) => void) | undefined;
 }
 /** The editor of a form. It is loaded when a form shows it, so other pages stay small. */
-export function Writer({ value, onChange, ...props }: WriterProps) {
-  const last = useRef(value);
+export function Writer({ value, onChange, onWait, ...props }: WriterProps) {
+  const last = useRef(value ?? "");
+  const waits = useRef<Promise<void>>(undefined);
+  const tell = () =>
+    waits.current && onWait
+      ? onWait(waits.current.then(() => last.current))
+      : onChange(last.current);
   const made = useRef<Editor>(null);
   // The form was emptied, or filled from elsewhere.
   useEffect(() => {
-    if (value === last.current) return;
+    if (value === undefined || value === last.current) return;
     last.current = value;
     made.current?.commands.setContent(value, { ...markdown, emitUpdate: false });
   }, [value]);
   const options: UseEditorOptions = {
     extensions,
-    content: value,
+    content: last.current,
     ...markdown,
-    onCreate: ({ editor }) => void (made.current = editor),
     onUpdate: ({ editor }) => {
       last.current = editor.isEmpty ? "" : tidied(editor.getMarkdown());
-      onChange(last.current);
+      tell();
     },
   };
-  return <Sheet {...props} {...{ options }} />;
+  const onSending = (sending: Promise<void> | undefined) => {
+    waits.current = sending;
+    tell();
+  };
+  return <Sheet {...props} {...{ options, onSending }} ref={made} />;
 }

@@ -43,7 +43,7 @@ test("whoever writes brings no code and no pictures from elsewhere into the page
     expect(drawn(`![a cat](<${one}>)`), one).toBe(`<p><span class="e-picture">a cat</span></p>`);
   expect(isOurs("/\\else.example/c.png")).toBe(false); // a browser reads it as //
   expect(drawn(`![a "cat" <x>](/api/files/1)`)).toBe(
-    `<p><img src="/api/files/1" alt="a &quot;cat&quot; &lt;x&gt;" loading="lazy"></p>`,
+    `<p><img src="/api/files/1?width=1280" alt="a &quot;cat&quot; &lt;x&gt;" loading="lazy"></p>`,
   );
 });
 

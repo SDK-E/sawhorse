@@ -3,7 +3,7 @@ import Collaboration from "@tiptap/extension-collaboration";
 import type { UseEditorOptions } from "@tiptap/react";
 import { yCursorPlugin } from "@tiptap/y-tiptap";
 import { useEffect, useState, type ReactNode } from "react";
-import { useSay } from "sawhorse/react";
+import { ask, useSay } from "sawhorse/react";
 import { extensionsFor } from "./extensions.ts";
 import { join, type Place, type Standing } from "./line.ts";
 import { PLACE, type Someone } from "./merge.ts";
@@ -81,5 +81,6 @@ export function Shared({ before, place, onStanding, onTrouble, onOthers, ...prop
       joined.close();
     };
   }, [of, record, field]);
-  return options ? <Sheet {...props} {...{ options }} /> : before;
+  const onSent = (file: string) => ask("/api/editor/picture", { ...place, file });
+  return options ? <Sheet {...props} {...{ options, onSent }} /> : before;
 }

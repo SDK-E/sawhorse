@@ -9,6 +9,14 @@ export const isSafe = (href: string): boolean =>
 /** A picture from elsewhere would tell its owner who reads this. Only those of the project itself are shown. */
 export const isOurs = (src: string): boolean => /^\/(?![/\\])/.test(src);
 
+/** One that was sent here comes as small as a page needs it. */
+export const sized = (src: string): string =>
+  /^\/api\/files\/[\w-]+$/.test(src) ? `${src}?width=1280` : src;
+
+/** The files that a text shows, by their address. */
+export const filesIn = (text: string): string[] =>
+  [...text.matchAll(/\/api\/files\/([\w-]+)/g)].map(([, id]) => id!);
+
 /** HTML in a text is shown as the letters it is. However odd a text is, reading it takes no longer than its length. */
 const reader = new MarkdownIt({ html: false });
 reader.validateLink = isSafe;
@@ -42,9 +50,9 @@ rules["link_open"] = (tokens, at, options, _, self) => {
 rules["image"] = (tokens, at) => {
   const { content, attrGet } = tokens[at]!;
   const src = String(attrGet.call(tokens[at], "src"));
-  const words = reader.utils.escapeHtml(content || src);
+  const words = reader.utils.escapeHtml(content || (isOurs(src) ? "" : src));
   return isOurs(src)
-    ? `<img src="${reader.utils.escapeHtml(src)}" alt="${words}" loading="lazy">`
+    ? `<img src="${reader.utils.escapeHtml(sized(src))}" alt="${words}" loading="lazy">`
     : `<span class="e-picture">${words}</span>`;
 };
 

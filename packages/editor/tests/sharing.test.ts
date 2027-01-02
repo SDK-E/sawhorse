@@ -102,3 +102,21 @@ test("whoever has it open hears what others write and where they are", async () 
   expect(heard).toMatch(/^data: null\n\ndata: \{"n":2,"change":"[^"]+"\}\n\n/);
   await reader.cancel();
 });
+
+test("a picture of one is saved by another, and nobody gets at a file by writing its address", async () => {
+  const { open, body, file, ask, place } = await build();
+  const [ana, ben] = [await open("ana"), await open("ben")];
+  await ana.take();
+  await ben.look();
+  const [shown, secret] = [await file("ana"), await file("ana")];
+  const tell = (who: string, address: string) =>
+    ask(who, "POST", "picture", { ...place, file: address.split("/").at(-1) });
+  expect((await tell("ana", shown)).ok).toBe(true);
+  expect((await tell("ben", secret)).ok).toBe(false);
+  await ben.type(0, `${secret} `);
+  await ana.look();
+  // Ana saves, and could open it.
+  await ana.type(secret.length + 8, ` ${shown}`, true);
+  await vi.waitFor(async () => expect(await body()).toContain("bake"), soon);
+  await vi.waitFor(async () => expect(await body()).toBe(`# We bake ${shown}.`), soon);
+});
