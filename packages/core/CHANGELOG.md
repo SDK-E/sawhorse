@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.59.1
+
+- A project that starts needs less memory again (#96)
+
 ## 0.59.0
 
 - What went wrong is said in the language of whoever asks (#95)

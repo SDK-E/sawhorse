@@ -1,7 +1,7 @@
 import { SawhorseError } from "./error.ts";
 import type { Field } from "./field.ts";
 import { tableOf } from "./rule.ts";
-import { usualZone } from "./zone.ts";
+import { mustBeZone, usualZone } from "./zone.ts";
 import { whereText, type Asked, type Question } from "./where.ts";
 
 /** How a time is written down for each step: so that the order of the words is the order of time. */
@@ -78,15 +78,6 @@ function sumText(model: Asked, name: string, by: readonly string[]): string {
   if (model.columns.some((one) => one.name === currency) && !by.includes(currency))
     throw wrong(`"${name}" is in several currencies. Say by: "${currency}".`);
   return `coalesce(sum(t."${name}"::numeric), 0)::float8 as "${name}"`;
-}
-
-function mustBeZone(zone: string): string {
-  try {
-    Intl.DateTimeFormat("en", { timeZone: zone });
-  } catch {
-    throw wrong(`There is no time zone ${zone}.`);
-  }
-  return zone;
 }
 
 /** The whole question. `nameOf` gives what people call a record of a model. */
