@@ -34,6 +34,8 @@ export default config({
 
 With a mail server it is one line: `provider: smtp(process.env.SMTP_URL ?? "")`, `smtp` from `"sawhorse"`.
 
+`apiKeys` are for a program that acts for a person. A sensor, a till or a customer's server gets a key of its own: `sawhorse docs record-keys`.
+
 An organization may have 10,000 members and as many open invitations, and one person sends 50 invitations an hour. Yours are other numbers? `organizations: { members: 500, invitesPerHour: 300 }`.
 
 Whoever runs the project may set the roles: `admin: (process.env.ADMINS ?? "").split(",")`.

@@ -1,6 +1,6 @@
 import { tracingChannel } from "node:diagnostics_channel";
 import { SawhorseError, type Action, type Machine, type Model } from "@sdk-e/sawhorse-core";
-import type { Sender } from "@sdk-e/sawhorse-core/http";
+import { fits, type Sender } from "@sdk-e/sawhorse-core/http";
 import type { AuthConfig, People } from "@sdk-e/sawhorse-people";
 import { Hono, type Handler, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
@@ -21,6 +21,8 @@ export interface Host extends Pick<People, "emailOf" | "having"> {
   things: () => readonly Thing[];
   /** What a page may know of one: its title and fields, never its code. */
   shown: (thing: Thing) => Shown;
+  /** Whether somebody fits one of these rules for a record that they see: `fits(by, order, id, order.write)`. */
+  fits: (by: Sender, model: Model, id: string, rules: Model["write"]) => Promise<boolean>;
   /** The project's own pages, `/orders/:id`, and the languages each is in. Not those of add-ons. None in its tests. */
   pages: () => readonly { path: string; languages: readonly string[] }[];
   /** Only in development: call it with what would be sent, and send nothing. */
@@ -63,6 +65,11 @@ export interface AddOn {
   auth?: (
     here: Pick<Host, "url">,
   ) => Promise<NonNullable<NonNullable<AuthConfig["more"]>["plugins"]>>;
+  /** Says who sent a request, where signing in can't: the key of a device. Nothing: signing in says it. `address` is where it came from, for a limit. */
+  asks?: (
+    request: Request,
+    here: { machine: Machine; address: string | undefined },
+  ) => Promise<(Sender & { who: string }) | undefined>;
   /** What the pages for signing in and for accounts learn of it: `{ companies: true }`. */
   ways?: Readonly<Record<string, boolean>>;
   /** Runs each time the project starts, and in development after each change. */
@@ -152,26 +159,43 @@ const ownPages = (paths: readonly string[], config: FullConfig) => {
     .map((path) => ({ path, languages: languagesAt(path, config) }));
 };
 
+interface Around {
+  paths?: () => readonly string[];
+  show?: Host["show"];
+}
+/** What an add-on gets to know and to work with. */
+function hostOf(config: FullConfig, machine: Machine, people: People, around: Around) {
+  const { emailOf, having } = people;
+  const { paths = () => [], show } = around;
+  return {
+    machine,
+    name: config.name,
+    url: urlOf(config.port),
+    show,
+    shown: shownOf,
+    emailOf,
+    having,
+    fits: (by, ...rest) => machine.read(by, () => fits(...rest)),
+    pages: () => ownPages(paths(), config),
+  } satisfies Partial<Host>;
+}
+
 /** Begins the add-ons one after the other, in the order of the configuration. */
 export async function withAddOns(
   machine: Machine,
   config: FullConfig,
   own: Thing[],
   people: People,
-  { paths = () => [], show }: { paths?: () => readonly string[]; show?: Host["show"] } = {},
+  around: Around = {},
 ) {
-  const { name, port, addOns } = config;
   let things = own;
-  const url = urlOf(port);
-  const about = { machine, name, url, show, shown: shownOf, things: () => things };
-  const { emailOf, having } = people;
-  const here: Host = { emailOf, having, ...about, pages: () => ownPages(paths(), config) };
+  const here: Host = { ...hostOf(config, machine, people, around), things: () => things };
   const before = new Hono();
   const ready: Addition["ready"][] = [];
   const ends: Addition["end"][] = [];
   before.use(told, safely(config));
   before.onError((error, { req }) => failed(error, req.raw, config.languages));
-  for (const { name: by, begin, maxSize = 1_000_000 } of addOns) {
+  for (const { name: by, begin, maxSize = 1_000_000 } of config.addOns) {
     const added = await begin(here);
     const brought = (added.things ?? []).map((made) =>
       thingOf(made, { file: `add-on ${by}`, exported: made.name }),

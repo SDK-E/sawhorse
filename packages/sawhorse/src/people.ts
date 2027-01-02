@@ -1,5 +1,6 @@
 import type { Machine } from "@sdk-e/sawhorse-core";
 import { createPeople, type People } from "@sdk-e/sawhorse-people";
+import { addressIn } from "@sdk-e/sawhorse-core/http";
 import { languageOf, visits } from "./html.ts";
 import { urlOf, type FullConfig } from "./project.ts";
 import { remember } from "./say.ts";
@@ -25,6 +26,10 @@ export const peopleOf = async (
       : mail && ((one) => mail.provider({ from: mail.from, ...one })),
   });
   const find: People["whoAsks"] = async (request) => {
+    for (const { asks } of addOns) {
+      const found = await asks?.(request, { machine, address: addressIn(request) });
+      if (found) return { ...found, cookies: [...(found.cookies ?? [])] };
+    }
     const asked = await people.whoAsks(request);
     await remember(machine, asked.who, request);
     return asked;

@@ -137,7 +137,14 @@ export const notesOn = (things: Thing[], config: Config): string[] => [
   ...missingForAuth(config.auth),
   ...missingMail(config),
   ...withoutHistory(things),
+  ...withoutKeys(things, config),
 ];
+/** `keys: true` alone makes none. */
+const withoutKeys = (things: Thing[], { addOns = [] }: Config): string[] =>
+  things
+    .filter(({ kind, made }) => kind === "model" && (made as Kept).keys)
+    .filter(() => !addOns.some(({ name }) => name === "record-keys"))
+    .map(({ name }) => `${name} says keys, and nothing makes them: sawhorse docs record-keys.`);
 /** Where somebody will ask one day who changed what, a model should know it. */
 const withoutHistory = (things: Thing[]): string[] =>
   things

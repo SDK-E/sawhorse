@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.93.0
+
+- an add-on says who asks with a key of its own, for what calls by itself: a sensor or a till (#159)
+
 ## 0.92.0
 
 - **Important.** Tables look different: text now stands at the start of its column, and numbers and amounts at the end. Until now every column after the first stood at the end. Look at your tables once. A column of your own says end: true or false.

@@ -18,7 +18,7 @@ export default config({ addOns: [map()] });
 
 That is all. Its tools, models and addresses are there, its tables are made, and `pnpm sawhorse doctor` says which settings it needs.
 
-These exist: a map for search engines and feeds (`sawhorse docs seo`), files of Excel and CSV, out and in (`sawhorse docs spreadsheets`), charts (`sawhorse docs charts`), text that people format (`sawhorse docs editor`), papers as PDF (`sawhorse docs pdf`), codes that a camera reads (`sawhorse docs qr-codes`), calendars people follow (`sawhorse docs calendar-feeds`), the public holidays of each country (`sawhorse docs holidays`), maps (`sawhorse docs maps`), people who speak to an agent (`sawhorse docs voice`), a closed room where agents run code (`sawhorse docs sandbox`), a browser for agents (`sawhorse docs browser`), one search over everything, by words and by meaning (`sawhorse docs search`), forms kept free of robots (`sawhorse docs no-robots`), errors and measures sent to where you look (`sawhorse docs telemetry`), other programs told what happens (`sawhorse docs outgoing-webhooks`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), companies that sign in with their own login (`sawhorse docs company-login`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
+These exist: a map for search engines and feeds (`sawhorse docs seo`), files of Excel and CSV, out and in (`sawhorse docs spreadsheets`), charts (`sawhorse docs charts`), text that people format (`sawhorse docs editor`), papers as PDF (`sawhorse docs pdf`), keys for what calls by itself, such as a sensor or a till (`sawhorse docs record-keys`), codes that a camera reads (`sawhorse docs qr-codes`), calendars people follow (`sawhorse docs calendar-feeds`), the public holidays of each country (`sawhorse docs holidays`), maps (`sawhorse docs maps`), people who speak to an agent (`sawhorse docs voice`), a closed room where agents run code (`sawhorse docs sandbox`), a browser for agents (`sawhorse docs browser`), one search over everything, by words and by meaning (`sawhorse docs search`), forms kept free of robots (`sawhorse docs no-robots`), errors and measures sent to where you look (`sawhorse docs telemetry`), other programs told what happens (`sawhorse docs outgoing-webhooks`), chats such as Slack and Telegram (`sawhorse docs chats`), mails that people write to the project (`sawhorse docs incoming-mail`), pages for people's accounts (`sawhorse docs accounts`), companies that sign in with their own login (`sawhorse docs company-login`), signing in to other programs with this project (`sawhorse docs identity`), and pages for whoever runs the project (`sawhorse docs admin`).
 
 ## Write one
 
@@ -67,6 +67,7 @@ export const map = ({ zoom = 14 } = {}): AddOn => ({
 | `framed`        | `true`: its pages stand in the project's own frame, `src/pages/layout.tsx`                                                                                                                        |
 | `words`         | the folder with its sentences in other languages, `fr.json` and so on: `join(import.meta.dirname, "../words")`. On its pages `const say = useSay()` from `sawhorse/react`, then `say("Your map")` |
 | `auth({ url })` | plugins of Better Auth that add to signing in. It is called when the first person signs in, so load them there: `auth: async () => [(await import("./plugin.ts")).mine()]`                        |
+| `asks(request, { machine, address })` | says who sent a request where signing in can't, `{ who, agent, actions: [] }`, or nothing. Every request passes here, so look at a header first and ask the database last |
 | `begin(here)`   | runs when the project starts, and in development after each change. Open what costs something when it is first needed, not here                                                                 |
 
 What `begin` gives back, all of it optional:
@@ -91,6 +92,7 @@ What it gets in `here`:
 | `shown(thing)`                | what a page may know of one: its title and its fields, for a form or a table                                             |
 | `pages()`                     | the project's own pages, each with its `path`, `/orders/:id`, and its `languages` |
 | `emailOf(who)` `having(role)` | the mail address of a person, all with a role                                                                            |
+| `fits(by, model, id, rules)` | whether somebody fits one of these rules for a record that they see: `await fits(await whoAsks(), order, id, order.write)` |
 | `show`                        | only there in development: call it with what would leave, and send nothing                                             |
 
 ## Listen in

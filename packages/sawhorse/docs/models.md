@@ -179,7 +179,7 @@ export const signedPaper = model({
 
 `read` and `write` name who may. One of several is enough, and who may write may read. Left out, it is `"own"`: whoever made it. PostgreSQL itself holds to it, so a forgotten check in your code shows nothing to anybody.
 
-`"own"` `"everybody"` `"signed-in"` `"organization"` (made in the same one) `"role:keeper"` `"with:tool"` (whoever may see what the field `tool` links to) `"when:published"` (that field says yes) `"when:state=open"` (it says this) `"sql:price < 100"`.
+`"own"` `"everybody"` `"signed-in"` `"organization"` (made in the same one) `"role:keeper"` `"with:tool"` (whoever may see what the field `tool` links to) `"key:sensor"` (the key of the sensor this field links to, `sawhorse docs record-keys`) `"when:published"` (that field says yes) `"when:state=open"` (it says this) `"sql:price < 100"`.
 
 Rules in a list of their own only count together. This is read by who made it, and by the others of the organization once it is published:
 
