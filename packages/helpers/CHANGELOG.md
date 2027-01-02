@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.7.0
+
+- working days take holidays as records too (#10)
+
 ## 0.6.0
 
 - calendars, tax, currencies and units (#9)

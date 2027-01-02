@@ -4,8 +4,8 @@ import { addDays, endOfMonth, localDate, startOfMonth, startOfWeek, weekday } fr
 export interface WorkingDays {
   /** Days of the week, Monday is 1. Left out: Monday to Friday. */
   weekdays?: readonly number[] | undefined;
-  /** Dates on which nobody works. */
-  holidays?: readonly string[] | undefined;
+  /** Dates on which nobody works: `"2026-12-25"`, or records with a `date`. */
+  holidays?: readonly (string | { readonly date: string })[] | undefined;
 }
 const WEEK = [1, 2, 3, 4, 5];
 
@@ -16,7 +16,12 @@ const WEEK = [1, 2, 3, 4, 5];
 export const isWorkingDay = (
   when: string,
   { weekdays = WEEK, holidays = [] }: WorkingDays = {},
-): boolean => weekdays.includes(weekday(when)) && !holidays.includes(localDate(when));
+): boolean => {
+  const date = localDate(when);
+  const isIt = (one: string | { readonly date: string }) =>
+    (typeof one === "string" ? one : one.date) === date;
+  return weekdays.includes(weekday(date)) && !holidays.some(isIt);
+};
 
 /**
  * So many working days later, or earlier. With 0 the date itself, or the next one on which people work.

@@ -77,6 +77,8 @@ test("times that only touch don't overlap, dates that share a day do", () => {
 test("working days, whichever way and in another week", () => {
   expect(addWorkingDays("2026-12-28", -1, { holidays: ["2026-12-25"] })).toBe("2026-12-24");
   expect(addWorkingDays("2026-12-31", 1, { weekdays: [7, 1, 2, 3, 4] })).toBe("2027-01-03");
+  const holidays = [{ date: "2026-12-25", name: "Christmas Day" }, "2027-01-01"];
+  expect(workingDaysBetween("2026-12-24", "2027-01-01", { holidays })).toBe(4);
   expect(workingDaysBetween("2026-12-31", "2026-12-31")).toBe(0);
   expect(() => addWorkingDays("2026-12-31", 1, { weekdays: [] })).toThrow("Monday is 1");
   expect(["2024-12-30", "2026-01-01", "2026-12-31", "2028-01-02"].map(weekNumber)).toEqual([
