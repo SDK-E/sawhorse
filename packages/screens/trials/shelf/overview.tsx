@@ -85,6 +85,7 @@ const groups: Record<string, Record<string, string>> = {
     "field/long": "TextField, long",
     "field/number": "NumberField",
     "select/short": "Select, short",
+    "select/dark": "DarkModePicker",
     "select/many": "Select, several",
     "select/long": "Select, with a search",
     checkbox: "Checkbox",

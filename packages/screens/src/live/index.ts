@@ -15,6 +15,7 @@ export { ask, AskError, secondTry, type AgentInfo, type Ask } from "./client.ts"
 export { Anchor, Inside, usePath, useSay } from "../provider.tsx";
 export { useSearchParam, useSearchParams } from "../address.ts";
 export { VisitContext, words, type Drawn, type Visit } from "../visit.ts";
+export { DarkModePicker } from "../select.tsx";
 export { Value } from "../list.tsx";
 export { useWriter } from "../values.ts";
 export { FieldKinds, type FieldKind, type FieldProps } from "../values.ts";

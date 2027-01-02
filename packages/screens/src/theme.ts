@@ -147,6 +147,8 @@ export function cssOf(theme: Theme, place: string, dark: boolean | undefined): s
     `${valuesOf({ ...defaultTheme.phone, ...theme.phone }, "px")}}`,
     `@media(min-width:620px){${place}{`,
     `${valuesOf({ ...defaultTheme.desktop, ...theme.desktop }, "px")}}}`,
+    // The bars of the window too, where the look fills the page.
+    `:root:has(#root>${place}){color-scheme:${dark === undefined ? "light dark" : dark ? "dark" : "light"}}`,
     dark === undefined ? `@media(prefers-color-scheme:dark){${place}{${night}}}` : "",
     theme.css ?? "",
   ].join("");

@@ -19,6 +19,8 @@ export interface Visit {
   /** What stands after it, from the question mark on: `?town=Lyon`. */
   search: string;
   language: string;
+  /** "light" or "dark", if the visitor chose. Only a server has to say it. */
+  shade?: string | undefined;
   /** On top of every page, in its look: a sheet that may have to open anywhere. */
   over?: ReactNode;
   /** What an address answers, if the server asked it to draw this page. */

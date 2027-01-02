@@ -16,7 +16,8 @@ import {
 } from "react-aria-components";
 import { Below, given, Said, type FieldProps } from "./fields.tsx";
 import { Floating } from "./overlay.tsx";
-import { useTheme } from "./provider.tsx";
+import { useSay, useTheme } from "./provider.tsx";
+import { chooseShade, useShade } from "./shade.ts";
 
 export interface Option {
   value: string;
@@ -132,5 +133,23 @@ function Options({ options }: Pick<Choices, "options">) {
       </SearchField>
       {list}
     </Autocomplete>
+  );
+}
+
+/** Lets a visitor choose light, dark, or as their device is set. It is kept for the next time. */
+export function DarkModePicker({ label }: { label?: string }) {
+  const say = useSay();
+  const options = [
+    { value: "", label: say("As the device") },
+    { value: "light", label: say("Light") },
+    { value: "dark", label: say("Dark") },
+  ];
+  return (
+    <Select
+      {...{ options }}
+      label={label ?? say("Light or dark")}
+      value={useShade()}
+      onChange={chooseShade}
+    />
   );
 }

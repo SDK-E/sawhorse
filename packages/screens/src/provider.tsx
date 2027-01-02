@@ -9,6 +9,7 @@ import {
 } from "react";
 import { I18nProvider, RouterProvider, useLocale } from "react-aria-components";
 import { inWords, type UiStrings } from "./strings.ts";
+import { useShade } from "./shade.ts";
 import { styles } from "./styles.ts";
 import { cssOf, type Theme } from "./theme.ts";
 import { VisitContext, type Visit } from "./visit.ts";
@@ -16,7 +17,7 @@ import { VisitContext, type Visit } from "./visit.ts";
 export interface ThemeProviderProps {
   /** Your own look. Without it: the plain one. */
   theme?: Theme;
-  /** Without it, as the device is set. */
+  /** Without it, as the visitor chose with `<DarkModePicker />`, else as the device is set. */
   dark?: boolean;
   /** As in `fr` or `ar-EG`. Without it: the language of the page. It writes the dates and numbers, and decides the side one reads from. */
   locale?: string;
@@ -82,8 +83,10 @@ export const Anchor = ({ href, ...rest }: ComponentProps<"a">) => (
   <a {...rest} href={href && useContext(VisitContext).leads(href)} />
 );
 
+const CHOSEN: Readonly<Record<string, boolean>> = { light: false, dark: true };
 function Themed(props: Omit<ThemeProviderProps, "locale">) {
-  const { theme = plain, dark, strings, children } = props;
+  const { theme = plain, strings, children } = props;
+  const dark = props.dark ?? CHOSEN[useShade()];
   const id = useId();
   const { locale, direction } = useLocale();
   const [place, setPlace] = useState<HTMLElement | null>(null);

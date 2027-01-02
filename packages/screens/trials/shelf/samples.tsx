@@ -1,4 +1,5 @@
 import * as K from "@sdk-e/sawhorse-screens";
+import { DarkModePicker } from "@sdk-e/sawhorse-screens/live";
 import { useState, type ReactNode } from "react";
 import { AiContent } from "../../examples/ai-content.tsx";
 import { AvatarGroup } from "../../examples/avatar.tsx";
@@ -277,6 +278,7 @@ const fields: Record<string, Sample> = {
       )}
     </Keeps>
   ),
+  "select/dark": () => <DarkModePicker />,
   "select/short": (t) => (
     <Keeps start="Day">
       {(value, onChange) => (

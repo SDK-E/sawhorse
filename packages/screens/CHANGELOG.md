@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.46.0
+
+- DarkModePicker lets a visitor choose light, dark, or as their device is set. The window's own bars follow the look (#80)
+
 ## 0.45.0
 
 - An example to copy: the free hours of rooms, courts or people, to press and book (#79)
