@@ -1,10 +1,9 @@
 // The door: what others may use. One line each, with two kinds of project that need it.
-export { ThemeProvider, useLanguage, useTheme } from "./provider.tsx"; // for: website, internal tool
+export { ThemeProvider, useLanguage, useRegion, useTheme } from "./provider.tsx"; // for: website, internal tool
 export { defaultTheme } from "./theme.ts"; // for: website, internal tool
 export { NotFound, Page } from "./layout.tsx"; // for: website, internal tool
 export { AppShell } from "./layout.tsx"; // for: internal tool, habit tracker
-export { Column, Row } from "./layout.tsx"; // for: website, internal tool
-export { Section, Card } from "./layout.tsx"; // for: website, internal tool
+export { Column, Row, Section, Card } from "./layout.tsx"; // for: website, internal tool
 export { Heading, Text } from "./text.tsx"; // for: website, internal tool
 export { Button, ConfirmButtons, Menu } from "./button.tsx"; // for: online shop, habit tracker
 export { Sheet } from "./overlay.tsx"; // for: booking site, internal tool

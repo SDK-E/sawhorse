@@ -34,14 +34,16 @@ interface Context {
 }
 const ThemeContext = createContext<Context | null>(null);
 
-/** The theme around here, for a part of your own. */
+/** The theme around here. */
 export function useTheme(): Context {
   const context = useContext(ThemeContext);
   if (!context) throw new Error("This part stands outside ThemeProvider. Page brings one.");
   return context;
 }
-/** The language of the page, for words of your own. */
+/** The language of the page. */
 export const useLanguage = (): string => useContext(VisitContext).language;
+/** The same where they live, `en-GB`: for dates of your own. */
+export const useRegion = (): string => useLocale().locale;
 /** The path of the page, such as `/orders/7`, also while the server draws it: `location` isn't there yet. */
 export const usePath = (): string => useContext(VisitContext).path;
 /** The words of the parts, also outside a page. */

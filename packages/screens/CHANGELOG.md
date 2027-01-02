@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.52.0
+
+- useRegion says how dates and numbers are written where the reader lives (#89)
+
 ## 0.51.0
 
 - before something is removed the form says what goes along with it, and code in texts has a frame (#88)
