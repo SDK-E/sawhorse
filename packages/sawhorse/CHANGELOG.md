@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.89.1
+
+- A choice whose value is empty is marked as chosen, such as As the device in DarkModePicker (#154)
+
 ## 0.89.0
 
 - A built project keeps beside it what each place in its scripts was before, so that an error in a browser leads to your line; no address leads there (#153)
