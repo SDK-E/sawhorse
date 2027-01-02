@@ -1,0 +1,58 @@
+{
+  "name": "@sdk-e/sawhorse-company-login",
+  "version": "0.1.0",
+  "description": "Companies sign in with their own login: SAML and OpenID Connect, set up by themselves",
+  "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/company-login"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./pages/*": "./dist/pages/*.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "words",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 5
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@sdk-e/sawhorse-maker": "0.26.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "samlify": "^2.13.1",
+    "sawhorse": "0.80.0"
+  },
+  "dependencies": {
+    "@better-auth/sso": "1.7.32",
+    "better-auth": "1.7.32"
+  },
+  "peerDependencies": {
+    "react": "^19",
+    "sawhorse": ">=0.80.0"
+  },
+  "keywords": [
+    "sawhorse-add-on"
+  ]
+}

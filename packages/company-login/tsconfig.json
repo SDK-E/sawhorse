@@ -1,0 +1,3 @@
+{
+  "extends": "@sdk-e/sawhorse-maker/tsconfig.json"
+}
