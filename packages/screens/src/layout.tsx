@@ -162,6 +162,8 @@ export interface SectionProps {
   children: ReactNode;
 }
 
+/** Inside a section a table needs no heading of its own. */
+export const InSection = createContext(false);
 /** A part of a page with its own title. */
 export const Section = ({ title, action, children }: SectionProps) => (
   <section>
@@ -169,7 +171,7 @@ export const Section = ({ title, action, children }: SectionProps) => (
       <Heading size="section">{title}</Heading>
       {action && <Act {...action} />}
     </div>
-    {children}
+    <InSection value>{children}</InSection>
   </section>
 );
 

@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.53.1
+
+- a table inside a section has one heading, not two (#91)
+
 ## 0.53.0
 
 - in tables text stands at the start of its column and numbers at the end, in every direction of reading (#90)

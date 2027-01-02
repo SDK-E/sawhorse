@@ -1,4 +1,4 @@
-import type { MouseEvent, ReactNode } from "react";
+import { useContext, type MouseEvent, type ReactNode } from "react";
 import {
   Button as Handle,
   Cell,
@@ -13,7 +13,7 @@ import {
   type SortDescriptor,
 } from "react-aria-components";
 import { Act, type Action } from "./button.tsx";
-import { Section } from "./layout.tsx";
+import { InSection, Section } from "./layout.tsx";
 import { Anchor, useSay, useTheme } from "./provider.tsx";
 import { StatusText, type Status } from "./status.tsx";
 import { Filters } from "./live/filters.tsx";
@@ -143,7 +143,7 @@ export interface TableColumn<Item> {
   end?: boolean;
 }
 export interface TableProps<Item> {
-  /** Above it. Without it: the title of the model. An empty one shows none. */
+  /** Above it. Without it: the title of the model, and none inside a `Section`. An empty one shows none. */
   title?: string;
   /** What is in it, for whoever can't see it. Without it: the title. */
   label?: string;
@@ -245,7 +245,8 @@ const moreOf = ({ limit, more }: Pick<ModelRows<never>, "limit" | "more"> = {}) 
 /** Rows and columns, to compare. */
 export function Table<Item extends { id: string | number }>(props: TableProps<Item>) {
   const own = useSay()(props.of?.of.title ?? "");
-  const { title = own, label = title || own, of, filters } = props;
+  const inside = useContext(InSection);
+  const { title = inside ? "" : own, label = title || own, of, filters } = props;
   const rows = (
     <>
       {of?.filter && filters && <Filters of={of} by={filters} />}

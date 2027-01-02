@@ -1,4 +1,4 @@
-import { Table, ThemeProvider } from "@sdk-e/sawhorse-screens";
+import { Section, Table, ThemeProvider } from "@sdk-e/sawhorse-screens";
 import { FieldKinds, useList, VisitContext } from "@sdk-e/sawhorse-screens/live";
 import { useContext, type ReactNode } from "react";
 import { renderToString } from "react-dom/server";
@@ -90,4 +90,15 @@ test("text stands at the start, numbers and amounts at the end, and the heading 
   const cells = html.match(/<(th|td)\b[^>]*>/g)!.map((one) => one.includes("s-far"));
   // The head, then the row: name, town, what is owed, what was paid, the buttons.
   expect(cells).toEqual([false, false, true, true, false, false, false, true, true, true]);
+});
+
+test("a table is called like its model, and has no second heading inside a section", () => {
+  expect(draw(<Members />)).toMatch(/<h2[^>]*>Members/);
+  const inside = draw(
+    <Section title="Who comes">
+      <Members />
+    </Section>,
+  );
+  expect(count(inside, /<h2/g)).toBe(1);
+  expect(inside).toContain('aria-label="Members"');
 });
