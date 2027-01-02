@@ -22,6 +22,7 @@
   "@sdk-e/sawhorse-money": "0.13.0",
   "@sdk-e/sawhorse-no-robots": "0.1.1",
   "@sdk-e/sawhorse-outgoing-webhooks": "0.1.1",
+  "@sdk-e/sawhorse-pdf": "0.3.1",
   "@sdk-e/sawhorse-people": "0.21.0",
   "@sdk-e/sawhorse-qr-codes": "0.1.1",
   "@sdk-e/sawhorse-sandbox": "0.1.1",
