@@ -17,6 +17,7 @@ They are built on the same two things as the package: React Aria for what one pr
 | The way back after it                                     | `undo-toast.tsx`                                                                                   |
 | Pictures and faces                                        | `image.tsx`, `avatar.tsx`                                                                          |
 | What an agent may do, and what it made                    | `permission-card.tsx`, `ai-content.tsx`, `info-popover.tsx`                                        |
+| Free hours of rooms, courts or people, to press and book     | `booking-calendar.tsx`                                                                             |
 | A list with its detail beside it, a board, a week, a talk | `split-view.tsx` (takes `react-resizable-panels`), `board.tsx`, `week-view.tsx`, `chat-screen.tsx` |
 | What to do with the chosen lines of a list                | `selection-bar.tsx`                                                                                |
 | Movement when something changes                           | `transition.tsx`                                                                                   |

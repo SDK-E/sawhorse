@@ -1,6 +1,7 @@
 import * as K from "@sdk-e/sawhorse-screens";
 import { useState, type ComponentProps, type ReactNode } from "react";
 import { AlertDialog } from "../../examples/alert-dialog.tsx";
+import { BookingCalendar } from "../../examples/booking-calendar.tsx";
 import { Avatar } from "../../examples/avatar.tsx";
 import { Board } from "../../examples/board.tsx";
 import { ChatScreen, type ChatScreenProps } from "../../examples/chat-screen.tsx";
@@ -323,6 +324,43 @@ const Work: Of = ({ t }) => {
   );
 };
 
+const open = ["09:00-19:00"];
+const room = (title: string, ...booked: [day: string, from: string, to: string, whose?: string][]) => ({
+  id: title,
+  title,
+  booked: booked.map(([day, from, to, whose]) => ({
+    from: `2027-01-${day}T${from}:00Z`,
+    to: `2027-01-${day}T${to}:00Z`,
+    title: whose ?? "Taken",
+    ...(whose && { id: `${title}${day}`, mine: true }),
+  })),
+});
+/** Three rooms, with the hours that can be booked. */
+const Booking: Of = ({ t }) => {
+  const [day, setDay] = useState("2027-01-13");
+  const [said, setSaid] = useState("");
+  return (
+    <Around t={t} at="board">
+      <K.Page wide title={t("Practice rooms")}>
+        <BookingCalendar
+          day={day}
+          onDay={setDay}
+          now="2027-01-12T11:20:00Z"
+          hours={{ week: { 1: open, 2: open, 3: open, 4: open, 5: open, 6: ["10:00-13:00"] }, zone: "UTC" }}
+          places={[
+            room("Do", ["13", "10:00", "12:00"], ["14", "09:00", "10:30", t("Violin")]),
+            room("Mi", ["12", "14:00", "16:00"], ["13", "15:00", "17:00", t("Piano")]),
+            room("Sol", ["15", "09:00", "19:00"]),
+          ]}
+          onFree={({ place, from, until }) => setSaid(`${place} ${from} ${until}`)}
+          onBooked={setSaid}
+        />
+        <output>{said}</output>
+      </K.Page>
+    </Around>
+  );
+};
+
 const Week: Of = ({ t }) => (
   <Around t={t} at="board">
     <K.Page wide>
@@ -451,6 +489,7 @@ export const screens: Record<string, Of> = {
   ),
   board: Work,
   week: Week,
+  booking: Booking,
   split: Halves,
   sheet: list("", (t) => <Sheet t={t} />),
   undo: list("", (t) => (

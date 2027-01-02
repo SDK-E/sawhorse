@@ -192,9 +192,12 @@ importers:
         specifier: 1.23.0
         version: 1.23.0(@types/react@19.2.18)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
     devDependencies:
+      '@sdk-e/sawhorse-helpers':
+        specifier: 0.10.1
+        version: 0.10.1(react@19.3.0)
       '@sdk-e/sawhorse-maker':
-        specifier: 0.16.1
-        version: 0.16.1(vite@8.4.5(@types/node@26.6.12))
+        specifier: 0.28.0
+        version: 0.28.0(vite@8.4.5(@types/node@26.6.12))
       '@types/react':
         specifier: ~19.2.0
         version: 19.2.18
@@ -598,9 +601,25 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@sdk-e/sawhorse-maker@0.16.1':
-    resolution: {integrity: sha512-7XRmKwoVpkd3TY56rRbDZf4JgPSmZuQl2FHtso8zQ4cDV2YTGkKfmRQSXORgf2qqB3kap48xnrCZnBoR87Eg5Q==}
+  '@sdk-e/sawhorse-helpers@0.10.1':
+    resolution: {integrity: sha512-fSQIQ373bZeiU/ajIQs6y7q4HsztuBpneqN1lPJkWqWeHhviwjtbl8WoAE+uu/xq4eY67mWzKhgesD6xwCf1yw==}
+    peerDependencies:
+      react: ^19
+    peerDependenciesMeta:
+      react:
+        optional: true
+
+  '@sdk-e/sawhorse-maker@0.28.0':
+    resolution: {integrity: sha512-dzIVULbcAYg1ATR9T3Vy1xnmzc3T9jFvMFcWLj2YfD8S/a22sBGk9d2y+4F+fw3rXqvgs4AhjxFXCfXSSR+lRg==}
     hasBin: true
+
+  '@sindresorhus/slugify@4.0.1':
+    resolution: {integrity: sha512-DsuqdYRMBj9zcLBQ6m0KrkrWi8PuxXcPlO7CEjrhCOZWt8JPEMCuD3LD3FOgET/sHqgOE++xvkZI0HONqFyaug==}
+    engines: {node: '>=22'}
+
+  '@sindresorhus/transliterate@3.1.0':
+    resolution: {integrity: sha512-xSMZIoi9tqXNXNdcJWdvVSiNmFiHnE8PjlV9Yb0I33zX2UrbNooiVpOdAvEjdrYYLLUEnvvqCnm+wTyU12wDng==}
+    engines: {node: '>=22'}
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
@@ -787,6 +806,10 @@ packages:
   csstype@3.2.4:
     resolution: {integrity: sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ==}
 
+  culori@4.0.2:
+    resolution: {integrity: sha512-1+BhOB8ahCn4O0cep0Sh2l9KCOfOdY+BXJnKMHFFzDEouSr/el18QwXEMRlOj9UY5nCeA8UN3a/82rUWRBeyBw==}
+    engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
+
   detect-libc@2.1.2:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
@@ -796,6 +819,13 @@ packages:
 
   es-module-lexer@2.3.2:
     resolution: {integrity: sha512-poHGpORABojJJucnV9KbOavETW8lBVnphkW77ER5/BQ5Fz7oXSoCNek7IH3vR5nRjdsEz926ibFYX8KtLQmdyw==}
+
+  es-toolkit@1.54.0:
+    resolution: {integrity: sha512-FJGi3boRWj37yPXkjLxSJnz0NZoDrBZbmWFz1EBu4bi57oeiOubUrucPwm4TEF4z5G4RIfD28utqMrXa/evTNQ==}
+
+  escape-string-regexp@5.0.0:
+    resolution: {integrity: sha512-/veY75JbMK4j1yjvuUxuVsiS/hr/4iHs9FTT6cgTexxdE0Ly/glccBAkloH/DofkjRbZU3bnoj38mOmhkZ0lHw==}
+    engines: {node: '>=12'}
 
   estree-walker@3.0.3:
     resolution: {integrity: sha512-7RUKfXgSMMkzt6ZuXmqapOurLGPPfgj6l9uRZ7lRGolvk0y2yocc35LdcxKC5PQZdn2DMqioAQ2NoWcrTKmm6g==}
@@ -813,10 +843,19 @@ packages:
       picomatch:
         optional: true
 
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
+
   fsevents@2.3.3:
     resolution: {integrity: sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==}
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
+
+  ibantools@4.5.4:
+    resolution: {integrity: sha512-6jX1gh4aH6XH+o0ey+wtkMTzkcvsEta7DakIOZSng9voZYpMw3U+gK1+tZChk3aRcPcloEt0NOzksjaRZiqXbw==}
+
+  libphonenumber-js@1.13.19:
+    resolution: {integrity: sha512-8M4x3urCocM+QsOy5jX4GQkWFBMCBQEw9GUO8ydnWmeiZhRV9cRLFAnDR/dkwEnlJWNGfe8sBL2/xaAiOf4yNw==}
 
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
@@ -1023,6 +1062,9 @@ packages:
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
 
+  stdnum@1.17.5:
+    resolution: {integrity: sha512-pKUxn/2XqJ5IGuYbx5KwMKoVX4O7sftim2wvSU1qTtsZl2rebIuon3R/ZFQFuc0RF/dKac4Ewwq/PFJwfmvSnQ==}
+
   tinybench@6.2.6:
     resolution: {integrity: sha512-0VTuwLCnhglnPcrN1N4QAE2OIjYP25YJy6/o5YEYG6I9vrJ+z60WX4tLgozOyxo4M5P0XwLO/SnwPfH+mlR/Yg==}
     engines: {node: '>=20.0.0'}
@@ -1038,6 +1080,10 @@ packages:
   tinypool@2.2.0:
     resolution: {integrity: sha512-jBrmx4lYmaC9k/mgPbylxs7kBUxHtD8256up+HjLaDFfXScKJQyil+SWXSvhAtT7XHo+yTVlpB81PGmHP8oLSQ==}
     engines: {node: ^20.0.0 || >=22.0.0}
+
+  tokenx@2.4.0:
+    resolution: {integrity: sha512-5Sb4cg+dCGBW4/BukSgVmj0cnygV4xRWtiO2jfKiQLEqgMZ8eINcXop38Zli8/BAKmvuBsrviC06vlkBnY/xuA==}
+    hasBin: true
 
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
@@ -1341,7 +1387,20 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@sdk-e/sawhorse-maker@0.16.1(vite@8.4.5(@types/node@26.6.12))':
+  '@sdk-e/sawhorse-helpers@0.10.1(react@19.3.0)':
+    dependencies:
+      '@sindresorhus/slugify': 4.0.1
+      culori: 4.0.2
+      es-toolkit: 1.54.0
+      fflate: 0.8.4
+      ibantools: 4.5.4
+      libphonenumber-js: 1.13.19
+      stdnum: 1.17.5
+      tokenx: 2.4.0
+    optionalDependencies:
+      react: 19.3.0
+
+  '@sdk-e/sawhorse-maker@0.28.0(vite@8.4.5(@types/node@26.6.12))':
     dependencies:
       '@types/node': 26.6.12
       oxfmt: 0.84.0
@@ -1367,6 +1426,13 @@ snapshots:
       - svelte
       - vite
       - vite-plus
+
+  '@sindresorhus/slugify@4.0.1':
+    dependencies:
+      '@sindresorhus/transliterate': 3.1.0
+      escape-string-regexp: 5.0.0
+
+  '@sindresorhus/transliterate@3.1.0': {}
 
   '@swc/helpers@0.5.24': {}
 
@@ -1479,11 +1545,17 @@ snapshots:
 
   csstype@3.2.4: {}
 
+  culori@4.0.2: {}
+
   detect-libc@2.1.2: {}
 
   diff@10.0.1: {}
 
   es-module-lexer@2.3.2: {}
+
+  es-toolkit@1.54.0: {}
+
+  escape-string-regexp@5.0.0: {}
 
   estree-walker@3.0.3:
     dependencies:
@@ -1495,8 +1567,14 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
+  fflate@0.8.4: {}
+
   fsevents@2.3.3:
     optional: true
+
+  ibantools@4.5.4: {}
+
+  libphonenumber-js@1.13.19: {}
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -1703,6 +1781,8 @@ snapshots:
 
   std-env@4.3.0: {}
 
+  stdnum@1.17.5: {}
+
   tinybench@6.2.6: {}
 
   tinyexec@1.6.0: {}
@@ -1713,6 +1793,8 @@ snapshots:
       picomatch: 4.0.7
 
   tinypool@2.2.0: {}
+
+  tokenx@2.4.0: {}
 
   tslib@2.9.1: {}
 

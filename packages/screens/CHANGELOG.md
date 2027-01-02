@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.45.0
+
+- An example to copy: the free hours of rooms, courts or people, to press and book (#79)
+
 ## 0.44.1
 
 - light-dark() in the CSS of a project keeps its colors in a built project (#78)
