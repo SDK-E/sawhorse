@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.78.0
+
+- pages that wait and recover by themselves, and helpers for forms, models, words, colors and files (#134)
+
 ## 0.77.0
 
 - helpers for calendars, tax, currencies and units (#133)

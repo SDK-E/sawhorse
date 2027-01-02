@@ -30,7 +30,10 @@ export {
   useAction,
   useSay,
   usePath,
+  useSearchParam,
   useSearchParams,
+  LoadState,
+  type LoadStateProps,
   useWriter,
   Value,
   type ActionFormProps,
@@ -55,10 +58,11 @@ export {
 } from "@sdk-e/sawhorse-files/react";
 
 type With = NonNullable<NonNullable<Parameters<Model["list"]>[0]>["with"]>;
-/** The records of a model that this person may see, with what `with` brings along. It changes by itself when anybody changes one. */
+/** The records of a model that this person may see, with what `with` brings along. It changes by itself when anybody changes one. `{ inAddress: true }` keeps in the address how somebody sorts and filters it. */
 export const useList = useRows as <F extends z.ZodRawShape, const W extends With = {}>(
   model: Model<F>,
   options?: Parameters<typeof model.list<W>>[0],
+  kept?: { inAddress?: boolean },
 ) => Omit<Listed<Model<F>>, "rows"> & { rows: Awaited<ReturnType<typeof model.list<W>>> };
 
 type Open<T> = { [K in keyof T]: T[K] | undefined };

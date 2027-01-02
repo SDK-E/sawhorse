@@ -52,6 +52,15 @@ export interface PageRequest {
   answer: Answer;
 }
 
+/** There is nothing, or not for this visitor. `useAsk` in a browser counts the same ones as null. */
+const NOTHING = [400, 401, 403, 404, 410, 422];
+/** A wrong question is most likely a mistake in the page, so the log has it. */
+async function tellOf(path: string, answer: Response): Promise<null> {
+  if (answer.status === 400)
+    warnOnce(`${path} asked what is refused: ${await answer.text()}`, `400 ${path}`);
+  return null;
+}
+
 /** What a page asks for while it is drawn, each with the request that asked for the page. */
 export const visits = new WeakMap<Request, Request>();
 
@@ -77,6 +86,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
     const request = new Request(new URL(address, url), { headers });
     visits.set(request, asked);
     const answer = await paper.answer(request);
+    if (NOTHING.includes(answer.status)) return tellOf(paper.path, answer);
     if (!answer.ok) throw new Error(`${address} says ${answer.status}`);
     const models = answer.headers.get("x-models");
     if (models?.includes(",")) from[address] = models;

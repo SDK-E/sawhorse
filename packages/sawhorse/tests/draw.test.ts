@@ -1,5 +1,5 @@
 import { formatDateTime, pluralize, timeAgo, today } from "@sdk-e/sawhorse-helpers";
-import { useAsk, useList } from "@sdk-e/sawhorse-screens/live";
+import { LoadState, useAsk, useList } from "@sdk-e/sawhorse-screens/live";
 import { model, field } from "@sdk-e/sawhorse-core";
 import { createElement, type ReactElement } from "react";
 import { expect, it } from "vitest";
@@ -192,6 +192,36 @@ it("does not draw a page inside a page", async () => {
   const { html } = await drawPage(new Request("http://here/"), paper);
   expect(drawn).toBe(1);
   expect(html).toContain('<div id="root"></div>');
+});
+
+const One = () =>
+  createElement(LoadState<{ name: string } | null | undefined>, {
+    of: useAsk<{ name: string }>("/api/actions/one"),
+    children: ({ name }) => createElement("p", null, name),
+  });
+const visit = async (answer: () => Response) => {
+  const { html, missing } = await drawPage(new Request("http://here/"), {
+    name: "Here",
+    languages: ["en"],
+    script: "/a.js",
+    path: "/",
+    draw: async () =>
+      createDraw({
+        pages: [{ path: "/", load: async () => ({ default: One }) }],
+        frames: {},
+        kinds: {},
+        languages: ["en"],
+        words: [],
+      }),
+    answer: async () => answer(),
+  });
+  return [missing, /nothing at this address|Ada|Loading/.exec(html)?.[0]];
+};
+const refused = (status: number) => () => Response.json({ error: {} }, { status });
+it("says 404 for a page whose one record isn't there, and keeps quiet about a server that is out of breath", async () => {
+  expect(await visit(() => Response.json({ name: "Ada" }))).toEqual([false, "Ada"]);
+  expect(await visit(refused(404))).toEqual([true, "nothing at this address"]);
+  expect(await visit(refused(503))).toEqual([false, "Loading"]);
 });
 
 const Told = () =>

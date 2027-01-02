@@ -80,7 +80,7 @@ export default function Read({ params: { slug } }: { params: { slug: string } })
 }
 ```
 
-`description` is what stands under the title in a search. `<NotFound />` says that there is nothing here, and the server answers 404. `<title>`, `<meta>` and `<link>` may stand anywhere: they go where they belong. `useAsk("/api/actions/prices")` gives what an address of the server answers, `undefined` until it is known, and is in the drawn page too. An empty address asks for nothing. It is asked for once; `useAsk(path, { again: [order, payment] })` asks again when somebody changes a record of these models, so the numbers on a page stay right. The answer before stays until then, and while changes keep coming it is asked for once a second at most. Only addresses under `/api` answer while a page is drawn, never another page, and one page may ask for 300 things: past that it is sent undrawn, and the log says which address was the last.
+`description` is what stands under the title in a search. `<NotFound />` says that there is nothing here, and the server answers 404. `<title>`, `<meta>` and `<link>` may stand anywhere: they go where they belong. `useAsk("/api/actions/prices")` gives what an address of the server answers: `undefined` until it is known, `null` when there is nothing or it isn't for this person. It is in the drawn page too. An empty address asks for nothing. It is asked for once; `useAsk(path, { again: [order, payment] })` asks again when somebody changes a record of these models, so the numbers on a page stay right. The answer before stays until then, and while changes keep coming it is asked for once a second at most. Only addresses under `/api` answer while a page is drawn, never another page, and one page may ask for 300 things: past that it is sent undrawn, and the log says which address was the last.
 
 ## An address with nothing behind it
 
@@ -99,6 +99,33 @@ export default () => (
 
 For a record that is gone, a page can show the same one: `import Gone from "../not-found.tsx"`, and `return <Gone />`.
 
+## Until it is here
+
+What a page asks for is on its way, here, empty, or refused. `LoadState` draws what belongs to each, and your own code only meets what is here:
+
+```tsx
+import { LoadState, Page, useList, useRecord } from "sawhorse/react";
+import { order } from "../../models/order.ts";
+import { line } from "../../models/line.ts";
+
+export default function Order({ params }: { params: { id: string } }) {
+  const lines = useList(line, { where: { order: params.id } });
+  return (
+    <LoadState of={useRecord(order, params.id)} title="Your order">
+      {(order) => (
+        <Page title={order.name}>
+          <LoadState of={lines} empty="Nothing in it yet.">
+            {(rows) => rows.map(({ id, name }) => <p key={id}>{name}</p>)}
+          </LoadState>
+        </Page>
+      )}
+    </LoadState>
+  );
+}
+```
+
+`of` is what `useRecord`, `useAsk` or `useList` gave. Where one thing isn't there and you say no `empty`, the page is `<NotFound />` with status 404, so for a small part of a page say `empty`. A list that was refused says why, with a button to try again. `Table` and `List` take `empty` themselves.
+
 ## What only a browser has
 
 `window`, `document` or the size of the screen belong in `useEffect` or in a press. A page that asks for it while it is drawn arrives empty and is drawn in the browser; the server's output says which one, once. What differs between the two, such as the hour in another country, is drawn anew in the browser.
@@ -113,11 +140,13 @@ All from `"sawhorse/react"`.
 | `<NotFound>` | instead of a page, for a record that is gone |
 | `<Chat agent label suggestions>` | a conversation: it shows what the agent does, asks before what needs a yes, can be stopped or told more, and goes on after a reload. `suggestions` are questions to press instead of writing |
 | `useRecord(model, id)` | one record: `undefined` until it is here, `null` when there is none. `useRecord(model, { name })` finds it by its fields. More hooks: `sawhorse docs helpers` |
-| `useList(model, { where, with, order, limit })` | `{ rows, loading, error, more, sort, filter }` for a list of your own, and all of it for `<Table of={…}>`: the records this person may see, always as they are now, also after the phone was without a net. Parts of a page that show the same list ask for it once. It brings 100, or your `limit`. Are there more, then `more()` brings the next ones, and at the end it is `undefined`: `<List more={tools.more}>` draws the button. With `limit: Infinity`, or any above 500, all of them come one piece after the other, and `loading` is true until the last is there: wait for it before you use them. Above 50,000 you get an `error`. For a sum or a count, ask for `useGroups` and not for the records. `where: { id: ids }` may name thousands. `sort("-born")` orders them anew, and `filter({ name: { has: "an" } })` shows some, for buttons of your own. See `sawhorse docs models` |
+| `useList(model, { where, with, order, limit })` | `{ rows, loading, error, more, sort, filter }` for a list of your own, and all of it for `<Table of={…}>`: the records this person may see, always as they are now, also after the phone was without a net. `useList(tool, {}, { inAddress: true })` keeps in the address how somebody sorts and filters: it is still so after a reload and on the way back, and the address can be sent to others. Parts of a page that show the same list ask for it once. It brings 100, or your `limit`. Are there more, then `more()` brings the next ones, and at the end it is `undefined`: `<List more={tools.more}>` draws the button. With `limit: Infinity`, or any above 500, all of them come one piece after the other, and `loading` is true until the last is there: wait for it before you use them. Above 50,000 you get an `error`. For a sum or a count, ask for `useGroups` and not for the records. `where: { id: ids }` may name thousands. `sort("-born")` orders them anew, and `filter({ name: { has: "an" } })` shows some, for buttons of your own. See `sawhorse docs models` |
 | `useGroups(model, { by, sum, where, zone })` | `{ groups, loading, error }`: counts and sums of the records this person may see, added up in the database and always as they are now. `useGroups(sale, { by: "paidOn:month", sum: "price" })`. A chart draws them, see `sawhorse docs charts`. What `by` and `sum` may be: `sawhorse docs models` |
 | `<History of id who>` | what became of a record, and who did it. See `sawhorse docs models` |
 | `<ActionForm action values hidden onDone>` | the form of an action, made from its `inputSchema`. What the server refuses stands at its field. `values={{ boat: id }} hidden={["boat"]}` sends what the page knows already |
-| `<Table of columns actions href>` | the rows of `useList`, and a button for the next ones when there are more than 100. A press on the head of a column sorts by it. `filters={["name", "kind"]}` puts fields above it: a text is searched in, one of a few is picked, days and numbers go from one to another. All of it is asked of the server, so it counts for every record, not only for those on the page. What `where` decides can't be filtered away. With a `limit` of your own there is no button and no sorting, until you say `more={tools.more}`. `columns={["name", "price"]}` picks some. `actions={[changeTool, removeTool]}` stand in each row and open their form with what is there; each takes the `id`. As a function they differ: `actions={(tool) => (tool.out ? [] : [lendTool])}` |
+| `<Table of columns actions href>` | the rows of `useList`, and a button for the next ones when there are more than 100. A press on the head of a column sorts by it. `filters={["name", "kind"]}` puts fields above it: a text is searched in, one of a few is picked, days and numbers go from one to another. All of it is asked of the server, so it counts for every record, not only for those on the page. What `where` decides can't be filtered away. With a `limit` of your own there is no button and no sorting, until you say `more={tools.more}`. `columns={["name", "price"]}` picks some. `actions={[changeTool, removeTool]}` stand in each row and open their form with what is there; each takes the `id`. As a function they differ: `actions={(tool) => (tool.out ? [] : [lendTool])}`. `forMany={[removeTool]}` is for several at once: a tick before each row, and these below them. The form is filled in once, and the action runs for one `id` after the other until one is refused; that one and those after it stay ticked |
+| `<SortableList label items onMove>` | lines one puts in an order, with a mouse, a finger or the keys: `<SortableList label="Steps" items={steps} onMove={(ids) => order.run({ ids })}>{(step) => <ListItem key={step.id} id={step.id} title={step.name} />}</SortableList>`. The action keeps the place of each in a field of its own |
+| `<LoadState of title empty>` | what was asked for once it is here, see above |
 | `useWriter()` | writes a value as people read it: `write(price, "money", "EUR")`, `write("2027-05-01")` |
 | `<FieldOf field value onChange error>` | one field of such a form, for a form of your own: `field` is `{ name, label, type }` |
 | `useAction(action)` | `{ run, loading, status, error }` for a button of your own, below |
@@ -126,6 +155,7 @@ All from `"sawhorse/react"`.
 | `<Waiting>` | all that waits for this person's yes, with the buttons, also as somebody with a role. Nothing while nothing waits |
 | `usePath()` | the path of the page, such as `/orders/7`, also while the server draws it: for a layout that shows some pages to everybody |
 | `useSearchParams()` | what stands after the question mark, also while the server draws the page: on `/orders?town=Lyon`, `useSearchParams().get("town")` is `"Lyon"`. With `location.search` the page would arrive without it |
+| `useSearchParam("town", "")` | one value in the address, to read and to write: `const [town, setTown] = …`. For tabs, filters and searches that should still be there after a reload. A number stays a number: `useSearchParam("page", 1)` |
 | `ask(path, body)` | asks an address of the server; without `body` it reads. An error has the server's words |
 | `AppShell` `Column` `Row` `Section` `Card` `Heading` `Text` | to lay out |
 | `List` `ListItem` `Table` `DescriptionList` `EmptyState` `StatusText` `Banner` | to show |

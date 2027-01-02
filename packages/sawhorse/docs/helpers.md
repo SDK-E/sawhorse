@@ -92,6 +92,35 @@ For deadlines: `addWorkingDays(today(), 10, { holidays })`, `isWorkingDay`, `wor
 
 All but the first two come from `sawhorse`.
 
+## For models and logs
+
+| | |
+|---|---|
+| `estimateTokens(text)` | about how many tokens it is, for any model. Close enough to decide what fits, not to pay by |
+| `truncateTokens(text, 2000)` | its beginning that fits, cut between words |
+| `chunkText(text, { tokens: 400, overlap: 40 })` | pieces to search in, cut between paragraphs or sentences where that is possible |
+| `toMarkdownTable(rows)` | records as a table, which a model reads better than JSON and with fewer tokens |
+| `redact(text)` | takes out mail addresses, phone numbers, bank accounts, cards and keys, for a log or a model that needn't know them |
+| `await measure("import", () => work())` | does it, and writes in the log how long it took |
+
+An answer with a form of its own needs no helper: an agent with `output` gives it, see [agents](agents.md).
+
+## Words, colors and files
+
+| | |
+|---|---|
+| `bestMatch(typed, names)` | the one somebody most likely meant, for "did you mean". `similarity(one, other)` says how alike two are |
+| `searchList(names, typed)` | those of a list on the page in which all typed words stand, without regard to capitals and accents |
+| `highlight(text, typed)`, `linkify(text)` | a text in pieces, so that a page can mark what was searched for, or make links of addresses |
+| `stripHtml(html)`, `wordCount(text)`, `readingTime(text)` | the words of a page, how many, and how many minutes they take |
+| `mask(account)`, `uniqueName("Plan", names)` | only the end of it: `•••• 0189`. A name that isn't taken yet: `Plan 2` |
+| `readableTextColor(color)`, `isReadable(text, behind)` | black or white on a color a customer chose, and whether people can read one on the other |
+| `colorScale(color)`, `lighten`, `darken`, `mixColors` | all shades of one color, from 50 to 950, and colors beside it |
+| `colorFor(name)` | always the same color for the same name, such as behind somebody's initials |
+| `await zipFiles({ "a.txt": text })`, `unzipFiles(zip)` | several files in one, and out again. What would become too large is refused before it is opened |
+| `await resizeImage(photo, { width: 1600 })` | makes a photo smaller in the browser before it is sent: some hundred KB in place of 6 MB |
+| `safeFileName(title)` | a name that every computer takes for a file |
+
 ## On a page
 
 From `sawhorse/react`:
@@ -100,14 +129,24 @@ From `sawhorse/react`:
 |---|---|
 | `useRecord(bed, id)`, `useRecord(bed, { name })` | one record, always as it is now. `undefined` until it is here, `null` when there is none |
 | `useForm({ name: "", news: true })` | fields of a form you draw yourself: `<input {...form.bind("name")} />`, `form.values`, `form.isChanged`, `form.reset()`. `<ActionForm>` needs none of it |
+| `useAutosave(draft, (draft) => ask("/api/actions/save-draft", draft))` | saves once somebody pauses, and what is left when they go. `state` is `saved`, `waiting`, `saving` or `failed`. Use `ask`, which throws what went wrong; `run` of `useAction` doesn't |
+| `useLeaveWarning(form.isChanged, "Leave without saving?")` | asks before something unsaved is left, by a link or by closing the page |
+| `useSteps(["who", "when", "pay"])` | a form in steps: `step`, `next`, `back`, `isLast`, and `number` of `count` to show |
+| `useUndo(drawing)` | `{ value, set, undo, redo, canUndo, canRedo }` |
 | `useCopy()` | `{ copied, copy }`: copies, and says so for two seconds |
 | `useNow()`, `useToday()` | this minute, and today where the reader is. They go on by themselves |
 | `useDebounce(text, 300)` | what was typed, once it stands still |
 | `useLocalStorage("side", "left")` | a value this browser keeps, in all its tabs |
+| `useSessionStorage("answer", "")` | a value this tab keeps, also through a reload |
 | `useShortcut("mod+k", open)` | `mod` is ⌘ on a Mac and Ctrl elsewhere |
 | `useInfiniteScroll(list.more)` | give it as `ref` to an element behind the last one |
 | `useSelection(ids)` | which ones of a list are chosen |
-| `useIsMobile()`, `useOnline()` | a narrow screen, and whether there is a connection |
+| `const [ref, isVisible] = useVisible()` | whether an element is in sight |
+| `const [ref, { width }] = useSize()` | how large it is, for what CSS can't do |
+| `useInterval(next, isPlaying ? 5000 : undefined)` | again and again, until the page is left |
+| `useIsMobile()`, `useMediaQuery("(hover: none)")`, `useOnline()` | a narrow screen, any other question of CSS, and whether there is a connection |
+| `shareLink({ title, url })` | opens what the phone offers to send it on, or copies it |
+| `downloadFile("plan.png", picture)` | gives somebody a file that the page made. From `sawhorse/helpers` |
 
 ## Find what you wrote by hand
 
