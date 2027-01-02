@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.42.0
+
+- loading states, lists in the address, several rows at once, lists to reorder (#74)
+
 ## 0.41.0
 
 - one record on a page with useRecord (#73)

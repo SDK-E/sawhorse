@@ -492,6 +492,51 @@ export const styles = `
 :is(.s-list, .s-table) :is([data-hovered], [data-href]) {
   cursor: pointer;
 }
+.s-table .s-pick {
+  width: 36px;
+  padding-inline: 0 10px;
+  text-align: start;
+}
+.s-table .s-pick + * {
+  padding-inline-start: 0;
+  font-weight: var(--s-strong);
+  text-align: start;
+}
+.s-pick label {
+  display: grid;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.s-many {
+  position: sticky;
+  z-index: 2;
+  bottom: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--s-border);
+  border-radius: var(--s-field-radius);
+  background: var(--s-background);
+}
+.s-handle {
+  margin-inline-start: -8px;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: var(--s-muted);
+}
+.s-list [draggable="true"] {
+  cursor: grab;
+}
+.s-list [data-dragging] {
+  opacity: 0.4;
+}
+.s-list .react-aria-DropIndicator[data-drop-target] {
+  outline: 1px solid var(--s-accent);
+}
 .s-facts {
   display: grid;
   gap: 10px;
@@ -760,7 +805,16 @@ export const styles = `
     padding: 11px 0;
     border-bottom: 1px solid var(--s-border);
   }
-  .s-table td::before {
+  .s-table tr:has(> .s-pick) {
+    position: relative;
+    padding-inline-start: 36px;
+  }
+  .s-table .s-pick {
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-start: 0;
+  }
+  .s-table td:not(.s-pick)::before {
     content: attr(data-label);
     display: inline-block;
     min-width: 7.2em;

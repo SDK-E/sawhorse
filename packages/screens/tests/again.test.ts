@@ -132,3 +132,23 @@ test("a page asks for nothing that it brought, until somebody changes it", async
   for (const stop of stops) stop();
   await vi.advanceTimersByTimeAsync(20);
 });
+
+test("a refusal is null, and while nothing has come yet a broken network is asked again by itself", async () => {
+  let status = 500;
+  vi.stubGlobal("fetch", async () => {
+    asked += 1;
+    return status === 200 ? Response.json({ open }) : new Response("{}", { status });
+  });
+  const shown: unknown[] = [];
+  const stop = renew("/api/numbers", [], true, (said) => shown.push(said));
+  await vi.advanceTimersByTimeAsync(1900);
+  expect([asked, shown]).toEqual([1, []]);
+  await vi.advanceTimersByTimeAsync(200);
+  expect(asked).toBe(2);
+  status = 404;
+  await vi.advanceTimersByTimeAsync(4100);
+  expect([asked, shown]).toEqual([3, [null]]);
+  await vi.advanceTimersByTimeAsync(600_000);
+  expect(asked).toBe(3); // it isn't there, and asking again doesn't bring it
+  stop();
+});

@@ -6,12 +6,12 @@ export { AppShell } from "./layout.tsx"; // for: internal tool, habit tracker
 export { Column, Row } from "./layout.tsx"; // for: website, internal tool
 export { Section, Card } from "./layout.tsx"; // for: website, internal tool
 export { Heading, Text } from "./text.tsx"; // for: website, internal tool
-export { Button, ConfirmButtons } from "./button.tsx"; // for: online shop, habit tracker
-export { Menu } from "./button.tsx"; // for: online shop, habit tracker
+export { Button, ConfirmButtons, Menu } from "./button.tsx"; // for: online shop, habit tracker
 export { Sheet } from "./overlay.tsx"; // for: booking site, internal tool
 export { StatusText } from "./status.tsx"; // for: online shop, habit tracker
 export { Banner, EmptyState } from "./status.tsx"; // for: online shop, habit tracker
 export { List, ListItem } from "./list.tsx"; // for: online shop, habit tracker
+export { SortableList } from "./sortable.tsx"; // for: household, internal tool
 export { Table } from "./list.tsx"; // for: internal tool, online shop
 export { DescriptionList } from "./list.tsx"; // for: internal tool, online shop
 export { TextField, NumberField, DatePicker } from "./fields.tsx"; // for: booking site, household

@@ -1,6 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { VisitContext, type Drawn } from "../visit.ts";
-import { ask, asking, listen } from "./client.ts";
+import { ask, AskError, asking, isNothing, listen } from "./client.ts";
 
 /** How long a page rests between two answers while changes keep coming, in milliseconds: briefly at first, so that one's own next press is seen at once. */
 const [BRIEFLY, AT_MOST] = [125, 1000];
@@ -30,39 +30,52 @@ export function inTurns(work: () => Promise<void>): { now: () => void; stop: () 
   return { now, stop };
 }
 
-/** Asks an address, and again when a record of these models is changed. An answer that fails leaves the one before. */
+/** Asks an address, and again when a record of these models is changed. A refusal is null. When the network breaks, the answer before stays. */
 export function renew<T>(
   path: string,
   again: readonly string[],
   now: boolean,
-  keep: (said: T) => void,
+  keep: (said: T | null) => void,
   since?: number,
 ): () => void {
   let here = true;
+  let [isKnown, wait] = [!now, 2000];
+  let later: ReturnType<typeof setTimeout> | undefined;
   const load = inTurns(() =>
     ask<T>(path)
       .then((said) => here && keep(said))
       .then(
-        () => {},
-        () => {},
+        () => void (isKnown = true),
+        (error: unknown) => {
+          if (!here) return;
+          if (!(error instanceof AskError) || !isNothing(error.status)) {
+            // Nothing to show yet: it asks again by itself, less and less often.
+            if (!isKnown) later = setTimeout(load.now, wait);
+            wait = Math.min(wait * 2, 60_000);
+            return;
+          }
+          if (error.status === 400) console.error(`useAsk("${path}"): ${error.message}`);
+          keep(null);
+        },
       ),
   );
   if (now) load.now();
   const stops = again.map((name) => watch(name, load.now, since));
   return () => {
     here = false;
+    clearTimeout(later);
     load.stop();
     for (const stop of stops) stop();
   };
 }
 
-/** What an address of the server answers, for a page: undefined until it is known, or when it was refused. An empty one asks for nothing, such as while nobody is chosen yet. `again` names the models it is made from: when somebody changes one of their records, it is asked for again. */
+/** What an address of the server answers, for a page. Undefined: not here yet. Null: there is nothing, or not for them. An empty one asks for nothing, such as while nobody is chosen yet. `again` names the models it is made from: when somebody changes one of their records, it is asked for again. */
 export function useAsk<T>(
   path: string,
   { again = [] }: { again?: readonly { name: string }[] } = {},
-): T | undefined {
+): T | null | undefined {
   const { known, drawn } = useContext(VisitContext);
-  const first = path ? (known(path) as T | undefined) : undefined;
+  const first = path ? (known(path) as T | null | undefined) : undefined;
   const [said, setSaid] = useState(first);
   const names = again.map(({ name }) => name).join(",");
   useEffect(() => {

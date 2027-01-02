@@ -46,8 +46,14 @@ export const secondTry: Record<
 /** A refusal in the server's own words, and which fields it is about. */
 export class AskError extends Error {
   readonly details: readonly { path: string | readonly string[]; message: string }[];
-  constructor(message: string, details: unknown) {
+  /** Which refusal it is, such as `not_found`. */
+  readonly code: string;
+  /** As HTTP counts them: 404. */
+  readonly status: number;
+  constructor(message: string, details: unknown, code = "", status = 0) {
     super(words.say(message));
+    this.code = code;
+    this.status = status;
     const all: AskError["details"] = Array.isArray(details) ? details : [];
     this.details = all.map((one) => ({ ...one, message: words.say(one.message) }));
   }
@@ -93,8 +99,13 @@ export const ask: Ask = async (path, body, seen, headers) => {
   const { code, message, details } = said?.error ?? {};
   const more = headers ? undefined : await answerTo(code, details);
   if (more) return ask(path, body, seen, more);
-  throw new AskError(message ?? `The server said ${response.status}.`, details);
+  const { status } = response;
+  throw new AskError(message ?? `The server said ${status}.`, details, code, status);
 };
+
+/** Whether the server has nothing to give for this, to this person: it isn't there, isn't for them, or the question is wrong. Asking again changes nothing, unlike with a broken network. */
+export const isNothing = (status: number): boolean =>
+  [400, 401, 403, 404, 410, 422].includes(status);
 
 /** Hears what the server tells. The browser opens a broken line again, but not one that was refused, as while the server is being replaced. */
 export function listen(path: string, hear: (said: any) => void, lost?: () => void): () => void {

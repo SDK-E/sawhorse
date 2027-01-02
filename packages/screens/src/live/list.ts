@@ -1,5 +1,6 @@
 import { useContext, useEffect, useMemo, useState } from "react";
 import { VisitContext, type Drawn } from "../visit.ts";
+import { useSearchParam } from "../address.ts";
 import { ask } from "./client.ts";
 import { inTurns, isStill, watch } from "./watch.ts";
 
@@ -18,6 +19,8 @@ export interface Listed<M extends Readable = Readable> {
   /** True until all that was asked for is there. Before that, `rows` may be a part of it. */
   loading: boolean;
   error: Error | undefined;
+  /** Asks once more, such as after an error. Changes come by themselves. */
+  reload: () => void;
   /** Brings the next ones. Undefined when these are all. */
   more: (() => void) | undefined;
   /** How they are ordered now: `"name"`, or `"-born"`. */
@@ -49,7 +52,12 @@ const MOST = 50_000;
 export const useList = <M extends Readable>(
   model: M,
   given: NonNullable<Parameters<M["list"]>[0]> = {},
-): Listed<M> => useListed(model, given, true)[0];
+  { inAddress = false }: ListKept = {},
+): Listed<M> => useListed(model, given, true, inAddress)[0];
+export interface ListKept {
+  /** How somebody sorts and filters it stands in the address: it is still so after a reload and on the way back, and the address can be sent to others. */
+  inAddress?: boolean;
+}
 
 /** What tells one record: its id, or the fields that fit. Undefined, or a field without a value: it isn't known yet. */
 export type Which<M extends Readable> =
@@ -82,21 +90,23 @@ function useListed<M extends Readable>(
   model: M,
   given: NonNullable<Parameters<M["list"]>[0]>,
   isWanted: boolean,
+  isInAddress = false,
 ): [Listed<M>, isOfThis: boolean] {
   const { name } = model;
-  const { options, ...asked } = useAsked(given);
+  const { options, ...asked } = useAsked(name, given, isInAddress);
   const { limit, skip = 0 } = options as { limit?: number; skip?: number };
   const size = Math.min(limit ?? 100, PIECE);
   const asks = limit === undefined ? options : { ...options, limit: size };
   const address = listOf(name, asks);
   const visit = useContext(VisitContext);
-  const known = (isWanted ? visit.known(address) : undefined) as Row<M>[] | undefined;
+  const known = ((isWanted && visit.known(address)) || undefined) as Row<M>[] | undefined;
   const [seen, setSeen] = useState<Seen<Row<M>>>(
     known ? { parts: [known], address } : { parts: [] },
   );
   const [pressed, setPressed] = useState({ address, times: 1 });
   const times = pressed.address === address ? pressed.times : 1;
   const wanted = times * (limit ?? size);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
     if (!isWanted) return;
     const at = (part: number) =>
@@ -104,25 +114,41 @@ function useListed<M extends Readable>(
     const keep = (next: Partial<Seen<Row<M>>>) =>
       setSeen((before) => ({ parts: before.parts, address, ...next }));
     const before = seen.address === address ? seen.parts.length : 0;
-    const isThere = isEnough(known, size, wanted);
+    const isThere = tries === 0 && isEnough(known, size, wanted);
     return follow(name, { at, size, wanted, before, isThere, drawn: visit.drawn }, keep);
-  }, [address, name, wanted, isWanted]);
+  }, [address, name, wanted, isWanted, tries]);
   const { rows, loading, isMore } = useRows(seen, size, wanted, limit);
   const more = isMore && !loading ? () => setPressed({ address, times: times + 1 }) : undefined;
-  const listed = { of: model, rows, loading, error: seen.error, more, limit, ...asked };
+  const reload = () => setTries((before) => before + 1);
+  const listed = { of: model, rows, loading, error: seen.error, reload, more, limit, ...asked };
   return [listed, seen.address === address];
 }
 /** What the page asks for, and what somebody made of it since by sorting and filtering. */
-function useAsked(given: { order?: string; where?: Filters }) {
+function useAsked(name: string, given: { order?: string; where?: Filters }, isInAddress: boolean) {
   const { where = {} } = given;
-  const [order, sort] = useState(given.order);
-  const [filters, filter] = useState<Filters>({});
+  const kept = [useSearchParam(`${name}-order`, given.order ?? ""), useFiltersKept(name)] as const;
+  const own = [useState(given.order), useState<Filters>({})] as const;
+  const [[order, sort], [filters, filter]] = isInAddress ? kept : own;
   const options = {
     ...given,
     ...(order && { order }),
     ...(Object.keys(filters).length > 0 && { where: { ...filters, ...where } }),
   };
   return { options, order, sort, filters, filter, where };
+}
+
+const NONE: Filters = {};
+function useFiltersKept(name: string): [Filters, (by: Filters) => void] {
+  const [text, setText] = useSearchParam(`${name}-only`, "");
+  const filters = useMemo(() => {
+    try {
+      const said: unknown = JSON.parse(text || "{}");
+      return said && typeof said === "object" ? (said as Filters) : NONE;
+    } catch {
+      return NONE; // somebody wrote in the address
+    }
+  }, [text]);
+  return [filters, (by) => setText(Object.keys(by).length > 0 ? JSON.stringify(by) : "")];
 }
 
 /** The rows in all pieces: the same array until something changes, because a page may hold on to it. */

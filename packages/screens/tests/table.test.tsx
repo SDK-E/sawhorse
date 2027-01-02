@@ -74,3 +74,11 @@ test("a project's own part for links gets the number of the record, and without 
   const own = draw(<FieldKinds value={{ link: { show } }}>{table}</FieldKinds>);
   expect(own).toContain("/ideas/i7");
 });
+
+test("a table with something for many has a tick before each row, and one for all", () => {
+  const rows = [{ id: "1", name: "Ada" }];
+  const remove = { name: "remove-member", fields: [field("id", "text")] };
+  const html = draw(<Table label="Members" rows={rows} columns={["name"]} forMany={[remove]} />);
+  expect(count(html, /type="checkbox"/g)).toBe(2);
+  expect(html).not.toContain("chosen"); // nobody ticked one
+});

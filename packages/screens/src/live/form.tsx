@@ -13,7 +13,7 @@ import {
   type FieldProps,
 } from "../values.ts";
 import { useSending } from "./action.ts";
-import { AskError } from "./client.ts";
+import { AskError, type Call } from "./client.ts";
 import { useList } from "./list.ts";
 import { partFor } from "./nested.tsx";
 
@@ -23,6 +23,10 @@ export interface ActionFormProps {
   /** What stands in the fields at first: a whole record will do. A name in `hidden` is sent and not shown. */
   values?: object;
   hidden?: readonly string[];
+  /** Sent once for each of these ids, one after the other. It stops at the first that is refused. */
+  each?: readonly string[];
+  /** With the id of each that is done. */
+  onEach?: (id: string) => void;
   /** Where it is sent, when that is not its own address. */
   to?: string;
   /** The words of the button. Without them: the title of the action. */
@@ -46,6 +50,22 @@ const ready = async (values: Record<string, unknown>) => {
   return Object.fromEntries(await Promise.all(all));
 };
 
+/** Sends it once, or once for each id. Gives the last answer, or nothing when one was refused. */
+async function sendEach(
+  send: (input: unknown) => Promise<Call | undefined>,
+  values: Record<string, unknown>,
+  { each, onEach }: Pick<ActionFormProps, "each" | "onEach">,
+): Promise<Call | undefined> {
+  if (!each) return send(ready(values));
+  let made: Call | undefined;
+  for (const id of each) {
+    made = await send(ready({ ...values, id }));
+    if (!made) return undefined;
+    onEach?.(id);
+  }
+  return made;
+}
+
 /** A form made from an action. It sends it, and says beside each field what the server refused. */
 export function ActionForm(props: ActionFormProps) {
   const { action, hidden = [], onDone, to } = props;
@@ -68,7 +88,7 @@ export function ActionForm(props: ActionFormProps) {
     const emptied = fields
       .filter((one) => one.optional && !/text/i.test(one.type) && isEmpty(values[one.name]))
       .map(({ name }) => [name, isEmpty(given[name]) ? undefined : null]);
-    const made = await send(ready({ ...values, ...Object.fromEntries(emptied) }));
+    const made = await sendEach(send, { ...values, ...Object.fromEntries(emptied) }, props);
     if (!made) return;
     setValues(first);
     onDone?.(to || kind === "workflow" ? made : made.output);

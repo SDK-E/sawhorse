@@ -43,11 +43,6 @@ export function useTheme(): Context {
 export const useLanguage = (): string => useContext(VisitContext).language;
 /** The path of the page, such as `/orders/7`, also while the server draws it: `location` isn't there yet. */
 export const usePath = (): string => useContext(VisitContext).path;
-/** What stands after the question mark, also while the server draws the page: `useSearchParams().get("town")`. */
-export function useSearchParams(): URLSearchParams {
-  const { search } = useContext(VisitContext);
-  return useMemo(() => new URLSearchParams(search), [search]);
-}
 /** The words of the parts, also outside a page. */
 export function useStrings(): UiStrings {
   const { say } = useContext(VisitContext);

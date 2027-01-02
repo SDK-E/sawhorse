@@ -67,7 +67,8 @@ export function Filters({ of, by }: FiltersProps) {
 }
 
 /** What is typed counts once the hand rests. */
-function Typed({ field, onChange }: FilterProps) {
+function Typed({ field, value, onChange }: FilterProps) {
+  const { has = "" } = (value ?? {}) as { has?: string };
   const [text, setText] = useState<string>();
   useEffect(() => {
     if (text === undefined) return;
@@ -75,7 +76,7 @@ function Typed({ field, onChange }: FilterProps) {
     return () => clearTimeout(clock);
   }, [text]);
   return (
-    <TextField label={useSay()(field.label)} type="search" value={text ?? ""} onChange={setText} />
+    <TextField label={useSay()(field.label)} type="search" value={text ?? has} onChange={setText} />
   );
 }
 

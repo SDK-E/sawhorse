@@ -12,8 +12,8 @@ Parts for pages in a browser, on React Aria.
 </Page>
 ```
 
-- `Page` brings the look when no `ThemeProvider` does. Both take `dark`, `locale`, `strings`, `navigate`.
-- Parts take no styles: use the theme. Own parts use `var(--s-accent)`.
-- Loading or empty: `empty={<EmptyState …>}`. Saved: `status`. Wrong: `error`.
-- `@sdk-e/sawhorse-screens/live`: `Chat`, `AgentChoices`, `ActionForm`, `useList` and more, for its server.
-- Charts, a board, files: copy them from `examples/`.
+- `Page` brings the look, or a `ThemeProvider`.
+- No styles: use the theme. Own parts: `var(--s-accent)`.
+- Saved: `status`. Wrong: `error`.
+- `@sdk-e/sawhorse-screens/live`: `Chat`, `ActionForm`, `LoadState`, `useList` and more.
+- Charts, a board: copy them from `examples/`.

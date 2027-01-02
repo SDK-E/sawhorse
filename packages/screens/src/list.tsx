@@ -1,6 +1,8 @@
 import type { MouseEvent, ReactNode } from "react";
 import {
+  Button as Handle,
   Cell,
+  Checkbox,
   Column,
   GridList,
   GridListItem,
@@ -15,6 +17,8 @@ import { Section } from "./layout.tsx";
 import { Anchor, useSay, useTheme } from "./provider.tsx";
 import { StatusText, type Status } from "./status.tsx";
 import { Filters } from "./live/filters.tsx";
+import type { ActionFormProps } from "./live/form.tsx";
+import { ForMany, useChosen } from "./live/for-many.tsx";
 import { RowActions, type ActionsOf } from "./live/row-actions.tsx";
 import {
   isCurrency,
@@ -84,13 +88,8 @@ export function ListItem(props: ListItemProps) {
   const { id, title, description, urgent, value, date, unread, leading, menu, status } = props;
   const { href, onPress } = props;
   const { strings } = useTheme();
-  return (
-    <GridListItem
-      textValue={title}
-      {...(id !== undefined && { id })}
-      {...(href && { href })}
-      {...(onPress && { onAction: onPress })}
-    >
+  const inside = (
+    <>
       {leading}
       <div className="s-line s-between">
         <div>
@@ -111,6 +110,25 @@ export function ListItem(props: ListItemProps) {
         </div>
       </div>
       {menu}
+    </>
+  );
+  return (
+    <GridListItem
+      textValue={title}
+      {...(id !== undefined && { id })}
+      {...(href && { href })}
+      {...(onPress && { onAction: onPress })}
+    >
+      {({ allowsDragging }) => (
+        <>
+          {allowsDragging && (
+            <Handle slot="drag" className="s-handle" aria-label={`${strings.moveIt} ${title}`}>
+              ⠿
+            </Handle>
+          )}
+          {inside}
+        </>
+      )}
     </GridListItem>
   );
 }
@@ -135,6 +153,8 @@ export interface TableProps<Item> {
   href?: (item: Item) => string;
   /** What can be done with a row, such as change and remove: each takes its `id`. */
   actions?: ActionsOf<Item>;
+  /** What can be done with several rows at once: a tick before each row, and these below them. Each action takes an `id`, and runs once for each. */
+  forMany?: readonly ActionFormProps["action"][];
   empty?: ReactNode;
   /** Fields above it by which one finds some of `of`: `["name", "kind"]`. */
   filters?: readonly string[];
@@ -223,46 +243,52 @@ export function Table<Item extends { id: string | number }>(props: TableProps<It
   );
   return title ? <Section title={title}>{rows}</Section> : rows;
 }
+const PICK = (
+  <Checkbox slot="selection">
+    <i className="s-tick" aria-hidden />
+  </Checkbox>
+);
 function Rows<Item extends { id: string | number }>(props: TableProps<Item>) {
-  const { of, href, actions } = props;
+  const { of, href, actions, forMany } = props;
   const { rows = of?.rows ?? [], label = "" } = props;
   const columns = useColumns(props);
   const { more, nothingFound } = useTheme().strings;
   const isFiltered = Object.keys(of?.filters ?? {}).length > 0;
   const { empty = isFiltered ? nothingFound : null } = props;
   const { isSorted, ...sorting } = sortingOf(props);
+  const { chosen, leave, ...choosing } = useChosen(rows, forMany !== undefined);
   return (
-    <Grid className="s-table" aria-label={label} {...sorting}>
-      <TableHeader>
-        {columns.map((column, at) => (
-          <Column
-            key={column.id}
-            id={column.id}
-            isRowHeader={at === 0}
-            allowsSorting={isSorted(column.id)}
-          >
-            {column.label}
-          </Column>
-        ))}
-        {actions && <Column id="-" aria-label={more} />}
-      </TableHeader>
-      <TableBody renderEmptyState={() => empty}>
-        {rows.map((item) => (
-          <Row key={item.id} id={item.id} {...(href && { href: href(item) })}>
-            {columns.map(({ id, label: name, render }) => (
-              <Cell key={id} data-label={name}>
-                {render?.(item)}
-              </Cell>
-            ))}
-            {actions && (
-              <Cell>
-                <RowActions actions={actions} item={item} />
-              </Cell>
-            )}
-          </Row>
-        ))}
-      </TableBody>
-    </Grid>
+    <>
+      <Grid className="s-table" aria-label={label} {...sorting} {...choosing}>
+        <TableHeader>
+          {forMany && <Column className="s-pick">{PICK}</Column>}
+          {columns.map(({ id, label: name }, at) => (
+            <Column key={id} id={id} isRowHeader={at === 0} allowsSorting={isSorted(id)}>
+              {name}
+            </Column>
+          ))}
+          {actions && <Column id="-" aria-label={more} />}
+        </TableHeader>
+        <TableBody renderEmptyState={() => empty}>
+          {rows.map((item) => (
+            <Row key={item.id} id={item.id} {...(href && { href: href(item) })}>
+              {forMany && <Cell className="s-pick">{PICK}</Cell>}
+              {columns.map(({ id, label: name, render }) => (
+                <Cell key={id} data-label={name}>
+                  {render?.(item)}
+                </Cell>
+              ))}
+              {actions && (
+                <Cell>
+                  <RowActions actions={actions} item={item} />
+                </Cell>
+              )}
+            </Row>
+          ))}
+        </TableBody>
+      </Grid>
+      {forMany && <ForMany actions={forMany} chosen={chosen} onEach={leave} />}
+    </>
   );
 }
 
