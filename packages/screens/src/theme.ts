@@ -130,13 +130,17 @@ const valuesOf = (values: object, unit = ""): string =>
     })
     .join("");
 
+/** Says which of both it is. A build writes `light-dark()` with these two, for browsers that don't know it yet. */
+const lit = (now: "light" | "dark", other: "light" | "dark") =>
+  `color-scheme:${now};--lightningcss-${now}:initial;--lightningcss-${other}: ;`;
+
 /** The theme as CSS for one place of the page. `dark` left out: as the device is set. */
 export function cssOf(theme: Theme, place: string, dark: boolean | undefined): string {
   const light = valuesOf(colorsOf({ ...defaultTheme.light, ...theme.light }));
-  const night = `color-scheme:dark;${valuesOf(colorsOf({ ...defaultTheme.dark, ...theme.dark }))}`;
+  const night = `${lit("dark", "light")}${valuesOf(colorsOf({ ...defaultTheme.dark, ...theme.dark }))}`;
   const weight = { ...defaultTheme.weight, ...theme.weight };
   return [
-    `${place}{color-scheme:light;${dark ? night : light}`,
+    `${place}{${dark ? night : `${lit("light", "dark")}${light}`}`,
     `--s-font:${theme.font ? `${theme.font}, ` : ""}${DEVICE};`,
     `--s-regular:${weight.text};--s-strong:${weight.strong};`,
     valuesOf(prefixed({ ...defaultTheme.radius, ...theme.radius }), "px"),

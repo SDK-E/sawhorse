@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.44.1
+
+- light-dark() in the CSS of a project keeps its colors in a built project (#78)
+
 ## 0.44.0
 
 - Several files in one field, and a form that never fails without a word (#77)

@@ -44,3 +44,8 @@ test.each(["light", "dark"] as const)("words can be read in the plain look, %s",
     expect(contrast(one, other)).toBeGreaterThanOrEqual(4.5);
   expect(contrast(outline, background)).toBeGreaterThanOrEqual(3);
 });
+
+test("light-dark() of a project finds which of both it is, also where a build wrote it in another way", () => {
+  expect(cssOf({}, ".x", false)).toContain("--lightningcss-light:initial;--lightningcss-dark: ;");
+  expect(cssOf({}, ".x", true)).toContain("--lightningcss-dark:initial;--lightningcss-light: ;");
+});
