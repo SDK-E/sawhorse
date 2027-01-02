@@ -150,12 +150,13 @@ export function createLook(read: Read, helpers: readonly string[]): Look {
     if (!code) return { places: [], changes: [] };
     const { own, isFree } = about(code);
     const asked = patterns.filter(([{ name }]) => !only || name === only);
+    const spans: Span[] = [];
     const found = asked.reduce<Found>(
       (before, [rule, all]) => {
         const isOpen = isFree(rule);
         const likely = all.filter(({ words }) => words.every((word) => text.includes(word)));
         for (const match of likely.flatMap(({ pattern }) => find(code, pattern)))
-          add(before, placeOf(code, rule, match, isOpen), only !== undefined);
+          add(before, spans, placeOf(code, rule, match, isOpen), only !== undefined);
         return before;
       },
       { places: [], changes: [] },
@@ -165,11 +166,21 @@ export function createLook(read: Read, helpers: readonly string[]): Look {
   };
 }
 
-/** One inside another that is already written comes in the next round. */
-function add({ places, changes }: Found, one: ReturnType<typeof placeOf>, isAsked: boolean): void {
-  if (!one || changes.some(({ start, end }) => one.start < end && one.end > start)) return;
-  places.push(one.place);
-  if (one.change && (one.place.exact || isAsked)) changes.push(one.change);
+type Span = Pick<Change, "start" | "end" | "name">;
+/** One inside another that is already written comes in the next round, and one of the same kind is the same. */
+function add(
+  { places, changes }: Found,
+  spans: Span[],
+  one: ReturnType<typeof placeOf>,
+  isAsked: boolean,
+): void {
+  if (!one) return;
+  const { start, end, place, change } = one;
+  const meets = (it: Span) => start < it.end && end > it.start;
+  if (changes.some(meets) || spans.some((it) => it.name === place.name && meets(it))) return;
+  spans.push({ start, end, name: place.name });
+  places.push(place);
+  if (change && (place.exact || isAsked)) changes.push(change);
 }
 
 /** Functions of the project that are called as a helper is, or nearly. */
@@ -192,26 +203,36 @@ export function written(text: string, changes: readonly Change[]): string {
   const doors = Map.groupBy(changes, ({ door }) => door);
   for (const [door, all] of doors)
     if (door) now = withImport(now, door, [...new Set(all.map(({ name }) => name))]);
-  return now.match(/\bSawhorseError\b/g)?.length === 1 ? withoutError(now) : now;
+  return withoutUnused(
+    withoutUnused(now, "SawhorseError", "sawhorse"),
+    "useList",
+    "sawhorse/react",
+  );
 }
 
-/** Nobody throws it by hand any more. */
-const withoutError = (text: string): string =>
+/** What the changes made superfluous is no longer imported. */
+function withoutUnused(text: string, name: string, door: string): string {
+  if (text.match(new RegExp(`\\b${name}\\b`, "g"))?.length !== 1) return text;
+  return text.replace(importFrom(door), (_, all: string) => {
+    const kept = namesOf(all).filter((one) => one !== name);
+    return kept.length > 0 ? `${importOf(kept, door)}\n` : "";
+  });
+}
+
+const importFrom = (door: string) => new RegExp(`import \\{([^}]*)\\} from "${door}";\\n`);
+const importOf = (names: readonly string[], door: string): string =>
+  `import { ${names.join(", ")} } from "${door}";`;
+const namesOf = (text = ""): string[] =>
   text
-    .replace(/(import \{[^}]*?)\bSawhorseError\b(?:, )?([^}]*\})/, "$1$2")
-    .replace(/,?\s*\} from "sawhorse";/, ' } from "sawhorse";')
-    .replace(/^import \{\s*\} from "sawhorse";\n/m, "");
+    .split(",")
+    .map((one) => one.trim())
+    .filter(Boolean);
 
 function withImport(text: string, door: string, names: readonly string[]): string {
-  const there = new RegExp(`import \\{([^}]*)\\} from "${door}";`).exec(text);
-  const known =
-    there?.[1]
-      ?.split(",")
-      .map((one) => one.trim())
-      .filter(Boolean) ?? [];
-  const line = `import { ${[...new Set([...known, ...names])].join(", ")} } from "${door}";`;
+  const there = importFrom(door).exec(text);
+  const line = `${importOf([...new Set([...namesOf(there?.[1]), ...names])], door)}\n`;
   if (there) return text.replace(there[0], line);
   const first = /^import [^;]*;\n/m.exec(text);
   const at = first ? first.index : 0;
-  return `${text.slice(0, at)}${line}\n${text.slice(at)}`;
+  return text.slice(0, at) + line + text.slice(at);
 }

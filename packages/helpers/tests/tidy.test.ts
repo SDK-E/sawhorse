@@ -70,6 +70,17 @@ export async function plant(name: string, who: string) {
 `);
 });
 
+test("one record of a list on a page, when somebody asked for it", () => {
+  const before = `import { Page, useList } from "sawhorse/react";
+const a = useList(bed, { where: { id }, limit: 1 }).rows[0];
+`;
+  expect(seen(before)).toEqual(["useRecord"]);
+  expect(done(before)).toBe(before);
+  expect(done(before, "useRecord")).toBe(`import { Page, useRecord } from "sawhorse/react";
+const a = useRecord(bed, { id });
+`);
+});
+
 test("a name that the file has already is left alone, and so is what only looks alike", () => {
   const own = "const now = () => new Date().toISOString();\nexport const a = now();";
   expect(done(own)).toBe(own);

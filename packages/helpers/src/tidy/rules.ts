@@ -53,6 +53,8 @@ const isSure = (caught: Caught): boolean => {
 const isList = (caught: Caught): boolean =>
   !/\.(values|entries|keys)\(\)$/.test(caught["$A"]!.text);
 const ONE = "$NAME.list({ limit: 1, $REST })";
+const RECORD =
+  "It is undefined until it is here, and null when there is none: look where you compare it with undefined.";
 const FIRST =
   "first() refuses a condition without a value. list() passed over it, and gave any record.";
 
@@ -106,8 +108,15 @@ export const rules: readonly Rule[] = [
   {
     name: "useRecord",
     door: "sawhorse/react",
-    from: ["useList($NAME, { limit: 1, $REST }).rows[0]", "useList($NAME, { limit: 1, $REST })"],
-    says: "const one = useRecord(model, { … }): undefined until it is here, null when there is none.",
+    from: ["useList($NAME, { where: $A, limit: 1 }).rows[0]"],
+    to: "useRecord($NAME, $A)",
+    says: RECORD,
+  },
+  {
+    name: "useRecord",
+    door: "sawhorse/react",
+    from: ["useList($NAME, { limit: 1, $REST })"],
+    says: RECORD,
   },
   {
     name: "ensureFound",
