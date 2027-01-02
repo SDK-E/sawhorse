@@ -35,7 +35,7 @@ export const storageOf = (root: string, { files = {} }: Config): AddOn => ({
 /** A model with files needs a place for them. */
 export function missingForFiles(things: Thing[], { files }: Config): string[] {
   const one = things.find(({ made }) =>
-    (made as Partial<Model>).fields?.some(({ type }) => type === "file" || type === "image"),
+    (made as Partial<Model>).fields?.some(({ type }) => /^(file|image|illustrated)$/.test(type)),
   );
   if (!one || files?.place) return [];
   return [

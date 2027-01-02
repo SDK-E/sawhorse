@@ -1,5 +1,10 @@
 # What changed in sawhorse
 
+## 0.87.0
+
+- **Important.** A picture that a formatted text shows is now kept with its record. Until now it was seen as unused: readers could not open it, and it was deleted after 30 days. Upgrade soon if your texts show pictures that were sent to your own project.
+- A picture in a formatted text is kept with its record, and whoever may read the record sees it (#150)
+
 ## 0.86.0
 
 - **Important.** A time of a record is now written 2027-01-05T18:00:00.000Z, as JavaScript writes it. Before, a model gave 2027-01-05T18:00:00+00:00. What you show and count with stays the same. Look at places that keep or compare the text itself: a time you put into another text, into a list or a group, into a key, or into a saved filter of your own still has the old form and is no longer equal to the new one. Compare such times with new Date(time).getTime(), or write the kept ones again once. Reminders that wait are not touched.

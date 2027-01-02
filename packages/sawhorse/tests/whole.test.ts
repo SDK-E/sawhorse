@@ -172,7 +172,13 @@ test("an example of the kit is copied with those it leans on, and says what else
   expect(stdout).toMatch(/pnpm add react-aria-components@\d/);
   expect(sawhorse("make", "part", "tile-select").stderr).toContain("is there already");
   expect(sawhorse("make", "part", "tile").stderr).toContain("Choose: ");
-  for (const name of ["tile-select", "image"]) rmSync(join(project, `src/parts/${name}.tsx`));
+  expect(sawhorse("make", "part", "list").stdout).toMatch(
+    /booking-calendar\n.*Free hours of rooms/,
+  );
+  sawhorse("make", "part", "booking-calendar");
+  expect(partOf("booking-calendar")).toContain('from "sawhorse/helpers"');
+  for (const name of ["tile-select", "image", "booking-calendar"])
+    rmSync(join(project, `src/parts/${name}.tsx`));
 }, 20_000);
 
 const kept = () => globSync("node_modules/.vite/deps/sawhorse_*.js", { cwd: project }).length;

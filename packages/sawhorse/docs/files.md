@@ -64,6 +64,8 @@ import { Picture } from "sawhorse/react";
 
 `width` is how wide it is at most on the page. A phone then loads a few kilobytes and not the whole photo, and only when it comes into sight. By hand: `/api/files/<id>?width=400`. The small ones are 160, 320, 640, 960, 1280 and 1920 wide, and you get the next one up. Each is made the first time somebody asks, lies beside its file, goes with it, and whoever may not have the file doesn't get it either. They stand upright, and don't say where the photo was taken. The file itself stays as it came. A GIF stays one, because it moves.
 
+**Pictures inside a text.** A `formatted({ pictures: true })` field of `@sdk-e/sawhorse-editor` lets people choose, paste or drop them. They belong to the record as any other file: whoever may read it sees them, and they go with it. Nobody can write the address of a file there that they may not open. An address in a plain `field.text()` is only letters: nobody gets the file through it, and it is deleted after 30 days when no record names it.
+
 Does each file need more of its own, such as who checked it and when? Then give them a model of their own, with a `field.link("offer")`.
 
 **An id kept as plain text isn't seen.** A file nobody names in a `field.file()` or `field.image()` is removed by the nightly clean-up after 30 days. Before 0.85 a file inside a list or a group wasn't seen either: upgrade before 30 days have passed since the first upload there, and nothing is lost.
