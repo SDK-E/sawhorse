@@ -177,6 +177,10 @@ async function signIn(page: Page, at: string, said: () => string): Promise<boole
   if (!code) throw new Error("no code to sign in with came");
   await page.locator("input[autocomplete=one-time-code]").fill(code);
   await page.keyboard.press("Enter");
+  // Some ask a newcomer for a name before they let them in. Nobody waits for that.
+  const name = page.locator("input[autocomplete=name]");
+  const typed = name.fill("Ann").then(() => page.keyboard.press("Enter"));
+  typed.catch(() => {});
   await page.waitForURL((url) => url.pathname !== "/sign-in");
   return true;
 }

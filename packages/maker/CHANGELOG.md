@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.28.2
+
+- The walk through a project gives a name where a newcomer is asked for one (#44)
+
 ## 0.28.1
 
 - The recipes trial takes pictures in its texts (#43)
