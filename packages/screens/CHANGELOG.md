@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.41.0
+
+- one record on a page with useRecord (#73)
+
 ## 0.40.0
 
 - an add-on can hear and speak in every chat (#72)

@@ -1,4 +1,4 @@
-import { useList, VisitContext } from "@sdk-e/sawhorse-screens/live";
+import { useList, useRecord, VisitContext } from "@sdk-e/sawhorse-screens/live";
 import { createElement, useContext, useState } from "react";
 import { renderToString } from "react-dom/server";
 import { expect, test } from "vitest";
@@ -57,4 +57,29 @@ test("the rows are the same ones until something changes, so that a page may hol
     return createElement(VisitContext, { value }, createElement(Count));
   }
   expect(renderToString(createElement(Drawn))).toBe("<p>1 tool</p>");
+});
+
+test("one record: the one, none, or not known yet", () => {
+  const model = { name: "tool", list: async () => [{ id: "1", name: "Saw" }] };
+  const asked: string[] = [];
+  function One({ which }: { which: string | object | undefined }) {
+    const one = useRecord(model, which as never);
+    return createElement("p", null, one === undefined ? "…" : (one?.name ?? "none"));
+  }
+  const draw = (which: string | object | undefined, brought: unknown[] | undefined) => {
+    const known = (address: string) => (asked.push(decodeURIComponent(address)), brought);
+    function Drawn() {
+      const value = { ...useContext(VisitContext), known: known as never };
+      return createElement(VisitContext, { value }, createElement(One, { which }));
+    }
+    return renderToString(createElement(Drawn));
+  };
+  expect(draw("1", [{ id: "1", name: "Saw" }])).toBe("<p>Saw</p>");
+  expect(asked.at(-1)).toContain('"where":{"id":"1"},"limit":1');
+  expect(draw({ name: "Axe" }, [])).toBe("<p>none</p>");
+  expect(draw({ name: "Axe" }, undefined)).toBe("<p>…</p>");
+  const before = asked.length;
+  expect(draw({ name: undefined }, [{ id: "1", name: "Saw" }])).toBe("<p>…</p>");
+  expect(draw(undefined, [{ id: "1", name: "Saw" }])).toBe("<p>…</p>");
+  expect(asked.length).toBe(before);
 });

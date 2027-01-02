@@ -46,10 +46,43 @@ const PIECE = 500;
 const MOST = 50_000;
 
 /** The records of a model that this person may see. It changes by itself when anybody changes one. */
-export function useList<M extends Readable>(
+export const useList = <M extends Readable>(
   model: M,
   given: NonNullable<Parameters<M["list"]>[0]> = {},
-): Listed<M> {
+): Listed<M> => useListed(model, given, true)[0];
+
+/** What tells one record: its id, or the fields that fit. Undefined, or a field without a value: it isn't known yet. */
+export type Which<M extends Readable> =
+  | string
+  | NonNullable<NonNullable<Parameters<M["list"]>[0]>["where"]>
+  | undefined;
+
+/** One record that this person may see, and it changes by itself. Undefined: not here yet. Null: there is none, or not for them. */
+export function useRecord<M extends Readable>(
+  model: M,
+  which: Which<M>,
+  options: object = {},
+): Row<M> | null | undefined {
+  const where: Filters = typeof which === "string" ? { id: which } : { ...(which as Filters) };
+  const isKnown = which !== undefined && !Object.values(where).includes(undefined);
+  const [{ rows, loading, error }, isOfThis] = useListed(
+    model,
+    { ...options, where, limit: 1 },
+    isKnown,
+  );
+  useEffect(() => {
+    if (error) console.error(`useRecord(${model.name}): ${error.message}`);
+  }, [error, model.name]);
+  // Until the other one is here, the one before would stand in its place.
+  if (!isKnown || !isOfThis) return undefined;
+  return rows[0] ?? (loading || error ? undefined : null);
+}
+
+function useListed<M extends Readable>(
+  model: M,
+  given: NonNullable<Parameters<M["list"]>[0]>,
+  isWanted: boolean,
+): [Listed<M>, isOfThis: boolean] {
   const { name } = model;
   const { options, ...asked } = useAsked(given);
   const { limit, skip = 0 } = options as { limit?: number; skip?: number };
@@ -57,7 +90,7 @@ export function useList<M extends Readable>(
   const asks = limit === undefined ? options : { ...options, limit: size };
   const address = listOf(name, asks);
   const visit = useContext(VisitContext);
-  const known = visit.known(address) as Row<M>[] | undefined;
+  const known = (isWanted ? visit.known(address) : undefined) as Row<M>[] | undefined;
   const [seen, setSeen] = useState<Seen<Row<M>>>(
     known ? { parts: [known], address } : { parts: [] },
   );
@@ -65,6 +98,7 @@ export function useList<M extends Readable>(
   const times = pressed.address === address ? pressed.times : 1;
   const wanted = times * (limit ?? size);
   useEffect(() => {
+    if (!isWanted) return;
     const at = (part: number) =>
       part === 0 ? address : listOf(name, { ...asks, skip: skip + part * size });
     const keep = (next: Partial<Seen<Row<M>>>) =>
@@ -72,10 +106,11 @@ export function useList<M extends Readable>(
     const before = seen.address === address ? seen.parts.length : 0;
     const isThere = isEnough(known, size, wanted);
     return follow(name, { at, size, wanted, before, isThere, drawn: visit.drawn }, keep);
-  }, [address, name, wanted]);
+  }, [address, name, wanted, isWanted]);
   const { rows, loading, isMore } = useRows(seen, size, wanted, limit);
   const more = isMore && !loading ? () => setPressed({ address, times: times + 1 }) : undefined;
-  return { of: model, rows, loading, error: seen.error, more, limit, ...asked };
+  const listed = { of: model, rows, loading, error: seen.error, more, limit, ...asked };
+  return [listed, seen.address === address];
 }
 /** What the page asks for, and what somebody made of it since by sorting and filtering. */
 function useAsked(given: { order?: string; where?: Filters }) {

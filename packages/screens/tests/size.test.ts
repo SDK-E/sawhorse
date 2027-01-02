@@ -11,13 +11,13 @@ const linesOf = (file: string): number =>
 // The window is only in what a developer gets, never in a live project.
 const isWindow = (file: string) => /[\\/]window([\\/]|\.tsx$)/.test(file);
 
-test("the package stays small: 2,735 lines of code and 760 of styles, one declaration a line", () => {
+test("the package stays small: 2,765 lines of code and 760 of styles, one declaration a line", () => {
   const all = globSync("src/**/*.{ts,tsx}").filter((file) => !file.endsWith("styles.ts"));
   const files = all.filter((file) => !isWindow(file));
   expect(all.filter(isWindow).reduce((sum, file) => sum + linesOf(file), 0)).toBeLessThanOrEqual(
     510,
   );
-  expect(files.reduce((sum, file) => sum + linesOf(file), 0)).toBeLessThanOrEqual(2735);
+  expect(files.reduce((sum, file) => sum + linesOf(file), 0)).toBeLessThanOrEqual(2765);
   expect(linesOf("src/styles.ts")).toBeLessThanOrEqual(760);
   const packed = readFileSync("src/styles.ts", "utf8")
     .split("\n")
