@@ -1,5 +1,9 @@
 # What changed in spreadsheets
 
+## 0.2.2
+
+- an address names which key of a program it takes (#3)
+
 ## 0.2.1
 
 - French texts have real apostrophes, and no line begins with a question mark (#2)

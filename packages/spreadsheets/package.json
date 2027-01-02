@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-spreadsheets",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Records as Excel and CSV files, and files of people as records: each line is checked first, and what is wrong is shown",
   "license": "MIT",
   "author": {

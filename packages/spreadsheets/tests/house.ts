@@ -1,3 +1,4 @@
+import { SawhorseError } from "sawhorse";
 import {
   action,
   createMachine,
@@ -107,7 +108,7 @@ export async function build(
         new Request(`https://club.example/api/spreadsheets${path}`, {
           ...(body && { method: "POST", body }),
         }),
-        (async () => ({ who, ...(actions && { actions }) })) as never,
+        whoAsks({ who, actions }) as never,
       ) as Promise<Response>,
     run: async (does, who = "ann") => {
       work = does;
@@ -116,3 +117,12 @@ export async function build(
     close: async () => void (await machine.close?.()),
   };
 }
+
+/** As the framework does it: the key of a program gets in only with a name that the address says. */
+const whoAsks =
+  ({ who, actions }: { who: string; actions?: string[] | undefined }) =>
+  async (...may: string[]) => {
+    if (actions && !actions.some((one) => may.includes(one)))
+      throw new SawhorseError("forbidden", `This key is not for ${may.join(", ") || "this"}.`);
+    return { who, ...(actions && { actions }) };
+  };

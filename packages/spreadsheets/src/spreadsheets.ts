@@ -14,6 +14,8 @@ export interface SpreadsheetOptions {
   maxLines?: number;
 }
 type Host = Parameters<AddOn["begin"]>[0];
+/** Who asks. The key of a program gets in only with one of these names. */
+type WhoAsks = (...may: string[]) => Promise<Sender>;
 type Sender = Awaited<
   ReturnType<Parameters<NonNullable<Awaited<ReturnType<AddOn["begin"]>>["answer"]>>[1]>
 >;
@@ -194,11 +196,11 @@ export const spreadsheets = (options: SpreadsheetOptions = {}): AddOn => ({
   words: join(import.meta.dirname, "../words"),
   begin: (here) => ({
     things: (options.fill ?? []).map((name) => takes(here, name)),
-    answer: async (request, whoAsks) => {
+    answer: async (request, whoAsks: WhoAsks) => {
       const url = new URL(request.url);
       const at = url.pathname.replace("/api/spreadsheets", "");
-      const asker = await whoAsks();
       const [, name, kind] = /^\/([\w-]+)\.(xlsx|csv)$/.exec(at) ?? [];
+      const asker = await whoAsks(...(name ? [`list-${name}`] : (options.fill ?? [])));
       if (name) return write(here, asker, url, name, kind as "xlsx" | "csv");
       if (at === "/read" && request.method === "POST") return read(here, options, asker, request);
       const [, id] = /^\/calls\/(\d+)$/.exec(at) ?? [];
