@@ -5,7 +5,7 @@ import { bodyLimit } from "hono/body-limit";
 import { streamSSE } from "hono/streaming";
 import type { Action } from "./action.ts";
 import { errorOf, type Call } from "./call.ts";
-import { SawhorseError } from "./error.ts";
+import { saidBy, SawhorseError, type Say } from "./error.ts";
 import type { Webhook } from "./happens.ts";
 import type { Asker, Machine } from "./machine.ts";
 import { broke } from "./measures.ts";
@@ -70,6 +70,8 @@ export interface ServerOptions {
   auth?: (request: Request) => Promise<Response>;
   /** Answers programs that speak MCP. */
   mcp?: (request: Request, outside: Outside) => Promise<Response>;
+  /** Says what went wrong in the language of whoever asks. The database and the log keep it as it was written. */
+  say?: (request: Request) => Say;
   /** Shows everything to everybody. Only on one's own computer. */
   dev: boolean;
 }
@@ -120,7 +122,9 @@ export function createServer(options: ServerOptions): Hono<Env> {
   const { machine, project, dev } = options;
   const app = new Hono<Env>();
   app.onError((error, { req }) =>
-    (SawhorseError.is(error) ? error : unexpected(error, `${req.method} ${req.path}`)).toResponse(),
+    (SawhorseError.is(error) ? error : unexpected(error, `${req.method} ${req.path}`)).toResponse(
+      options.say?.(req.raw),
+    ),
   );
   app.get("/healthz", async (c) => {
     await machine.rows("select 1");
@@ -170,7 +174,8 @@ function parsed(body: string): any {
 const jsonOf = async (c: Here): Promise<any> => parsed(await c.req.text());
 
 /** What one can start by its name. */
-function addThings(app: Hono<Env>, { machine, project, dev }: ServerOptions): void {
+function addThings(app: Hono<Env>, options: ServerOptions): void {
+  const { machine, project, dev } = options;
   const find = (kind: string, name: string) => named(project().things, kind, name, dev) as Action;
   const start = async (c: Here, action: Action) => {
     c.var.may(action.name);
@@ -202,7 +207,7 @@ function addThings(app: Hono<Env>, { machine, project, dev }: ServerOptions): vo
   // What takes long is not waited for: the answer says where to look.
   for (const kind of ["agent", "workflow"])
     app.post(`/api/${kind}s/:name`, async (c) =>
-      c.json(shown(await start(c, find(kind, c.req.param("name") ?? "")))),
+      c.json(theirs(c, options)(await start(c, find(kind, c.req.param("name") ?? "")))),
     );
 }
 
@@ -299,6 +304,16 @@ const SHOWN = "id parent name who input output trouble status at ended agent ask
   " ",
 ) as (keyof Call)[];
 const shown = (call: Call) => Object.fromEntries(SHOWN.map((key) => [key, call[key]]));
+/** A call as its person reads it. */
+const theirs = (c: Here, { say }: ServerOptions) => {
+  const inTheirs = say?.(c.req.raw);
+  return (call: Call) => {
+    if (!inTheirs || !call.trouble) return shown(call);
+    const output = call.output as { details?: unknown } | null;
+    const { message, ...more } = saidBy(inTheirs, call.trouble, output?.details);
+    return { ...shown(call), trouble: message, output: output && { ...output, ...more } };
+  };
+};
 
 const isMine = ({ who, agent }: Call, { by }: Here["var"]): boolean =>
   who === by.who && (!by.agent || agent === by.agent);
@@ -332,11 +347,13 @@ function addOutside(app: Hono<Env>, { machine, project, mcp, dev }: ServerOption
 }
 
 /** One's own calls. Of somebody else's, one hears that there is no such call. */
-function addCalls(app: Hono<Env>, { machine, project }: ServerOptions): void {
+function addCalls(app: Hono<Env>, options: ServerOptions): void {
+  const { machine, project } = options;
   const mine = (c: Here) => mineOf(machine, c, c.req.param("id") ?? "");
   app.get("/api/calls", async (c) => {
     const { name = "", threadId, waiting } = c.req.query();
-    if (waiting !== undefined) return c.json((await machine.waiting(c.var.by)).map(shown));
+    if (waiting !== undefined)
+      return c.json((await machine.waiting(c.var.by)).map(theirs(c, options)));
     const calls = await machine.list({ who: c.var.by.who ?? "", limit: 200 });
     return c.json(
       calls
@@ -346,12 +363,12 @@ function addCalls(app: Hono<Env>, { machine, project }: ServerOptions): void {
             isMine(call, c.var) &&
             (call.input as { threadId?: string } | null)?.threadId === threadId,
         )
-        .map(shown)
+        .map(theirs(c, options))
         .toReversed(),
     );
   });
   app.get("/api/calls/:id", async (c) =>
-    c.json((await machine.tree((await mine(c)).id)).map(shown)),
+    c.json((await machine.tree((await mine(c)).id)).map(theirs(c, options))),
   );
   app.get("/api/calls/:id/live", async (c) => live(c, newsOf(machine, (await mine(c)).id)));
   app.post("/api/calls/:id/stop", async (c) =>

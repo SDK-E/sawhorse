@@ -53,8 +53,36 @@ export class SawhorseError extends Error {
     };
   }
 
-  /** `{ error: { code, message } }` with its status. */
-  toResponse(): Response {
-    return Response.json({ error: this }, { status: this.status });
+  /** `{ error: { code, message } }` with its status. `say` puts it into the language of whoever asked. */
+  toResponse(say: Say = (text) => text): Response {
+    return Response.json(
+      { error: { ...this.toJSON(), ...saidBy(say, this.message, this.details) } },
+      { status: this.status },
+    );
   }
+}
+
+/** Gives a sentence in the language of whoever asked. */
+export type Say = (text: string) => string;
+/** One thing that a schema refuses. */
+export type Issue = { readonly message: string; readonly path?: unknown };
+/** With the name of the field in front, so that a model that filled it in knows which. */
+export const inWords = (issues: readonly Issue[]): string =>
+  issues
+    .map(({ path, message }) => {
+      const said = /[.!?]$/.test(message) ? message : `${message}.`;
+      return Array.isArray(path) && path.length > 0 ? `${path.join(".")}: ${said}` : said;
+    })
+    .join(" ");
+
+const isIssues = (details: unknown): details is readonly Issue[] =>
+  Array.isArray(details) && details.every((one) => typeof one?.message === "string");
+
+/** What went wrong in other words: what a schema refused one by one, and all else as a whole. */
+export function saidBy(say: Say, message: string, details?: unknown) {
+  if (!isIssues(details)) return { message: say(message) };
+  const theirs = details.map((one) => ({ ...one, message: say(one.message) }));
+  const [before, after] = message.split(inWords(details));
+  const isMade = details.length > 0 && after === "";
+  return { message: isMade ? before + inWords(theirs) : say(message), details: theirs };
 }

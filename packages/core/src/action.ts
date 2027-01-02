@@ -1,4 +1,4 @@
-import { SawhorseError } from "./error.ts";
+import { inWords, SawhorseError, type Issue } from "./error.ts";
 import type { Context } from "./context.ts";
 import "./mistakes.ts";
 
@@ -88,13 +88,6 @@ export async function checked(made: Action, input: unknown): Promise<unknown> {
 
 /** What a schema refuses, as an error. A form shows each part at its field. */
 export const wrong = (name: string, issues: readonly Issue[]): SawhorseError =>
-  new SawhorseError("invalid_input", `${name}: ${issues.map(inWords).join(" ")}`, {
+  new SawhorseError("invalid_input", `${name}: ${inWords(issues)}`, {
     details: issues.map(({ path, message }) => ({ path, message })),
   });
-
-type Issue = { readonly message: string; readonly path?: unknown };
-/** With the name of the field in front, so that a model that filled it in knows which. */
-const inWords = ({ path, message }: Issue): string => {
-  const said = /[.!?]$/.test(message) ? message : `${message}.`;
-  return Array.isArray(path) && path.length > 0 ? `${path.join(".")}: ${said}` : said;
-};

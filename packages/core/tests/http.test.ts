@@ -287,6 +287,48 @@ test("with sign-in, a page leads there and back, and a key does only its own", a
   expect((await ask("/api/models/thought/groups", "key")).status).toBe(403);
 });
 
+test("what went wrong is said in the language of whoever asks, and kept as it was written", async () => {
+  const french: Record<string, string> = {
+    "Write how many.": "Écrivez combien.",
+    "It is lent.": "Il est prêté.",
+  };
+  const parts = z.array(z.object({ n: z.number("Write how many.") }));
+  const order = action({
+    name: "order",
+    inputSchema: z.object({ parts, x: z.string() }),
+    execute: () => 1,
+  });
+  const all = [...things, { kind: "action", name: "order", file: "", made: order }];
+  const app = createServer({
+    machine,
+    project: () => ({ name: "x", things: all, notes: [] }),
+    page: () => undefined,
+    whoAsks: async () => ({ who: "ana" }),
+    say:
+      ({ headers }) =>
+      (text) =>
+        (headers.get("x-language") === "fr" && french[text]) || text,
+    dev: false,
+  });
+  const ask = async (name: string, body: unknown, language: string) => {
+    const headers = { "content-type": "application/json", "x-language": language };
+    const request = { method: "POST", headers, body: JSON.stringify(body) };
+    return (await (await app.request(`/api/actions/${name}`, request)).json()).error;
+  };
+  const wrong = await ask("order", { parts: [{}], x: 1 }, "fr");
+  expect(wrong.details[0]).toEqual({ path: ["parts", 0, "n"], message: "Écrivez combien." });
+  expect(wrong.message).toBe(`order: parts.0.n: Écrivez combien. x: ${wrong.details[1].message}`);
+  const english = await ask("order", { parts: [{}], x: "" }, "en");
+  expect(english.message).toBe("order: parts.0.n: Write how many.");
+  const lent = await ask("lend", { to: "eva" }, "fr");
+  expect(lent).toMatchObject({ code: "conflict", message: "Il est prêté." });
+  expect((await ask("lend", { to: "eva" }, "en")).message).toBe("It is lent.");
+  const call = (await machine.list({ who: "ana" })).find(({ name }) => name === "lend");
+  expect(call!.trouble).toBe("It is lent.");
+  const seen = await app.request(`/api/calls/${call!.id}`, { headers: { "x-language": "fr" } });
+  expect(await seen.json()).toMatchObject([{ trouble: "Il est prêté.", output: { status: 409 } }]);
+});
+
 test("what is grave asks who signed in long ago to do it again, and so does saying yes to it", async () => {
   const grave = { ...double, name: "close-all", fresh: true };
   const all = [...things, { kind: "action", name: grave.name, file: "", made: grave }];

@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.59.0
+
+- What went wrong is said in the language of whoever asks (#95)
+
 ## 0.58.0
 
 - A project says once in which time zone it lives (#94)
