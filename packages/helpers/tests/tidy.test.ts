@@ -42,6 +42,7 @@ test.each([
   // A condition that may have no value: first() would refuse what list() passed over.
   ["const [a] = await bed.list({ where: { name }, limit: 1 });", undefined],
   ["/** 🌱 */ const a = new Date().toISOString();", "/** 🌱 */ const a = now();"],
+  ["const a = new Date().toISOString().slice(0, 10);", 'const a = today("UTC");'],
   ["const a = [...new Set(/* in any order */ b)];", undefined],
 ])("%s", (before, after) => {
   expect(done(before).replace(/^import .*\n/gm, "")).toBe(after ?? before);

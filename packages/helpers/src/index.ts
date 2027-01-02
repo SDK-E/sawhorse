@@ -72,6 +72,18 @@ export { collapseWhitespace } from "./words.ts"; // for: website, notebook
 export { removeAccents } from "./words.ts"; // for: website, notebook
 export { initials } from "./words.ts"; // for: website, notebook
 export { escapeHtml } from "./words.ts"; // for: website, notebook
+export { normalizeEmail } from "./contact.ts"; // for: online shop, customer list
+export { isEmail } from "./contact.ts"; // for: online shop, customer list
+export { normalizeUrl } from "./contact.ts"; // for: online shop, customer list
+export { isUrl } from "./contact.ts"; // for: online shop, customer list
+export { normalizePhone } from "./contact.ts"; // for: online shop, customer list
+export { isPhone } from "./contact.ts"; // for: online shop, customer list
+export { formatPhone } from "./contact.ts"; // for: online shop, customer list
+export { normalizeIban } from "./contact.ts"; // for: online shop, customer list
+export { isIban } from "./contact.ts"; // for: online shop, customer list
+export { formatIban } from "./contact.ts"; // for: online shop, customer list
+export { isBic } from "./contact.ts"; // for: online shop, customer list
+export { isVatNumber } from "./contact.ts"; // for: online shop, customer list
 export { randomKey } from "./keys.ts"; // for: event, support desk
 export { randomCode } from "./keys.ts"; // for: event, support desk
 export { sha256 } from "./keys.ts"; // for: event, support desk

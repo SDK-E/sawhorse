@@ -3,7 +3,17 @@ import { expect, test } from "vitest";
 import * as helpers from "../src/index.ts";
 
 /** All helpers as they describe themselves: what they do, and what they give. */
-const SOURCES = ["lists", "numbers", "dates", "format", "words", "keys", "requests", "react"];
+const SOURCES = [
+  "lists",
+  "numbers",
+  "dates",
+  "format",
+  "words",
+  "contact",
+  "keys",
+  "requests",
+  "react",
+];
 const DOC = /\/\*\*\n((?: \*[^\n]*\n)+?) \*\/\nexport (?:async )?(?:const|function) (\w+)/g;
 const isExample = (line: string) => line.startsWith("@example ");
 /** A few spaces that Intl writes are narrow ones. */

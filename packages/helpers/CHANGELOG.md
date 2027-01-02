@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.4.0
+
+- checks and cleans what people type: mail, phone, IBAN, web address, VAT number (#5)
+
 ## 0.3.2
 
 - what is usual gives way to whoever knows the reader (#4)

@@ -168,6 +168,39 @@ initials("Ada King Lovelace") // "AL"
 escapeHtml("<b>Tom & Co</b>") // "&lt;b&gt;Tom &amp; Co&lt;/b&gt;"
     A text that is safe inside HTML you write yourself.
 
+## contact
+
+normalizeEmail(" Ana@Example.com ") // "ana@example.com"
+    A mail address as one keeps it: in small letters, nothing around it. Nothing when it is none.
+isEmail("ana@example") // false
+    Whether it is written like a mail address. Only a mail to it says whether somebody reads there.
+normalizeUrl("Example.com/prices") // "https://example.com/prices"
+normalizeUrl("ana@example.com") // undefined
+    A web address as somebody typed it, complete. Nothing when it leads to no site.
+isUrl("https://example.com") // true
+isUrl("example.com") // false
+    Whether it is a complete web address, with `https://` or `http://`.
+normalizePhone("06 12 34 56 78", "FR") // "+33612345678"
+    A phone number as one keeps it and calls it from everywhere. `country`: where a number without + is from. Nothing when it is none.
+isPhone("+33 6 12 34 56 78") // true
+isPhone("06 12 34", "FR") // false
+    Whether there can be such a phone number.
+formatPhone("+33612345678") // "+33 6 12 34 56 78"
+formatPhone("+33612345678", "FR") // "06 12 34 56 78"
+    A phone number for people to read. `country`: where they are, so its own numbers stand as one dials them there.
+normalizeIban("fr76 3000 6000 0112 3456 7890 189") // "FR7630006000011234567890189"
+normalizeIban("FR76 3000 6000 0112 3456 7890 188") // undefined
+    The number of a bank account as one keeps it. Nothing when it is none: its own check digits say so.
+isIban("DE89 3704 0044 0532 0130 00") // true
+    Whether it is the number of a bank account.
+formatIban("DE89370400440532013000") // "DE89 3704 0044 0532 0130 00"
+    The number of a bank account for people to read, in groups of four.
+isBic("DEUTDEFF") // true
+    Whether it is the code of a bank.
+isVatNumber("FR 40 303 265 045") // true
+isVatNumber("FR 40 303 265 046") // false
+    Whether it is a VAT number of a country in Europe: its form and its check digits. Whether a company has it, only the tax office says.
+
 ## keys
 
 randomKey().length // 32

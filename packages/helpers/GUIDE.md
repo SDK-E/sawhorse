@@ -19,6 +19,7 @@ const line = `${pluralize(open.length, "{0} invoice", "{0} invoices")}, ${format
 **Dates and times**: `now` `today` `localDate` `localTime` `zonedTime` `addMinutes` `addHours` `addDays` `addMonths` `addYears` `daysBetween` `minutesBetween` `age` `startOfWeek` `endOfWeek` `startOfMonth` `endOfMonth` `startOfQuarter` `startOfYear` `endOfYear` `weekday` `dateRange`
 **For people to read**: `formatDate` `formatTime` `formatDateTime` `formatDateRange` `timeAgo` `formatDuration` `formatNumber` `formatMoney` `formatPercent` `formatBytes` `formatList` `pluralize`
 **Text**: `capitalize` `slugify` `truncate` `collapseWhitespace` `removeAccents` `initials` `escapeHtml`
+**What people type**: `normalizeEmail` `isEmail` `normalizeUrl` `isUrl` `normalizePhone` `isPhone` `formatPhone` `normalizeIban` `isIban` `formatIban` `isBic` `isVatNumber`
 **Keys**: `randomKey` `randomCode` `sha256` `sign` `verify` `safeEqual`
 **Work and requests**: `sleep` `retry` `mapLimit` `memoize` `debounce` `withQuery` `fetchJson` `downloadText`
 **On a page**, from `@sdk-e/sawhorse-helpers/react`: `useForm` `useCopy` `useNow` `useToday` `useDebounce` `useLocalStorage` `useIsMobile` `useOnline` `useShortcut` `useInfiniteScroll` `useSelection`
