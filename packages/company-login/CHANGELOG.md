@@ -1,5 +1,9 @@
 # What changed in company-login
 
+## 0.1.1
+
+- The guide says that it wasn't tried with a real login service yet (#1)
+
 ## 0.1.0
 
 - first version
