@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.57.0
+
+- a tool can say itself, from its input, whether something leaves (#93)
+
 ## 0.56.0
 
 - an action knows the call that asked for it (#92)

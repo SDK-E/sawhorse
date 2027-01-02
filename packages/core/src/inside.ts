@@ -124,8 +124,7 @@ export class InsidePool extends EventEmitter {
   }
 
   async end(): Promise<void> {
-    const db = await this.#db;
-    await db?.close();
+    await (await this.#db)?.close();
     this.#unlock?.();
   }
 }
