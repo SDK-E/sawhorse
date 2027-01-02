@@ -31,7 +31,7 @@
 | [people](people) | 0.20.1 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
 | [qr-codes](qr-codes) | 0.1.0 | QR codes on pages and papers, and read with the camera |
 | [sandbox](sandbox) | 0.1.1 | A closed room in which agents and your own code run Python, JavaScript and shell commands on files, without a network and without your keys |
-| [screens](screens) | 0.46.2 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
+| [screens](screens) | 0.46.3 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
 | [search](search) | 0.8.0 | One search over everything a person may read, from all models of a project |
 | [seo](seo) | 0.1.0 | Lets search engines and readers find a project: a sitemap, robots.txt and feeds, made from its pages and models |
 | [settings](settings) | 0.4.3 | Values a project keeps in its code and an administrator changes while it runs: settings, texts, switches, rules |

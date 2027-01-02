@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.46.3
+
+- A choice whose value is empty is marked as chosen, such as As the device in DarkModePicker (#83)
+
 ## 0.46.2
 
 - DarkModePicker also changes styles of a project in a built project (#82)

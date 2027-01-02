@@ -44,9 +44,13 @@ const isShort = (options: readonly Option[]): boolean =>
   options.every(({ description }) => !description) &&
   options.map(({ label }) => label).join("").length <= 24;
 
+/** An empty value is a choice like the others where one of them stands for it: "Nobody yet". Else nothing is chosen. */
+const markedOf = ({ value, options }: SelectProps): string | null =>
+  options.find((one) => one.value === String(value))?.value ?? null;
+
 /** One of several, or some with `multiple`. */
 export function Select(props: SelectProps) {
-  const { label, options, value } = props;
+  const { label, options } = props;
   if (options.length > OPEN) return <LongSelect {...props} />;
   const below = <Below {...props} />;
   if (props.multiple)
@@ -63,7 +67,7 @@ export function Select(props: SelectProps) {
     );
   const short = isShort(options);
   return (
-    <RadioGroup {...given(props)} value={String(value) || null} onChange={props.onChange}>
+    <RadioGroup {...given(props)} value={markedOf(props)} onChange={props.onChange}>
       <Label>{label}</Label>
       <div className={short ? "s-segments" : undefined}>
         {options.map((option) => (
@@ -89,7 +93,7 @@ export function LongSelect(props: SelectProps) {
       {...given(props)}
       placeholder=" "
       selectionMode={multiple ? "multiple" : "single"}
-      value={props.multiple ? [...props.value] : props.value || null}
+      value={props.multiple ? [...props.value] : markedOf(props)}
       onChange={change}
     >
       <Label>{label}</Label>
