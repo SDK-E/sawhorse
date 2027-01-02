@@ -36,6 +36,12 @@ test("what is asked for is drawn once it is here, and until then words stand in 
   expect(missed).toBe(1); // the server says 404
 });
 
+test("around a whole page it brings the look itself", () => {
+  const html = renderToString(<LoadState of={undefined}>{() => "here"}</LoadState>);
+  expect(html).toContain('class="s-theme"');
+  expect(html).toContain("Loading");
+});
+
 test("a list that is empty, on its way or refused says which of them it is", () => {
   const many = (of: typeof list | (Omit<typeof list, "error"> & { error: Error })) =>
     draw(<LoadState of={{ ...of, reload: () => {} }}>{names}</LoadState>);

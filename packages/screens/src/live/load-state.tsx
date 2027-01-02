@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { NotFound } from "../layout.tsx";
-import { useTheme } from "../provider.tsx";
-import { EmptyState } from "../status.tsx";
+import { NotFound, Page } from "../layout.tsx";
+import { useHasTheme, useStrings } from "../provider.tsx";
+import { EmptyState, type EmptyStateProps } from "../status.tsx";
 
 /** What `useList` gives. */
 interface Rows {
@@ -25,10 +25,16 @@ export interface LoadStateProps<T> {
 const isRows = (of: unknown): of is Rows =>
   typeof of === "object" && of !== null && "rows" in of && "loading" in of;
 
+/** Around a whole page nothing brings the look yet. */
+const Words = (props: EmptyStateProps) => {
+  const words = <EmptyState {...props} />;
+  return useHasTheme() ? words : <Page>{words}</Page>;
+};
+
 /** What was asked for once it is here, and before that what stands in its place: on its way, none, or refused with a button to try again. */
 export function LoadState<T>({ of, title, empty, children }: LoadStateProps<T>) {
-  const { strings } = useTheme();
-  const going = <EmptyState title={title ?? strings.loading} loading />;
+  const strings = useStrings();
+  const going = <Words title={title ?? strings.loading} loading />;
   if (!isRows(of)) {
     if (of === undefined) return going;
     return of === null ? (empty ?? <NotFound />) : children(of as Here<T>);
@@ -36,6 +42,6 @@ export function LoadState<T>({ of, title, empty, children }: LoadStateProps<T>) 
   const { rows, loading, error, reload } = of;
   if (rows.length > 0) return children(rows as Here<T>);
   const again = reload && { action: { label: strings.tryAgain, onPress: reload } };
-  if (error) return <EmptyState title={error.message} {...again} />;
-  return loading ? going : (empty ?? <EmptyState title={strings.nothingYet} />);
+  if (error) return <Words title={error.message} {...again} />;
+  return loading ? going : (empty ?? <Words title={strings.nothingYet} />);
 }

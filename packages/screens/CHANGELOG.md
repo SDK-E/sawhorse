@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.42.1
+
+- LoadState may stand around a whole page (#75)
+
 ## 0.42.0
 
 - loading states, lists in the address, several rows at once, lists to reorder (#74)
