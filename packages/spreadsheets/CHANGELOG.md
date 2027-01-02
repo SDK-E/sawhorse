@@ -1,5 +1,9 @@
 # What changed in spreadsheets
 
+## 0.2.1
+
+- French texts have real apostrophes, and no line begins with a question mark (#2)
+
 ## 0.2.0
 
 - a download takes a list as it is sorted and filtered on the page (#1)
