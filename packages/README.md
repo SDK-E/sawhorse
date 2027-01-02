@@ -8,6 +8,7 @@
 | [accounts](accounts) | 0.4.0 | Pages for one's account: name, devices, passkeys, keys for programs, organizations, a copy of one's data and closing it |
 | [admin](admin) | 0.4.1 | Pages for whoever runs a project: every model, action, person, queue and agent of it, made from what the project already says |
 | [agents](agents) | 0.21.0 | An agent is an action whose steps are thought up while it runs: tools, a yes from a person, a thread that is remembered |
+| [browser](browser) | 0.1.0 | A browser for agents: they open pages, read them, press and type, and a person is asked before anything of yours leaves |
 | [calendar-feeds](calendar-feeds) | 0.1.0 | Calendars people follow in their own calendar app, kept up to date by themselves |
 | [charts](charts) | 0.1.0 | Charts of what a model counts and adds up: over time, by kind, drawn with the page and readable by everybody |
 | [chats](chats) | 0.2.1 | People write to the agents of a project in Slack, Telegram and other chats, and are told things there |
