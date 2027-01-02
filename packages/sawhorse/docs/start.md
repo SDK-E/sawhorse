@@ -8,7 +8,7 @@ cd my-app
 pnpm dev                 # the page: http://localhost:3000, the window: http://localhost:3000/_dev
 ```
 
-The packages aren't on npm yet: the first line brings them from the releases on GitHub, and they lie in your project, in `vendor/`. They belong into its repository. An add-on is added as its page says, `pnpm add …`, and comes from there too.
+The packages aren't on npm yet: the first line brings them from the releases on GitHub, and they lie in your project, in `vendor/`. Commit them with your project. An add-on is added as its page says, `pnpm add …`, and comes from there too.
 
 It asks what you are building. `--template` says it beforehand, and each of them is a small project that works, to change into yours:
 

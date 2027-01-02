@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.83.0
+
+- The documentation answers with the helper in a few lines (#142)
+
 ## 0.82.0
 
 - Say what you want to do, and the documentation shows the helper (#141)

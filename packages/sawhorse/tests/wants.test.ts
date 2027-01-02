@@ -1,11 +1,19 @@
 import { createHash, createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import * as helpers from "@sdk-e/sawhorse-helpers";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
+import { docs } from "../src/commands/docs.ts";
 import { findHelpers, type Helpers } from "../src/commands/find-helper.ts";
 
 const GROUPS = JSON.parse(readFileSync("docs/helpers.json", "utf8")) as Helpers[];
 const all = GROUPS.flatMap(({ from, helpers: own }) => own.map((one) => ({ ...one, from })));
+
+/** Of the helpers themselves: what their package says of them. */
+const SAID = readFileSync("node_modules/@sdk-e/sawhorse-helpers/HELPERS.md", "utf8");
+test("each says what it does, and its examples are those of its package", () => {
+  expect(all.filter(({ says }) => !says).map(({ name }) => name)).toEqual([]);
+  expect(all.flatMap(({ gives = [] }) => gives).filter((one) => !SAID.includes(one))).toEqual([]);
+});
 
 /** What the examples speak of. */
 const GIVEN = `
@@ -36,7 +44,7 @@ test.each(here)("$after works", async ({ after }) => {
 
 /** What is written by hand gives something else there: it is wrong, chance, or as good in another way. */
 const OTHERWISE =
-  /^(?:sum|round|splitAmount|addMonths|formatDateRange|mask|lighten, darken|mixColors|colorFor|safeFileName|randomCode|randomKey|shuffle|sign, verify|toMarkdownTable|now)$/;
+  /^(?:sum|round|splitAmount|addMonths|formatDateRange|mask|lighten, darken|mixColors|colorFor|safeFileName|randomCode|randomKey|shuffle|sign, verify|toMarkdownTable|now|timeAgo)$/;
 /** Shown in part only, or with something from elsewhere. */
 const isWhole = ({ before }: { before: string }) =>
   !/…|^(?:for|while|let|const|clearTimeout)\b|JSZip|levenshtein|hours\[|\* red|\(light|cache\./.test(
@@ -71,6 +79,25 @@ test.each([
   ["fuzzy search", "bestMatch"],
   ["wizard", "useSteps"],
   ["truncate", "truncate"],
+  ["remove dublicates", "unique"],
+  ["tomorow", "addDays"],
+  ["sort by price", "sortBy"],
+  ["send an email", "notify"],
+  ["split bill between people", "splitAmount"],
+  ["dedupe array of objects", "uniqueBy"],
+  ["group orders by month", "useGroups"],
+  ["remove duplicates from list", "unique"],
 ])("%s leads to %s", (asked, name) => {
   expect(findHelpers(all, asked)[0]?.name).toBe(name);
+});
+
+test.each([
+  ["remove duplicates", "Remove duplicates from a list: unique (sawhorse/helpers)"],
+  ["background job", "(files.md)"],
+])("the command answers %s with what fits best first", async (asked, first) => {
+  const said = vi.spyOn(console, "log").mockImplementation(() => {});
+  await docs(asked.split(" "));
+  const [[text]] = said.mock.calls as [[string]];
+  said.mockRestore();
+  expect(text.slice(0, first.length)).toBe(first);
 });

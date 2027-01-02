@@ -1,6 +1,6 @@
 # Messages
 
-Tell people what happened, in their inbox, by mail, on their phone or in a chat, and let them answer from there.
+Tell people what happened, in their inbox, by email, on their phone or in a chat, and let them answer from there.
 
 ```ts
 // src/jobs/late-loans.ts
