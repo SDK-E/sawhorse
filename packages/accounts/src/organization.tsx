@@ -26,11 +26,16 @@ const post = (path: string, body: object) => account(`organization/${path}`, bod
 /** The page /account/organization: who is in it, who is invited, and which one is open. */
 export const Organization = () => (
   <AccountPage title="Organization" path="/account/organization" needs="organizations">
-    {(user, { place }) => <Places user={user} here={place} />}
+    {(user, { place, companies = false }) => <Places {...{ user, companies }} here={place} />}
   </AccountPage>
 );
 
-function Places({ user, here = "" }: { user: User; here: string | undefined }) {
+interface PlacesProps {
+  user: User;
+  here: string | undefined;
+  companies: boolean;
+}
+function Places({ user, companies, here = "" }: PlacesProps) {
   const say = useSay();
   const [all = []] = useData<Pick<Place, "id" | "name">[]>("organization/list");
   const { act, shown } = useActions(reload);
@@ -47,7 +52,7 @@ function Places({ user, here = "" }: { user: User; here: string | undefined }) {
       {all.length > 0 && (
         <Select label={say("You work here as")} {...{ options }} value={here} onChange={change} />
       )}
-      {here && <People user={user} />}
+      {here && <People {...{ user, companies }} />}
       <Quiet says={say("New organization")} does={() => setAdding(true)} />
       {adding && <NewPlace onClose={() => setAdding(false)} />}
     </>
@@ -65,12 +70,10 @@ function NewPlace({ onClose }: { onClose: () => void }) {
   );
 }
 
-function People({ user }: { user: User }) {
+function People({ user, companies }: Pick<PlacesProps, "user" | "companies">) {
   const say = useSay();
   const [place, load] = useData<Place>("organization/get-full-organization");
   const { act, sure, shown } = useActions(load);
-  const [inviting, setInviting] = useState(false);
-  const close = () => setInviting(false);
   if (!place) return null;
   const { id: organizationId, name, members, invitations } = place;
   const leads = user.roles.some((one) => /^organization:(owner|admin)$/.test(one));
@@ -107,12 +110,29 @@ function People({ user }: { user: User }) {
           ))}
         </List>
         <Row>
-          {leads && <Button onPress={() => setInviting(true)}>{say("Invite somebody")}</Button>}
+          {leads && <Leading companies={companies} load={load} />}
           <Quiet says={say("Leave it")} does={leave} />
         </Row>
-        {inviting && <Invite onDone={() => load().then(close)} onClose={close} />}
       </Column>
     </Section>
+  );
+}
+
+/** What owners and admins can do for the whole organization. */
+function Leading({ companies, load }: { companies: boolean; load: () => Promise<unknown> }) {
+  const say = useSay();
+  const [inviting, setInviting] = useState(false);
+  const close = () => setInviting(false);
+  return (
+    <>
+      <Button onPress={() => setInviting(true)}>{say("Invite somebody")}</Button>
+      {companies && (
+        <Button variant="ghost" href="/account/company-login">
+          {say("Company login")}
+        </Button>
+      )}
+      {inviting && <Invite onDone={() => load().then(close)} onClose={close} />}
+    </>
   );
 }
 

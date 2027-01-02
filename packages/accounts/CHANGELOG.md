@@ -1,5 +1,9 @@
 # What changed in accounts
 
+## 0.4.0
+
+- Owners find the login of their company on the organization page (#9)
+
 ## 0.3.2
 
 - the newest parts (#6)

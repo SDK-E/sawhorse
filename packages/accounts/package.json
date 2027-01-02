@@ -1,8 +1,12 @@
 {
   "name": "@sdk-e/sawhorse-accounts",
-  "version": "0.3.2",
+  "version": "0.4.0",
   "description": "Pages for one's account: name, devices, passkeys, keys for programs, organizations, a copy of one's data and closing it",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",
@@ -28,18 +32,18 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 5,
-    "lines": 640
+    "lines": 660
   },
   "scripts": {
     "maker": "maker"
   },
   "devDependencies": {
-    "@sdk-e/sawhorse-maker": "0.10.0",
+    "@sdk-e/sawhorse-maker": "0.26.0",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sawhorse": "0.59.5"
+    "sawhorse": "0.79.0"
   },
   "peerDependencies": {
     "react": "^19",

@@ -23,6 +23,8 @@ export interface Ways {
   organizations: boolean;
   apiKeys: boolean;
   passkeys: boolean;
+  /** Companies may sign in with their own login, by the add-on that brings `/account/company-login`. */
+  companies?: boolean;
 }
 
 /** Asks an address below /api/auth. */
