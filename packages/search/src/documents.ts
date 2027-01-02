@@ -69,8 +69,22 @@ const bringing: Action = job({
 });
 
 const quoted = (name: string): string => `"${tableOf(name)}"`;
+/** Where files stand in a field: in itself, in the lines of a list, in the parts of a group. */
+const placesIn = ({ type, link, fields: inner = [] }: Of["fields"][number], at = "$"): string[] =>
+  link === "stored-file"
+    ? [at]
+    : inner.flatMap((one) => placesIn(one, type === "list" ? `${at}[*]` : `${at}."${one.name}"`));
+/** The files of the record r. */
 const filesIn = ({ fields: all }: Of): string =>
-  all.flatMap(({ link, name }) => (link === "stored-file" ? `r."${name}"` : [])).join(", ");
+  all
+    .flatMap((one) =>
+      placesIn(one).map((at) =>
+        at === "$"
+          ? `select r."${one.name}" as id`
+          : `select jsonb_path_query(r."${one.name}", '${at}') #>> '{}'`,
+      ),
+    )
+    .join(" union ");
 /** The record still has this file, and the file is still there. */
 const heldBy = (of: Of): string =>
   `exists (select from ${quoted(of.name)} r where r.id = file and mark in (${filesIn(of)})) and exists (select from stored_file f where f.id = mark)`;
@@ -79,7 +93,7 @@ async function ofRecords(made: Pieces, of: Of): Promise<boolean> {
   const table = quoted(made.name);
   await sql(`delete from ${table} where not (${heldBy(of)})`);
   const fresh = await sql<{ id: string; owner: string | null; mark: string }>(
-    `select r.id, r.owner, f.id as mark from ${quoted(of.name)} r join stored_file f on f.id in (${filesIn(of)})
+    `select r.id, r.owner, f.id as mark from ${quoted(of.name)} r cross join lateral (${filesIn(of)}) its join stored_file f on f.id = its.id
      where f.type is not null and not exists (select from ${table} p where p.file = r.id and p.mark = f.id) limit 20`,
   );
   for (const { id, owner, mark } of fresh) {

@@ -36,7 +36,7 @@ export async function send(
            left join "${table}" t on t.id = e.record where e.model = '${table}' and not e.sent limit ${MANY}`,
       );
       const there = some.flatMap(({ id, row }) =>
-        row ? [{ model: model.name, id, ...titleAndText(row, fields) }] : [],
+        row ? [{ model: model.name, id, ...titleAndText(row, { model, fields }) }] : [],
       );
       const gone = some.flatMap(({ id, row }) => (row ? [] : [{ model: model.name, id }]));
       if (there.length > 0) await engine.put(there);

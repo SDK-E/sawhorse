@@ -1,5 +1,9 @@
 # What changed in search
 
+## 0.9.0
+
+- formatted texts are searched, and files in the lists of a record (#12)
+
 ## 0.8.0
 
 - a search that understands what is meant (#11)

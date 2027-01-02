@@ -19,7 +19,7 @@ type Machine = Parameters<AddOn["begin"]>[0]["machine"];
 const UNUSED =
   "delete from search.word where not exists (select from search.entry where words @@ to_tsquery('simple', quote_literal(word)))";
 const GONE = "delete from search.entry where words = ''";
-const WORDS = new Set(["text", "longText"]);
+const WORDS = new Set(["text", "longText", "formatted", "illustrated"]);
 
 /** One search over all models that say `search: true`. */
 export const search = ({ pages = {}, ...helpers }: SearchOptions = {}): AddOn => ({

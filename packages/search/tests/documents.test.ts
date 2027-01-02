@@ -1,6 +1,6 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { field, model, storage, type Model } from "sawhorse";
+import { field, model, storage, z, type Model } from "sawhorse";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { documents, find, finder } from "../src/index.ts";
 import { build } from "./house.ts";
@@ -36,7 +36,11 @@ writeFileSync(join(folder, "rules.pdf"), pdfOf("Children need a grown-up."));
 const handbook = documents({ name: "handbook", folder });
 const contract = model({
   name: "contract",
-  fields: { title: field.text(), paper: field.file().optional() },
+  fields: {
+    title: field.text(),
+    paper: field.file().optional(),
+    more: field.list(z.object({ about: field.text(), paper: field.file() })).default([]),
+  },
 });
 const papers = documents({ name: "contract-paper", of: contract });
 const notice = model({ name: "notice", read: "everybody", fields: { sheet: field.file() } });
@@ -110,4 +114,24 @@ test("an uploaded file is found by who may read its record, and is gone with it"
   await read();
   const left = await house.machine.rows('select from "contract_paper"');
   expect(left).toHaveLength(0);
+});
+
+test("files in a list are found too, and an id that only stands in a text is none", async () => {
+  const [hers, his] = await Promise.all(
+    [
+      ["ana", "The plan of the attic."],
+      ["ben", "His secret recipe."],
+    ].map(([who, words]) =>
+      house.as(who!, () => storage.put(`${who}.pdf`, new Blob([pdfOf(words!)]))),
+    ),
+  );
+  const { id } = await house.as("ana", () =>
+    contract.create({ title: "attic", more: [{ about: his!.id, paper: hers!.id }] }),
+  );
+  await read();
+  const seen = (words: string) => house.as("ana", () => find(words, { in: [papers] }));
+  expect(await seen("attic")).toMatchObject([{ title: "ana", text: "The plan of the attic." }]);
+  expect(await seen("recipe")).toEqual([]);
+  await house.as("ana", () => contract.change(id, { more: [] }));
+  expect(await seen("attic")).toEqual([]);
 });

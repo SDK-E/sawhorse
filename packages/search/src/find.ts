@@ -139,12 +139,28 @@ const textOf = (value: unknown): string =>
     ? Object.values(value).map(textOf).join(", ")
     : String(value ?? "");
 
+/** Kinds of text that are kept as Markdown. */
+const SIGNED = /^(formatted|illustrated)$/;
 /** As a part of an address: a path stays a path. */
 const inAddress = (value: unknown): string =>
   encodeURI(textOf(value)).replaceAll(/[?#]/g, encodeURIComponent);
 
-export function titleAndText(row: Record<string, unknown>, fields: readonly string[]) {
-  const [title = "", ...rest] = fields.map((name) => textOf(row[name]));
+/** A formatted text as it is read: without the signs for headings, lists, links and bold words. */
+const readable = (text: string): string =>
+  text
+    .replaceAll(/!?\[([^\]]*)\]\([^()\s]*\)/g, "$1")
+    .replaceAll(/^ *(?:#{1,6}|>|[-*+]|\d+\.) +/gm, "")
+    .replaceAll(/(?<!\\)(?:\*\*|__|~~|`|(?<![\p{L}\d])[*_](?=\S)|(?<=\S)[*_](?![\p{L}\d]))/gu, "")
+    .replaceAll(/\\(?=[^\w\s])/g, "");
+
+export function titleAndText(
+  row: Record<string, unknown>,
+  { model, fields }: Pick<Searched, "model" | "fields">,
+) {
+  const signed = new Set(model.fields.map(({ name, type }) => SIGNED.test(type) && name));
+  const [title = "", ...rest] = fields.map((name) =>
+    signed.has(name) ? readable(textOf(row[name])) : textOf(row[name]),
+  );
   return { title, text: rest.filter(Boolean).join("\n\n") };
 }
 
@@ -154,7 +170,7 @@ function foundOf(
   words: readonly string[],
   length: number,
 ): Found {
-  const { title, text } = titleAndText(row, fields);
+  const { title, text } = titleAndText(row, { model, fields });
   return {
     model: model.name,
     kind: model.title,

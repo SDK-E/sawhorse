@@ -1,5 +1,5 @@
 import type { Model } from "@sdk-e/sawhorse-core";
-import { asProject, field, model, sql } from "sawhorse";
+import { asProject, field, model, sql, z } from "sawhorse";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { find, finder, type Engine } from "../src/index.ts";
 import { distance } from "../src/words.ts";
@@ -13,6 +13,11 @@ const kept = (name: string, rules: object, more = {}) =>
     ...rules,
   }) as Model;
 const own = kept("own", {});
+const article = kept(
+  "article",
+  { read: "everybody" },
+  { text: z.string().meta({ kind: "illustrated" }).default("") },
+);
 const all = [
   own,
   // With fields that are called as the search calls its own columns.
@@ -29,6 +34,7 @@ const all = [
   kept("house", { read: "organization" }),
   kept("staff-only", { read: "role:admin" }),
   kept("reply", { read: "with:about" }, { about: field.link("own").optional() }),
+  article,
   kept("odd", { read: `sql:title like '%shared%'` }),
 ];
 const quiet = model({ name: "quiet", fields: { title: field.text() }, read: "everybody" });
@@ -165,6 +171,23 @@ test("the best comes first, and of a long text the place that fits", async () =>
     find("how many days until I return a tool?", { any: true }),
   );
   expect(asked[0]!.title).toBe("Rules");
+});
+
+test("a formatted text counts, and is shown as it is read", async () => {
+  const { id } = await house.as("max", () =>
+    article.create({
+      title: "Herons",
+      text: "## By the **lake**\n\n- Three [herons](https://pelican.example/stork) at 2 * 3 metres, snake_case\n\n![A nest](https://pelican.example/0198)\n\n1\\. It isn't *over*.",
+    }),
+  );
+  const seen = (words: string) => house.as("zoe", () => find(words));
+  expect(await seen("lake nest")).toMatchObject([
+    {
+      id,
+      text: "By the lake\n\nThree herons at 2 * 3 metres, snake_case\n\nA nest\n\n1. It isn't over.",
+    },
+  ]);
+  for (const hidden of ["pelican", "stork", "0198"]) expect(await seen(hidden)).toEqual([]);
 });
 
 test("how far two words are apart", () => {

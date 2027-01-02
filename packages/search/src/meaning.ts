@@ -70,19 +70,15 @@ export async function learn(
 
 type Row = Record<string, unknown>;
 /** Says whether there may be more. */
-async function learnSome(
-  machine: Machine,
-  model: MeaningModel,
-  { model: { name }, fields }: Searched,
-): Promise<boolean> {
-  const table = tableOf(name);
+async function learnSome(machine: Machine, model: MeaningModel, one: Searched): Promise<boolean> {
+  const table = tableOf(one.model.name);
   const some = await machine.rows<{ id: string; seen: string; row: Row | null }>(
     `select e.record as id, e.xmin::text as seen, to_jsonb(t) as row from search.entry e
        left join "${table}" t on t.id = e.record where e.model = '${table}' and not e.meant limit ${AT_ONCE}`,
   );
   const pieces = some.flatMap(({ id, row }) => {
     if (!row) return [];
-    const { title, text } = titleAndText(row, fields);
+    const { title, text } = titleAndText(row, one);
     return piecesOf(text).map((piece, part) => ({ id, part, text: `${title}\n${piece}` }));
   });
   const exact = await meanings(
@@ -163,7 +159,7 @@ export async function close(
   };
   return (await look(CHOSEN * 4)).rows.map(({ model: table, part, row }) => {
     const { model: one, fields } = byTable.get(table)!;
-    const before = piecesOf(titleAndText(row, fields).text).slice(0, part);
+    const before = piecesOf(titleAndText(row, { model: one, fields }).text).slice(0, part);
     return { model: one.name, row, from: before.join("").length };
   });
 }

@@ -31,8 +31,9 @@ create or replace function search.plain(given text) returns text language sql im
     '[^[:alnum:]\u0900-\u109f\u1780-\u17ff]+', ' ', 'g'), NFKC),
     '([\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u3040-\u30ff\u3400-\u9fff])', ' \1 ', 'g') $$;
 
+-- Of a link in a formatted text its words count, not where it leads.
 create or replace function search.text(given jsonb) returns text language sql immutable parallel safe as $$
-  select string_agg(one #>> '{}', ' ') from jsonb_path_query(given, 'strict $.**') one where jsonb_typeof(one) in ('string', 'number') $$;
+  select string_agg(regexp_replace(one #>> '{}', '\]\([^()\s]*\)', '] ', 'g'), ' ') from jsonb_path_query(given, 'strict $.**') one where jsonb_typeof(one) in ('string', 'number') $$;
 
 -- The first field is what the record is called, and weighs most.
 create or replace function search.words(given jsonb, fields text[]) returns tsvector language sql immutable parallel safe as $$
