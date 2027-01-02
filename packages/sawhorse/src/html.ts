@@ -84,6 +84,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   const { language: said, path } = splitPath(url.pathname, paper.languages);
   const languages = languagesAt(path, paper);
   const language = said ?? languageOf(asked, languages);
+  const shade = ["light", "dark"].find((one) => one === chosenIn(asked.headers, "shade"));
   const headers = new Headers(asked.headers);
   headers.set("x-language", language);
   const clock = { at: Date.now(), zone: usualZone() };
@@ -103,7 +104,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   };
   const drawing = await paper
     .draw()
-    .then((it) => it(url, language, ask, whoOf(asked), clock, chosenIn(headers, "shade")))
+    .then((it) => it(url, language, ask, whoOf(asked), clock, shade))
     .catch((error: Error) =>
       warnOnce(`${paper.path} is empty for search engines: ${error.message}`, paper.path),
     );
@@ -113,7 +114,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
     warnOnce(`${paper.path} asked what is refused: ${refused[wrong]}`, `400 ${paper.path}`);
   return {
     html: html(
-      paper,
+      { ...paper, shade },
       language,
       alternateLinks(languages, url, path),
       drawing && { ...drawing, known: { ...drawing.known, drawn: { ...clock, from } } },
@@ -138,14 +139,19 @@ const EMPTY: Drawing = { head: "", body: '<div id="root"></div>', known: {}, mis
 /** Asks for all scripts of a page at once, and after its styles, so that one can read just as early. */
 const askEarly = (files: readonly string[] = []): string =>
   `<script>for(const href of ${JSON.stringify(files.filter((one) => one.endsWith(".js")))})document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",href}))</script>`;
+/** For styles that say `light-dark()`, of which a build makes these two. */
+const lit = (shade: string): string =>
+  ["light", "dark"]
+    .map((one) => `--lightningcss-${one}:${one === shade ? "initial" : " "};`)
+    .join("") + `color-scheme:${shade}`;
 /** The HTML document around every page. */
 const html = (
-  { name, script, more, path }: PageRequest,
+  { name, script, more, path, shade }: PageRequest & { shade: string | undefined },
   language: string,
   links: string,
   { head, body, known } = EMPTY,
 ): string => `<!doctype html>
-<html lang="${language}" dir="${directionOf(language)}">
+<html lang="${language}" dir="${directionOf(language)}"${shade ? ` style="${lit(shade)}"` : ""}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

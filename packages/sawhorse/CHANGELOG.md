@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.88.1
+
+- Colors of a project that are written with light-dark() follow DarkModePicker too, from the first line of the page on (#152)
+
 ## 0.88.0
 
 - DarkModePicker lets a visitor choose light, dark, or as their device is set, and the server draws the page that way at once (#151)

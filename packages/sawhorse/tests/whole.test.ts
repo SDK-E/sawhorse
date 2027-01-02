@@ -466,7 +466,12 @@ async function speaks(url: string): Promise<void> {
   expect(await page({ "accept-language": "ar", cookie: "language=fr" })).toContain('"fr"');
   expect(await page({ "accept-language": "xx" })).toContain('"en"');
   const dark = await fetch(`${url}/`, { headers: { cookie: "shade=dark" } });
-  expect(await dark.text()).toContain("{color-scheme:dark}");
+  const inDark = await dark.text();
+  expect(inDark).toMatch(
+    /<html lang="en" dir="ltr" style="[^"]*--lightningcss-dark:initial;color-scheme:dark">/,
+  );
+  expect(inDark).toContain("{color-scheme:dark}");
+  expect(await page({ cookie: 'shade="><b>' })).toBe('<html lang="en" dir="ltr">');
 }
 /** An add-on also answers outside of /api, lets the project answer where it gives nothing, and knows the pages of the project, not its own. */
 async function serves(url: string): Promise<void> {
