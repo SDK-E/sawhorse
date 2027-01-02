@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.49.0
+
+- useGroups hands on the lowest, the average and the highest (#86)
+
 ## 0.48.0
 
 - what an agent answers is shown with its lists, bold words and tables (#85)

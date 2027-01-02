@@ -16,6 +16,8 @@ const Sums = ({ of = "on:month" }: { of?: string }) => {
   return <p>{loading ? "…" : `${groups.length} by ${by.join()}, ${sum.join()}`}</p>;
 };
 
+const Spread = () => useGroups(sale, { spread: "price" }).spread;
+
 test("sums are there when the page is drawn, and say what they are of", () => {
   const asked: string[] = [];
   const known = (address: string) => (asked.push(address), [{ count: 1 }, { count: 2 }]);
@@ -47,4 +49,5 @@ test("sums are there when the page is drawn, and say what they are of", () => {
   );
   expect(decodeURIComponent(asked[0]!)).toContain('"zone":"Europe/Paris"');
   expect(renderToString(<Sums />)).toBe("<p>…</p>");
+  expect(renderToString(<Spread />)).toBe("price");
 });

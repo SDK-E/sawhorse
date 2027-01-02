@@ -15,9 +15,10 @@ type Group<M extends Groupable> = Awaited<ReturnType<M["groups"]>>[number];
 export interface Grouped<M extends Groupable = Groupable, G = Group<M>> {
   of: M;
   groups: G[];
-  /** What those in one group have in common, and what was added up: as it was asked. */
+  /** What those in one group have in common, and what was added up or compared: as it was asked. */
   by: readonly string[];
   sum: readonly string[];
+  spread: readonly string[];
   loading: boolean;
   error: Error | undefined;
 }
@@ -38,7 +39,7 @@ export function useGroups<M extends Groupable>(
 ): Grouped<M> {
   const { name, fields = [] } = model;
   const here = useZone();
-  const [by, sum] = [all(given.by), all(given.sum)];
+  const [by, sum, spread] = [all(given.by), all(given.sum), all(given.spread)];
   // A day begins where the person is, as in all that is written on the page.
   const isTime = fields.some((one) => one.type === "time" && by.some(isStepOf(one.name)));
   const zone = isTime ? { zone: here } : {};
@@ -53,5 +54,5 @@ export function useGroups<M extends Groupable>(
     );
   }, [address, name]);
   const { parts: [groups = []] = [], error } = seen;
-  return { of: model, groups, by, sum, loading: seen.address !== address, error };
+  return { of: model, groups, by, sum, spread, loading: seen.address !== address, error };
 }
