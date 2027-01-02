@@ -42,6 +42,8 @@ export interface Said {
 export interface FieldKind {
   form?: ComponentType<FieldProps>;
   show?: ComponentType<{ field: FieldInfo; value: unknown }>;
+  /** The same for a list of them, such as several pictures at once. Left out: line by line. */
+  list?: Pick<FieldKind, "form" | "show">;
   /** Of files: sends one and gives its id. `<Chat>` then takes files too. */
   send?: (file: File) => Promise<string>;
   /** Of `voice`: stands beside the field of every `<Chat>`, tells it what it heard and may read out what is said. */
@@ -53,6 +55,11 @@ const Given = createContext<Kinds>({});
 export const FieldKinds = ({ value, children }: ProviderProps<Kinds>): ReactNode =>
   createElement(Given, { value: { ...useKinds(), ...value } }, children);
 export const useKinds = (): Kinds => useContext(Given);
+/** The parts of your own for this field. */
+export function useKind({ type, fields: [line] = [] }: FieldInfo): FieldKind | undefined {
+  const kinds = useKinds();
+  return kinds[type] ?? (type === "list" && line ? kinds[line.type]?.list : undefined);
+}
 
 /** "reserve-seed" and "reserveSeed" are "Reserve seed". */
 export function wordsOf(name: string): string {

@@ -22,6 +22,7 @@ import { ForMany, useChosen } from "./live/for-many.tsx";
 import { RowActions, type ActionsOf } from "./live/row-actions.tsx";
 import {
   isCurrency,
+  useKind,
   useKinds,
   useWriter,
   wordsOf,
@@ -176,7 +177,7 @@ export interface ModelRows<Item> {
 /** One value as people read it: a day, a sum, a picture, or your own part for its kind of field. */
 export function Value({ field, value }: Pick<FieldProps, "field" | "value">) {
   const write = useWriter();
-  const Own = useKinds()[field.type]?.show;
+  const Own = useKind(field)?.show;
   return Own ? <Own field={field} value={value} /> : write(value, field.type, field.currency);
 }
 

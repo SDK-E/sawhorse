@@ -11,7 +11,7 @@ interface Doable<G, O> {
 }
 /** What a page has of an action. */
 export interface Doing<G, O> {
-  /** Does it and gives what came out. When it fails or waits for a yes it gives nothing, and `status` says why. */
+  /** Does it and gives what came out, `null` when there is nothing to say. When it fails or waits for a yes it gives `undefined`, and `status` says why. */
   run: (...input: undefined extends G ? [G?] : [G]) => Promise<O | undefined>;
   loading: boolean;
   /** For a button. */
@@ -42,6 +42,9 @@ export function useSending(path: string) {
 /** An action for a button of your own. What goes wrong is kept, not thrown. */
 export function useAction<G, O>({ name }: Doable<G, O>): Doing<G, O> {
   const { send, call: _, ...state } = useSending(`/api/actions/${name}`);
-  const run = async (...[input]: unknown[]) => ((await send(input))?.output ?? undefined) as O;
+  const run = async (...[input]: unknown[]) => {
+    const made = await send(input);
+    return (made?.status === "done" ? (made.output ?? null) : undefined) as O;
+  };
   return { run, ...state };
 }

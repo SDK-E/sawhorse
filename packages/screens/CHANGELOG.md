@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.44.0
+
+- Several files in one field, and a form that never fails without a word (#77)
+
 ## 0.43.0
 
 - A page is first drawn by the clock of its project (#76)

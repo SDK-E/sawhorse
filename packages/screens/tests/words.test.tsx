@@ -22,9 +22,10 @@ import type { ReactNode } from "react";
 import { renderToString } from "react-dom/server";
 import { expect, test, vi } from "vitest";
 import { Approval } from "../src/live/approval.tsx";
-import { isAsked, listen, type Call } from "../src/live/client.ts";
+import { AskError, isAsked, listen, type Call } from "../src/live/client.ts";
+import { errorsOf } from "../src/live/form.tsx";
 import { watch } from "../src/live/watch.ts";
-import { useWriter, wordsOf } from "../src/values.ts";
+import { useWriter, wordsOf, type FieldProps } from "../src/values.ts";
 
 /** What a person reads. */
 const read = (part: ReactNode, locale = "en"): string =>
@@ -422,5 +423,41 @@ test("a form asks for groups, lines and several of a choice", () => {
   const values = { steps: [{ what: "Ask" }, { what: "Pay" }] };
   const words = read(<ActionForm action={{ name: "plan", fields }} values={values} />);
   expect(words.match(/What to do/g)).toHaveLength(2);
-  expect(words).toMatch(/Opens.*Move up.*Add a line.*Days.*Monday.*Sunday/);
+  expect(words).toMatch(/Opens.*Steps.*Move up.*Add a line.*Days.*Monday.*Sunday/);
+});
+
+test("a kind of field says how several of it are drawn, in a form and in a table", () => {
+  const photo = { name: "value", label: "Value", type: "photo" };
+  const fields = [{ name: "photos", label: "Photos", type: "list", fields: [photo] }];
+  const list = {
+    form: ({ field, value }: FieldProps) => (
+      <p>{`${field.label} to choose: ${(value as []).length}`}</p>
+    ),
+    show: ({ value }: { value: unknown }) => <p>{`${(value as []).length} small ones`}</p>,
+  };
+  const words = read(
+    <FieldKinds value={{ photo: { list } }}>
+      <ActionForm action={{ name: "show", fields }} values={{ photos: ["a", "b"] }} />
+      <Table of={{ of: { name: "show", fields }, rows: [{ id: "1", photos: ["a", "b", "c"] }] }} />
+    </FieldKinds>,
+  );
+  expect(words).toContain("Photos to choose: 2");
+  expect(words).toContain("3 small ones");
+  expect(words).not.toContain("Add a line");
+});
+
+const refused = (...paths: string[][]) =>
+  new AskError(
+    "Look again.",
+    paths.map((path) => ({ path, message: `${path.join()} is wrong` })),
+  );
+test("what is refused stands at its field, and at the button when nobody sees the field", () => {
+  const name = { name: "name", label: "Name", type: "text" };
+  expect(errorsOf(refused(["name"]), [name])).toEqual({ name: "name is wrong" });
+  expect(errorsOf(refused(["photos", "0"]), [name])).toEqual({ "": "Look again." });
+  expect(errorsOf(refused(["name"], ["photos"]), [name])).toEqual({
+    name: "name is wrong",
+    "": "Look again.",
+  });
+  expect(errorsOf(refused(), [name])).toEqual({ "": "Look again." });
 });

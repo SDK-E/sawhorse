@@ -7,7 +7,7 @@ import { Select } from "../select.tsx";
 import {
   choicesOf,
   isCurrency,
-  useKinds,
+  useKind,
   wordsOf,
   type FieldInfo,
   type FieldProps,
@@ -20,7 +20,7 @@ import { partFor } from "./nested.tsx";
 export interface ActionFormProps {
   /** What it does, and what it must know for that. A workflow goes on after the form is sent. */
   action: { name: string; kind?: string; title?: string; fields?: readonly FieldInfo[] };
-  /** What stands in the fields at first: a whole record will do. A name in `hidden` is sent and not shown. */
+  /** What stands in the fields at first: a whole record will do. A name in `hidden` is not shown, and sent as the page knows it at the press. */
   values?: object;
   hidden?: readonly string[];
   /** Sent once for each of these ids, one after the other. It stops at the first that is refused. */
@@ -44,11 +44,14 @@ const isEmpty = (value: unknown): boolean => value === undefined || value === nu
 const sayOf = (fields: readonly FieldInfo[], words: string) =>
   Object.fromEntries(fields.map(({ name }) => [name, words]));
 
-/** Some fields give a promise, such as a file on its way. */
-const ready = async (values: Record<string, unknown>) => {
-  const all = Object.entries(values).map(async ([name, value]) => [name, await value]);
+/** Some fields give a promise, such as a file on its way, also inside of lists and groups. */
+async function ready(value: unknown): Promise<unknown> {
+  const now = await value;
+  if (Array.isArray(now)) return Promise.all(now.map(ready));
+  if (typeof now !== "object" || now?.constructor !== Object) return now;
+  const all = Object.entries(now).map(async ([name, one]) => [name, await ready(one)]);
   return Object.fromEntries(await Promise.all(all));
-};
+}
 
 /** Sends it once, or once for each id. Gives the last answer, or nothing when one was refused. */
 async function sendEach(
@@ -73,12 +76,13 @@ export function ActionForm(props: ActionFormProps) {
   const shown = fields.filter(({ name }) => !hidden.includes(name));
   const given: Record<string, unknown> = { ...props.values };
   const first = Object.fromEntries(fields.map((one) => [one.name, firstOf(one, given)]));
-  const [values, setValues] = useState(first);
+  const [typed, setValues] = useState(first);
+  const values = { ...typed, ...Object.fromEntries(hidden.map((name) => [name, first[name]])) };
   const { strings } = useTheme();
   const say = useSay();
   const [missing, setMissing] = useState<Record<string, string>>();
   const { send, loading, error, call, status } = useSending(to ?? `/api/${kind}s/${action.name}`);
-  const errors = missing ?? (error ? errorsOf(error, fields) : {});
+  const errors = missing ?? (error ? errorsOf(error, shown) : {});
   const submit = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
     const empty = shown.filter((one) => !one.optional && isEmpty(values[one.name]));
@@ -117,13 +121,15 @@ export function ActionForm(props: ActionFormProps) {
   );
 }
 
-/** What is wrong, by the name of its field, and under "" what is about all of it. */
-function errorsOf(error: unknown, fields: readonly FieldInfo[]): Record<string, string> {
+/** What is wrong, by the name of its field, and under "" what is about all of it or about a field nobody sees. */
+export function errorsOf(error: unknown, shown: readonly FieldInfo[]): Record<string, string> {
   const details = error instanceof AskError ? error.details : [];
-  const named = details
-    .map(({ path, message }) => [[path].flat()[0] ?? "", message] as const)
-    .filter(([name]) => fields.some((field) => field.name === name));
-  return named.length > 0 ? Object.fromEntries(named) : { "": (error as Error).message };
+  const all = { "": (error as Error).message };
+  const named = details.map(({ path, message }) => {
+    const name = String([path].flat()[0] ?? "");
+    return shown.some((field) => field.name === name) ? { [name]: message } : all;
+  });
+  return named.length > 0 ? Object.assign({}, ...named) : all;
 }
 
 /** One field, drawn by the part that fits its type. For a form of your own. */
@@ -133,7 +139,7 @@ export function FieldOf(props: FieldProps) {
   const { type, optional } = props.field;
   const label = say(props.field.label);
   const field = { ...props.field, label };
-  const Own = { link: LINK, ...useKinds() }[type]?.form ?? partFor(field);
+  const Own = useKind(field)?.form ?? partFor(field);
   if (Own) return <Own {...props} field={field} />;
   const same = { label, error, onChange, required: !optional };
   const text = typeof value === "string" ? value : "";
@@ -159,7 +165,7 @@ export function useRecords(link: string) {
     .toSorted((a, b) => a.label.localeCompare(b.label));
 }
 /** One of the records this person may see. */
-function RecordField({ field, value, error, onChange }: FieldProps) {
+export function RecordField({ field, value, error, onChange }: FieldProps) {
   const { label, link = "", optional = false } = field;
   const none = optional ? [{ value: "", label: "—" }] : [];
   return (
@@ -171,7 +177,6 @@ function RecordField({ field, value, error, onChange }: FieldProps) {
     />
   );
 }
-const LINK = { form: RecordField };
 interface Named {
   name: string;
   list: (options?: object) => Promise<{ id: string; names: { id: string | null } }[]>;

@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import { useRef, type ComponentType, type ReactNode } from "react";
 import { Button } from "../button.tsx";
 import { TextField } from "../fields.tsx";
 import { Card, Column, Row } from "../layout.tsx";
@@ -6,29 +6,45 @@ import { useSay, useTheme } from "../provider.tsx";
 import { Select } from "../select.tsx";
 import { StatusText } from "../status.tsx";
 import { choicesOf, type FieldInfo, type FieldProps } from "../values.ts";
-import { FieldOf } from "./form.tsx";
+import { FieldOf, RecordField } from "./form.tsx";
 
 /** What is wrong with one of them stands under all: it says itself which one it means. */
 const Wrong = ({ error }: { error: string | undefined }) => (
   <StatusText status={error && { text: error, urgent: true }} />
 );
 
+/** What belongs together, under its name. */
+const Together = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div role="group" aria-label={label} className="s-field">
+    <span className="react-aria-Label">{label}</span>
+    <Column>{children}</Column>
+  </div>
+);
+
+/** A file arrives after other fields have changed: each change begins with what is there then. */
+function useNewest<T>(value: T, onChange: (value: T) => void) {
+  const newest = useRef(value);
+  newest.current = value;
+  return (change: (now: T) => T) => onChange((newest.current = change(newest.current)));
+}
+
 /** Several that belong together. */
-export function Group({ field: { fields = [] }, value, error, onChange }: FieldProps) {
+export function Group({ field: { label, fields = [] }, value, error, onChange }: FieldProps) {
   const all = (value ?? {}) as Record<string, unknown>;
+  const change = useNewest(all, onChange);
   return (
-    <Column>
+    <Together label={label}>
       {fields.map((one) => (
         <FieldOf
           key={one.name}
           field={one}
           value={all[one.name]}
           error={undefined}
-          onChange={(now) => onChange({ ...all, [one.name]: now })}
+          onChange={(now) => change((before) => ({ ...before, [one.name]: now }))}
         />
       ))}
       <Wrong error={error} />
-    </Column>
+    </Together>
   );
 }
 
@@ -41,23 +57,29 @@ const startOf = (field: FieldInfo): unknown => {
 };
 
 /** Lines one can add, change, move up and take out. */
-export function Lines({ field: { fields = [] }, value, error, onChange }: FieldProps) {
+export function Lines({
+  field: { label: title, fields = [] },
+  value,
+  error,
+  onChange,
+}: FieldProps) {
   const { strings } = useTheme();
   const all = (value ?? []) as unknown[];
+  const change = useNewest(all, onChange);
   const button = (label: string, now: unknown[]) => (
     <Button variant="ghost" onPress={() => onChange(now)}>
       {label}
     </Button>
   );
   return (
-    <Column>
+    <Together label={title}>
       {all.map((one, at) => (
         <Card key={at}>
           <FieldOf
             field={{ ...fields[0]!, label: strings.line(at + 1) }}
             value={one}
             error={undefined}
-            onChange={(now) => onChange(all.with(at, now))}
+            onChange={(now) => change((before) => (at in before ? before.with(at, now) : before))}
           />
           <Row>
             {at > 0 && button(strings.moveUp, all.with(at, all[at - 1]).with(at - 1, one))}
@@ -67,7 +89,7 @@ export function Lines({ field: { fields = [] }, value, error, onChange }: FieldP
       ))}
       <Wrong error={error} />
       {button(strings.addLine, [...all, startOf(fields[0]!)])}
-    </Column>
+    </Together>
   );
 }
 
@@ -96,6 +118,7 @@ const local = (moment: string): string => {
   return new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 };
 const PARTS: Record<string, ComponentType<FieldProps>> = {
+  link: RecordField,
   clock: native("time"),
   color: native("color"),
   time: native("datetime-local", (text) => new Date(text).toISOString(), local),
