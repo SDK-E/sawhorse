@@ -3,8 +3,10 @@ import {
   cpSync,
   existsSync,
   globSync,
+  mkdirSync,
   readFileSync,
   realpathSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -71,7 +73,8 @@ async function bundlePages(root: string, { things, config }: Loaded, dist: strin
   const pages = viteConfig({ root, dev: false, things: () => things, config: () => config });
   const forBrowsers = async (rolldownOptions: Rolldown.RolldownOptions, write = true) => {
     const outDir = join(dist, "public");
-    const how = { outDir, write, chunkSizeWarningLimit: 1000, rolldownOptions };
+    const sourcemap = write && ("hidden" as const);
+    const how = { outDir, write, sourcemap, chunkSizeWarningLimit: 1000, rolldownOptions };
     return ((await bundle({ ...pages, build: how })) as Rolldown.RolldownOutput).output;
   };
   // First only to see what each page loads, then with that in few files.
@@ -79,6 +82,10 @@ async function bundlePages(root: string, { things, config }: Loaded, dist: strin
   const output = { codeSplitting: { groups } };
   const made = await forBrowsers({ input: CLIENT, preserveEntrySignatures: false, output });
   sayWhatBringsTheServer(root, made, config);
+  // What each place in the scripts was before they were made. It stands beside the program, and nobody can fetch it.
+  mkdirSync(join(dist, "maps"));
+  for (const { fileName } of made.filter((one) => one.fileName.endsWith(".map")))
+    renameSync(join(dist, "public", fileName), join(dist, "maps", basename(fileName)));
   for (const { at, dir } of config.parts) {
     const files = join(root, dir, "public");
     if (at && existsSync(files))

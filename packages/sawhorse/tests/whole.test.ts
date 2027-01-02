@@ -13,7 +13,7 @@ import {
 import { createServer as createHttp, get, request } from "node:http";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { TEMPLATES } from "../src/commands/new.ts";
 import { signIn } from "../src/test.ts";
@@ -426,7 +426,7 @@ const start = (keys: object) =>
 
 /** A package as somebody else would publish it. */
 const ADD_ON = {
-  "package.json": `{ "name": "@you/map", "type": "module", "peerDependencies": { "sawhorse": "*" }, "exports": { ".": { "browser": "./browser.js", "default": "./index.js" }, "./react": "./react.js", "./page": "./page.js" } }`,
+  "package.json": `{ "name": "@you/map", "type": "module", "peerDependencies": { "sawhorse": "*" }, "exports": { ".": { "browser": "./browser.js", "default": "./index.js" }, "./react": "./react.js", "./page": "./page.js", "./quiet": "./quiet.js" } }`,
   "index.js": `import { model, field, tool, z } from "sawhorse";
 export const mapField = () => z.string().meta({ kind: "map" });
 let ready = 0;
@@ -454,6 +454,8 @@ export const map = () => ({
 });\n`,
   "browser.js": `export const place = { kind: "model", name: "map-place", title: "Seen in a browser", fields: [] };\n`,
   "page.js": `export default ({ params }) => "the page of " + params.place;\n`,
+  // An add-on may only want to be on every page, and bring no field.
+  "quiet.js": `globalThis.document?.addEventListener("error", () => {});\n`,
   "react.js": `export const fields = { map: { form: () => "drawn by the add-on", show: () => "a place" } };\n`,
 };
 
@@ -527,7 +529,7 @@ test("an add-on brings models, tools, an address and a kind of field", async () 
   writeFileSync(
     join(project, "sawhorse.config.ts"),
     `import { config } from "sawhorse";\nimport { map } from "@you/map";
-export default config({ model: "anthropic/claude-sonnet-5-6", addOns: [map()], frames: ["/map"], languages: ["en", "fr", "ar"], timeZone: process.env["TOWN"] === "none" ? undefined : "Asia/Tokyo" });\n`,
+export default config({ model: "anthropic/claude-sonnet-5-6", addOns: [map(), { name: "quiet", react: "@you/map/quiet", begin: async () => ({}) }], frames: ["/map"], languages: ["en", "fr", "ar"], timeZone: process.env["TOWN"] === "none" ? undefined : "Asia/Tokyo" });\n`,
   );
   expect(sawhorse("list").stderr).toBe(
     "  ✗ @you/map is missing. sawhorse.config.ts uses it. Run: pnpm add @you/map\n",
@@ -855,6 +857,27 @@ async function guessesAt(url: string): Promise<number[]> {
   });
   return (await Promise.all(guesses)).toSorted();
 }
+/** The maps of the scripts hold the code as somebody wrote it. They stand beside the program, and no address leads there. */
+async function keepsItsMaps(url: string, script: string): Promise<void> {
+  const map = `${basename(script)}.map`;
+  const { sources } = JSON.parse(readFileSync(join(project, "dist/maps", map), "utf8"));
+  expect(sources.length).toBeGreaterThan(0);
+  expect(globSync("**/*.map", { cwd: join(project, "dist/public") })).toEqual([]);
+  expect(readsOf("dist/public/assets/*.js")).not.toContain("sourceMappingURL");
+  const within = ["/assets/", "/maps/", "/dist/maps/", "/../maps/", "/assets/../../maps/"];
+  const hidden = ["/%2e%2e/maps/", "/assets/..%2f..%2fmaps/", "/..%5cmaps/", "//maps/"];
+  for (const at of [...within, ...hidden]) {
+    // `fetch` takes the two points out of an address before it asks.
+    const [status, text] = await new Promise<[number, string]>((tell, fail) => {
+      const { port } = new URL(url);
+      const asked = request({ host: "localhost", port, path: at + map }, async (answer) =>
+        tell([answer.statusCode!, (await answer.toArray()).join("")]),
+      );
+      asked.on("error", fail).end();
+    });
+    expect([at, status >= 400, text.includes("mappings")]).toEqual([at, true, false]);
+  }
+}
 test("built, it starts fast, rests small, and the browser gets nothing of the server", async () => {
   writeFileSync(join(project, ".env"), "ANTHROPIC_API_KEY=not-a-real-key-at-all\n");
   mkdirSync(join(project, "src/actions"), { recursive: true });
@@ -880,6 +903,7 @@ test("built, it starts fast, rests small, and the browser gets nothing of the se
   await arrivesWhole(url);
   await refusesInFrench(url);
   expect(memory(live.pid!)).toBeLessThan(LIMITS.draws);
+  await keepsItsMaps(url, scripts[0]!);
   await answersLive(url, scripts[0]!.split("/public")[1]!);
 }, 40_000);
 

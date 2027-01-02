@@ -28,6 +28,12 @@ OTEL_EXPORTER_OTLP_HEADERS=authorization=Bearer abc
 
 Sent is what nobody was meant to read: a mistake in a page, an action or a job, and the one that ends the program. That one is sent before the program stops. What you throw for people to read, `new SawhorseError("not_found", …)`, isn't sent.
 
+What breaks in the browser of a visitor comes too, with the page it was on and the line that somebody wrote, and not the one of the script that `sawhorse build` made of it. For that, `dist/maps` stands beside the built program. No address leads there: a visitor sees only the made script. At most 30 errors a minute are passed on, so that one broken page can't flood the place where you look. To leave browsers out:
+
+```ts
+export default config({ addOns: [telemetry({ browsers: false })] });
+```
+
 ## Measures
 
 `OTEL_EXPORTER_OTLP_ENDPOINT` is any service that speaks OpenTelemetry over HTTP: a collector of your own, Jaeger, Grafana, Honeycomb and many others. It gets:
@@ -56,9 +62,10 @@ The other settings are those of OpenTelemetry: `OTEL_SERVICE_NAME`, and `OTEL_RE
 
 ## What is never sent
 
-No address as it was asked, only the page it was for: `/orders/:id` and not `/orders/4711`. No input, no answer, no cookie, not who it was. The words of an error are sent as they are: put nothing of a person into them, `throw new Error("no such order")` and not the order.
+No address as it was asked, only the page it was for: `/orders/:id` and not `/orders/4711`. No input, no answer, no cookie, not who it was. 
+From the words of an error are taken, before they leave: addresses of pages, mail addresses, and long numbers and codes, such as the one of a card or a key. The rest of the words is passed on. If an error repeats what somebody typed, a name for example, that leaves with it. So put nothing of a person into the words of an error: `throw new Error("no such order")`, and not the order.
 
-Errors in people's browsers aren't sent yet.
+Before `SENTRY_DSN` says where to, nothing is sent, and a browser's message to the project is thrown away.
 
 ## For an add-on of your own
 

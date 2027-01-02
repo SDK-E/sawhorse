@@ -54,9 +54,11 @@ export interface ViteOptions {
 
 export const readJson = (file: string) => JSON.parse(readFileSync(file, "utf8"));
 const logger = createLogger("warn");
-const { error } = logger;
+const { error, warn } = logger;
 /** We print the mistakes in a project's files ourselves, so Vite doesn't print them a second time. */
 logger.error = (words, how) => /^\S*Error when evaluating SSR/.test(words) || error(words, how);
+/** What an add-on brings to pages may be something else than fields. */
+logger.warn = (words, how) => /Import `fields` .*undefined/.test(words) || warn(words, how);
 
 /** How Vite is set up for a project: its pages, and nothing of its server in a page. */
 export const viteConfig = (options: ViteOptions): InlineConfig => ({
@@ -153,7 +155,11 @@ function project({ root, dev, things, config, server }: ViteOptions): Plugin {
     },
     transform: {
       filter: { id: /\/src\/.*\.md$/ },
-      handler: (text, id) => markdownModule(text, fileOf(id).includes("src/pages/")),
+      // No map: a place in the code says nothing about a line of the text.
+      handler: (text, id) => ({
+        code: markdownModule(text, fileOf(id).includes("src/pages/")),
+        map: { mappings: "" },
+      }),
     },
   };
 }

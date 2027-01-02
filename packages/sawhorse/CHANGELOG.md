@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.89.0
+
+- A built project keeps beside it what each place in its scripts was before, so that an error in a browser leads to your line; no address leads there (#153)
+
 ## 0.88.1
 
 - Colors of a project that are written with light-dark() follow DarkModePicker too, from the first line of the page on (#152)
