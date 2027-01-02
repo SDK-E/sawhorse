@@ -1,8 +1,12 @@
 {
   "name": "@sdk-e/sawhorse-identity",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Makes a project the login of other programs: they sign their people in with it, by OpenID Connect",
   "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
   "homepage": "https://sawhorse.sdk.enterprises",
   "repository": {
     "type": "git",
