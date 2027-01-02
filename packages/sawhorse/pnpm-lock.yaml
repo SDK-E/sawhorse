@@ -190,22 +190,22 @@ importers:
         version: 2.1.13(hono@5.0.5)
       '@sdk-e/sawhorse-agents':
         specifier: 0.20.1
-        version: 0.20.1(@sdk-e/sawhorse-core@0.53.0)
+        version: 0.20.1(@sdk-e/sawhorse-core@0.53.1)
       '@sdk-e/sawhorse-core':
-        specifier: 0.53.0
-        version: 0.53.0
+        specifier: 0.53.1
+        version: 0.53.1
       '@sdk-e/sawhorse-files':
         specifier: 0.9.1
-        version: 0.9.1(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.53.0)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@26.6.12)(react@19.3.1)
+        version: 0.9.1(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.53.1)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@26.6.12)(react@19.3.1)
       '@sdk-e/sawhorse-helpers':
-        specifier: 0.4.0
-        version: 0.4.0(react@19.3.1)
+        specifier: 0.7.0
+        version: 0.7.0(react@19.3.1)
       '@sdk-e/sawhorse-messages':
         specifier: 0.10.2
-        version: 0.10.2(@sdk-e/sawhorse-core@0.53.0)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 0.10.2(@sdk-e/sawhorse-core@0.53.1)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@sdk-e/sawhorse-people':
         specifier: 0.18.2
-        version: 0.18.2(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.53.0)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1)))
+        version: 0.18.2(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.53.1)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1)))
       '@sdk-e/sawhorse-screens':
         specifier: 0.41.0
         version: 0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -232,8 +232,8 @@ importers:
         specifier: 18.7.0-beta.19
         version: 18.7.0-beta.19
       '@sdk-e/sawhorse-maker':
-        specifier: 0.24.0
-        version: 0.24.0(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
+        specifier: 0.25.0
+        version: 0.25.0(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
       '@types/node':
         specifier: ^26.6.12
         version: 26.6.12
@@ -1103,8 +1103,8 @@ packages:
     peerDependencies:
       '@sdk-e/sawhorse-core': '>=0.42.0'
 
-  '@sdk-e/sawhorse-core@0.53.0':
-    resolution: {integrity: sha512-8mdXpZREWWTgkEfXUXgBVQYMhCigHUqM6ZEQyvTm4L405OWN9Mvg7UMYDm6RqHPiwTtmItYn78H0t2Cs92h5FA==}
+  '@sdk-e/sawhorse-core@0.53.1':
+    resolution: {integrity: sha512-p/bRZo5pv73fJM861mHT31GAQyGjC3HZB6A9jO5Jpjc2BmmOCapw/f5gGhnGX031+3iNEHhmxTbQwefGB85bGQ==}
 
   '@sdk-e/sawhorse-files@0.9.1':
     resolution: {integrity: sha512-U3ZAYoA9aOVstvWMnUQ6EPa7+tEkRxk28xbcxotzoVrNgLcFpwvt0+M5p7WcNoB9eDQR22ycv0ClWxpPQV9Qwg==}
@@ -1113,16 +1113,16 @@ packages:
       '@sdk-e/sawhorse-screens': '>=0.27.0'
       react: '>=19'
 
-  '@sdk-e/sawhorse-helpers@0.4.0':
-    resolution: {integrity: sha512-5b7rrKCSp6/EL0YSjz4kPM5wZ35dWC2IM78xk6WBnsvVfxb9FuT4qa6b/qCX9b5AiHV8iMkFUlqoBVzl6gHoDw==}
+  '@sdk-e/sawhorse-helpers@0.7.0':
+    resolution: {integrity: sha512-81upk/yk8trT+kPVk0aZLfraKx/TsKvro+L2MwFMQQ1lXiw5uBKTjMeskZGlLk2DR6S8cYldG3mbFPzvMbtNeQ==}
     peerDependencies:
       react: ^19
     peerDependenciesMeta:
       react:
         optional: true
 
-  '@sdk-e/sawhorse-maker@0.24.0':
-    resolution: {integrity: sha512-eBc5dPc2u0IzyUC8nQKtiZxGsj+rD9tK7BDDxRQRx7Xpe/Y6itJ4m2jTPVylm+U7TWpwEcxLYtTXQwAffvkhPg==}
+  '@sdk-e/sawhorse-maker@0.25.0':
+    resolution: {integrity: sha512-gFv3K43dT1IZ846ELhVUkfij81+pCBGU0KgAYRTR0WmFcxX7QQ3or1DrPYPhCx5mLHP1ffas9Ak8om6NehHBtw==}
     hasBin: true
 
   '@sdk-e/sawhorse-messages@0.10.2':
@@ -3005,17 +3005,17 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@sdk-e/sawhorse-agents@0.20.1(@sdk-e/sawhorse-core@0.53.0)':
+  '@sdk-e/sawhorse-agents@0.20.1(@sdk-e/sawhorse-core@0.53.1)':
     dependencies:
       '@ai-sdk/provider': 4.0.43
       '@modelcontextprotocol/client': 2.6.0
       '@modelcontextprotocol/server': 2.6.0
-      '@sdk-e/sawhorse-core': 0.53.0
+      '@sdk-e/sawhorse-core': 0.53.1
       ai: 7.1.20(zod@4.6.7)
       yaml: 2.9.1
       zod: 4.6.7
 
-  '@sdk-e/sawhorse-core@0.53.0':
+  '@sdk-e/sawhorse-core@0.53.1':
     dependencies:
       '@electric-sql/pglite': 0.6.4
       croner: 11.2.0
@@ -3025,9 +3025,9 @@ snapshots:
     transitivePeerDependencies:
       - pg-native
 
-  '@sdk-e/sawhorse-files@0.9.1(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.53.0)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@26.6.12)(react@19.3.1)':
+  '@sdk-e/sawhorse-files@0.9.1(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.53.1)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@26.6.12)(react@19.3.1)':
     dependencies:
-      '@sdk-e/sawhorse-core': 0.53.0
+      '@sdk-e/sawhorse-core': 0.53.1
       '@sdk-e/sawhorse-screens': 0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tus/file-store': 2.1.2(@opentelemetry/api@1.9.1)
       '@tus/s3-store': 2.1.0
@@ -3043,7 +3043,7 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  '@sdk-e/sawhorse-helpers@0.4.0(react@19.3.1)':
+  '@sdk-e/sawhorse-helpers@0.7.0(react@19.3.1)':
     dependencies:
       '@sindresorhus/slugify': 4.0.1
       es-toolkit: 1.54.0
@@ -3053,7 +3053,7 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@sdk-e/sawhorse-maker@0.24.0(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))':
+  '@sdk-e/sawhorse-maker@0.25.0(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))':
     dependencies:
       '@types/node': 26.6.12
       oxfmt: 0.84.0
@@ -3080,9 +3080,9 @@ snapshots:
       - vite
       - vite-plus
 
-  '@sdk-e/sawhorse-messages@0.10.2(@sdk-e/sawhorse-core@0.53.0)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+  '@sdk-e/sawhorse-messages@0.10.2(@sdk-e/sawhorse-core@0.53.1)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@sdk-e/sawhorse-core': 0.53.0
+      '@sdk-e/sawhorse-core': 0.53.1
       '@sdk-e/sawhorse-screens': 0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       nodemailer: 11.1.0
       react: 19.3.1
@@ -3092,11 +3092,11 @@ snapshots:
       - kerberos
       - supports-color
 
-  '@sdk-e/sawhorse-people@0.18.2(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.53.0)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1)))':
+  '@sdk-e/sawhorse-people@0.18.2(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.53.1)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/react@19.3.4)(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1)))':
     dependencies:
       '@better-auth/api-key': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(better-auth@1.7.32(@opentelemetry/api@1.9.1)(@types/react@19.3.4)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))
       '@better-auth/passkey': 1.7.32(@better-auth/core@1.7.32(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(@opentelemetry/api@1.9.1)(better-call@1.4.6(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.5.3)(@better-fetch/fetch@1.3.3)(better-auth@1.7.32(@opentelemetry/api@1.9.1)(@types/react@19.3.4)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))))(better-call@1.4.6(zod@4.6.7))(nanostores@1.5.5)
-      '@sdk-e/sawhorse-core': 0.53.0
+      '@sdk-e/sawhorse-core': 0.53.1
       '@sdk-e/sawhorse-screens': 0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       better-auth: 1.7.32(@opentelemetry/api@1.9.1)(@types/react@19.3.4)(pg@8.23.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1)))
       kysely: 0.29.10

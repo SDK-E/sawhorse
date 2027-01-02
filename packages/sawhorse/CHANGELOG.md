@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.77.0
+
+- helpers for calendars, tax, currencies and units (#133)
+
 ## 0.76.0
 
 - helpers for what people type, and the page about voice (#132)

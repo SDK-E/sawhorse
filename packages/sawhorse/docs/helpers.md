@@ -1,6 +1,6 @@
 # Helpers
 
-Small functions for what everybody writes again and again: lists, dates, money, words, what people type, keys, requests. And hooks for pages.
+Small functions for what everybody writes again and again: lists, dates and calendars, money, units, words, what people type, keys, requests. And hooks for pages.
 
 ```ts
 import { addDays, formatMoney, sortBy, sumBy, today } from "sawhorse/helpers";
@@ -41,6 +41,43 @@ phone: field
 
 `normalizePhone("06 12 34 56 78", "FR")` gives `"+33612345678"`, as one keeps it, and `undefined` when it is none. `formatPhone` and `formatIban` write it for people. `normalizeEmail`, `normalizeUrl` and `normalizeIban` go the same way. Whether a mail arrives, or a company has that VAT number, no check of letters can say.
 
+## Calendars
+
+What comes again is a small object.
+
+```ts
+const repeat = { every: "month", weekdays: [2], nth: 2 }; // the second Tuesday, Monday is 1
+recurringDates("2027-01-12", repeat, { to: "2027-12-31" }); // all its dates, and `except` leaves some out
+formatRepeat("2027-01-12", repeat); // "every month on the second Tuesday"
+formatRRule(repeat); // "FREQ=MONTHLY;BYDAY=2TU", for a calendar file
+```
+
+A record keeps it as that text, in a `field.text()`, and `parseRRule` makes the object of it again.
+
+They are dates. `zonedTime(date, "18:30", "Europe/Paris")` makes a time of each, the same hour in summer and winter. A month without a 31st is passed over, as in calendar apps, and `monthDay: -1` is always the last day.
+
+Opening hours stand on the clock of their place, so they need its zone:
+
+```ts
+const shop = {
+  week: { 1: ["09:00-12:30", "14:00-18:00"], 6: ["10:00-14:00"] },
+  except: { "2026-12-24": ["09:00-12:00"], "2026-12-25": [] },
+  zone: "Europe/Paris",
+};
+isOpen(shop, now());
+freeSlots(shop, { from: now(), to: addDays(today(), 7), minutes: 45, busy: bookings, pause: 15 });
+```
+
+`freeSlots` gives `{ from, to }` for each time that is still free, and `busy` takes records with these two fields. Two people can still choose the same one: so the model that keeps the bookings says [never two at the same time](models.md#never-two-at-the-same-time).
+
+For deadlines: `addWorkingDays(today(), 10, { holidays })`, `isWorkingDay`, `workingDaysBetween`. The [holidays of each country](holidays.md) are an add-on. For a page with a month on it: `monthGrid(date)`, `weekNumber(date)`.
+
+## Tax, currencies and units
+
+`addTax(100, 20)` and `removeTax(120, 20)` both give `{ net, tax, gross }`, which always add up to the cent. `convertMoney(100, "EUR", "USD", rates)` takes the rates you give it, and rounds as that currency does: yen have no cents. `toCents` and `fromCents` are for payment companies.
+
+`convertUnit(5, "mile", "kilometer")` knows lengths, weights, volumes, areas, speeds, times and temperatures, and `formatUnit(8, "kilometer")` writes them as the reader's language does.
+
 ## In actions
 
 | | |
@@ -80,7 +117,7 @@ pnpm sawhorse tidy --write   # changes what means exactly the same
 pnpm sawhorse tidy sortBy    # all places of one kind, with what to know about them
 ```
 
-`--write` leaves alone what might mean something else, such as an order that ignores the reader's language. Name a helper to take those too: `pnpm sawhorse tidy sortBy --write`. Read the changes before you keep them. An agent takes `--json`.
+`--write` leaves alone what might mean something else, such as an order that ignores the reader's language. Name a helper to take those too: `pnpm sawhorse tidy sortBy --write`. Read the changes before you keep them. An agent takes `--json`. `compact`, `unique` and `now` are hardly shorter than what they replace: `tidy` names them only in files that import helpers already.
 
 ## All helpers
 
