@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-no-robots",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Forms that guests send, kept free of robots: the browser works for a moment, and nobody has to solve a puzzle",
   "license": "MIT",
   "author": {

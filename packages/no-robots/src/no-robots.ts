@@ -3,6 +3,11 @@ import { unescape } from "node:querystring";
 import { SawhorseError, type AddOn } from "sawhorse";
 import { workOf } from "./work.ts";
 
+/** Who asks. The key of a program gets in only with one of these names. */
+type WhoAsks = (
+  ...may: string[]
+) => ReturnType<Parameters<NonNullable<Awaited<ReturnType<AddOn["begin"]>>["answer"]>>[1]>;
+
 /** What robots are kept away from. */
 export interface NoRobotsOptions {
   /** The actions that guests send, and the agents they may write to. Whoever signed in isn't asked. */
@@ -28,10 +33,10 @@ export const noRobots = ({ forms, usual = 100 }: NoRobotsOptions): AddOn => ({
     return {
       // All of them, for a name may be written in more than one way: "contact%2Dus".
       serves: ["/api/actions/:name", "/api/agents/:name"],
-      async answer(request, whoAsks) {
+      async answer(request, whoAsks: WhoAsks) {
         const form = unescape(new URL(request.url).pathname.split("/").at(-1)!);
         if (request.method !== "POST" || !names.has(form)) return;
-        if (!(await whoAsks()).who?.startsWith("guest:")) return;
+        if (!(await whoAsks(form)).who?.startsWith("guest:")) return;
         const said = request.headers.get(HEADER);
         if (said && (await isDone(form, said))) return;
         throw new SawhorseError(
