@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.5.1
+
+- sawhorse tidy leaves a list alone that may not be there (#7)
+
 ## 0.5.0
 
 - sawhorse tidy writes useRecord, and today from a moment (#6)

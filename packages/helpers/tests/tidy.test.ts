@@ -24,6 +24,7 @@ const seen = (text: string) =>
 test.each([
   ["const a = [...new Set(b.filter(Boolean))];", "const a = unique(compact(b));"],
   ["const a = b.values().filter(Boolean);", "const a = b.values().filter(Boolean);"],
+  ["const a = b?.c.map(d).filter(Boolean);", undefined],
   ["await new Promise((go) => setTimeout(go, 20));", "await sleep(20);"],
   [
     'const a = await bed.list({ where: { owner: who }, order: "sun", limit: Infinity });',

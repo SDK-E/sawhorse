@@ -49,9 +49,16 @@ const isSure = (caught: Caught): boolean => {
   const fields = (where?.["properties"] ?? []) as Node[];
   return fields.every((one) => (one["value"] as Node | undefined)?.type === "Literal");
 };
+/** `a?.b.filter(…)` is nothing at all when there is no `a`, and a helper would be given that nothing. */
+function isMaybe(node: Node): boolean {
+  const inner = (node["object"] ?? node["callee"]) as Node | undefined;
+  return node["optional"] === true || (inner !== undefined && isMaybe(inner));
+}
 /** What walks by itself has a `filter` too, and gives no list. */
-const isList = (caught: Caught): boolean =>
-  !/\.(values|entries|keys)\(\)$/.test(caught["$A"]!.text);
+const isList = (caught: Caught): boolean => {
+  const { node, text } = caught["$A"]!;
+  return !/\.(values|entries|keys)\(\)$/.test(text) && !isMaybe(node);
+};
 const ONE = "$NAME.list({ limit: 1, $REST })";
 const RECORD =
   "It is undefined until it is here, and null when there is none: look where you compare it with undefined.";
