@@ -154,8 +154,7 @@ const starting = (pool: Database["pool"], rows: Machine["rows"]): Pick<Machine, 
     if (action.roles) await mustBeAllowed(rows, action, { who, agent });
     if (action.limit) {
       const by = `${action.name}/${from ?? who ?? ""}`;
-      const text = "select sawhorse.use($1, $2::interval) as times";
-      await count(action.limit, (unit) => rows(text, [by, unit]));
+      await count(action.limit, (unit) => rows("select sawhorse.use($1, $2) as times", [by, unit]));
     }
     const ahead = !due && !BY_ITSELF.has(action.kind);
     return note(pool, { name: action.name, key, input: given, who, agent, due, ahead });

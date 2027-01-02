@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.56.0
+
+- an action knows the call that asked for it (#92)
+
 ## 0.55.0
 
 - reminders for dates, limits and locks inside an action, and actions begun once for a key (#91)

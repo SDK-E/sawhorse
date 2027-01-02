@@ -2,6 +2,7 @@ import { afterAll, beforeAll, expect, test } from "vitest";
 import { z } from "zod";
 import {
   action,
+  type Action,
   type Context,
   createMachine,
   ensureLimit,
@@ -24,6 +25,7 @@ const remind = action({
   inputSchema: z.string(),
   execute: (input) => void said.push(input),
 });
+const known: Action[] = [anything, remind];
 let machine: Machine;
 let stop: () => unknown;
 const run = async (input = "", who: string | null = "ana") =>
@@ -34,7 +36,7 @@ beforeAll(async () => {
   stop = place.stop;
   machine = await createMachine({
     database: place.url,
-    find: (name) => (name === "remind" ? remind : anything),
+    find: (name) => known.find((one) => one.name === name),
   });
   await machine.apply([]);
   machine.work();
@@ -109,3 +111,12 @@ test("many at once that hold the database and count don’t wait for each other"
   const all = await Promise.all(Array.from({ length: 30 }, () => run()));
   expect(all.filter((call) => call.status !== "done")).toEqual([]);
 }, 15_000);
+
+test("whoever is called knows the call that asked for it", async () => {
+  const child = action({ name: "child", execute: (_: unknown, { parent }) => parent });
+  known.push(child);
+  work = async (_, context) => [context.parent, context.id, await context.call(child, null)];
+  const [above, id, told] = (await run()).output as unknown[];
+  expect(above).toBeNull();
+  expect(told).toBe(id);
+});

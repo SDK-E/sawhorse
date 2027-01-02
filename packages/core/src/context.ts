@@ -25,6 +25,8 @@ export interface Context {
   readonly who: string | null;
   /** Which agent asks for it in that person's name. */
   readonly agent: string | null;
+  /** The call that asked for it: for a tool, this one answer of the agent. Null: nobody waits above it. */
+  readonly parent: string | null;
   /** The same each time this call is tried. Give it to an outside company, so that it does it once. */
   readonly key: string;
   /** Ends when the program is asked to stop. */
@@ -68,6 +70,7 @@ export class Running implements Context {
   readonly id: string;
   readonly who: string | null;
   readonly agent: string | null;
+  readonly parent: string | null;
   readonly key: string;
   readonly signal: AbortSignal;
   readonly #call: Call;
@@ -80,6 +83,7 @@ export class Running implements Context {
     this.id = call.id;
     this.who = call.who;
     this.agent = call.agent;
+    this.parent = call.parent;
     if (isAgent) this.#through = call.agent ? `${call.agent}>${call.name}` : call.name;
     this.key = call.outside;
     this.signal = around.signal;
