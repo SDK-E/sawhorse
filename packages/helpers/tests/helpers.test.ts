@@ -146,3 +146,10 @@ test("another service is asked, and what it refuses is said", async () => {
   service.closeAllConnections();
   service.close();
 });
+
+test("a span of days is written with the same letters on the server as in the browser", () => {
+  for (const language of ["en", "en-GB", "fr", "de"])
+    expect(to.formatDateRange("2026-12-28", "2027-01-03", "long", { language })).not.toMatch(
+      /[\u2009\u202f]/,
+    );
+});

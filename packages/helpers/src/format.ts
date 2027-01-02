@@ -50,7 +50,11 @@ export const formatDateRange = (
   to: string,
   look: Look = "medium",
   reader?: For,
-): string => maker(from, looks(look, "dateStyle"), reader).formatRange(read(from), read(to));
+): string => {
+  const said = maker(from, looks(look, "dateStyle"), reader).formatRange(read(from), read(to));
+  // Node puts thin spaces here and Chrome usual ones: a page drawn on the server would be another one in the browser.
+  return said.replaceAll("\u2009", " ");
+};
 
 const STEPS = [
   ["year", 31_536_000],

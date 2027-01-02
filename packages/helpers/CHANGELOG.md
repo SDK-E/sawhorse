@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.10.1
+
+- A span of days is written with the same letters on the server and in the browser (#14)
+
 ## 0.10.0
 
 - words, colors, ZIP files and smaller pictures (#13)
