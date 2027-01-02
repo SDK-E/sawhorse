@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-outgoing-webhooks",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Tells other programs what happened in a project: signed, tried again for days, and only what each person may read",
   "license": "MIT",
   "author": {
