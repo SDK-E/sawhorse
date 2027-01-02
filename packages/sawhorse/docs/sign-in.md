@@ -72,7 +72,7 @@ export const whoIsLate = action({
 });
 ```
 
-`people(who)` finds one, with `organization: { id, name, image }` for somebody who works in one, `people({ role: "keeper" })` all with a role, and `people({ email })` whoever has this mail address: alone, and once more for each organization they work in. Who gave no name is called by the mail address, and a guest isn't found. It doesn't ask who wants to know: give on only what they may see. For a list that has to be live, or a file that must still say it in years, write the name into the record when you make it.
+`people(who)` gives a list of one, `(await people(who))[0]?.name`, with `organization: { id, name, image }` for somebody who works in one, `people({ role: "keeper" })` all with a role, and `people({ email })` whoever has this mail address: alone, and once more for each organization they work in. Who gave no name is called by the mail address, and a guest isn't found. It doesn't ask who wants to know: give on only what they may see. For a list that has to be live, or a file that must still say it in years, write the name into the record when you make it.
 
 **An agent has less than its person.** It works in their name and is written down beside them. What only a role may do, it can't do alone: it asks its person first. With `asPerson: true` it sees what their roles let them see, never more. It never says yes to anything.
 
@@ -95,7 +95,14 @@ Whoever signed in longer ago is asked to do it once more, in a sheet on top of t
 
 `useUser()` from `"sawhorse/react"` says who is signed in: undefined until it is known, null for a guest. `user.roles` has the same words as `roles` of an action: `{user?.roles.includes("admin") && <Button …>}` shows a button to admins only. That is for what is seen. Who may do it is decided by the action, each time.
 
-`src/pages/sign-in.tsx` takes the place of our page.
+Our page `/sign-in` stands alone, without the menu and the look of your `layout.tsx`. To have it inside, make it a page of yours, in one line:
+
+```tsx
+// src/pages/sign-in.tsx
+export { default } from "sawhorse/sign-in";
+```
+
+Anything else in that file takes the place of our page.
 
 On a page of your own: `canPasskey()` in `useEffect` says whether this browser knows them, then `await signInByPasskey()` in a press and `location.assign("/")`, both from `"sawhorse/react"`. `addPasskey("My phone")` from `"@sdk-e/sawhorse-accounts/react"` keeps a new one.
 

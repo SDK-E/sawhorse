@@ -33,7 +33,7 @@ A shop in **Lyon** that repairs what others throw away.
 
 Elsewhere, as in `src/parts/promise.md`, it is a part: `import Promise, { about } from "../parts/promise.md"`, then `<Promise />` and `about.title`. The browser gets the finished text and no reader of Markdown.
 
-**Around every page.** `src/pages/layout.tsx` stands around all pages of yours: a menu, one look for all, whatever they have in common. It has no address. `/sign-in` stays without it, and so do the pages of add-ons.
+**Around every page.** `src/pages/layout.tsx` stands around all pages of yours: a menu, one look for all, whatever they have in common. It has no address. `/sign-in` and most pages of add-ons stay without it. For a page to sign in with your menu and your look, one line is enough: `sawhorse docs sign-in`, "On a page".
 
 ```tsx
 // src/pages/layout.tsx
@@ -145,7 +145,7 @@ All from `"sawhorse/react"`.
 | `useList(model, { where, with, order, limit })` | `{ rows, loading, error, more, sort, filter }` for a list of your own, and all of it for `<Table of={…}>`: the records this person may see, always as they are now, also after the phone was without a net. `useList(tool, {}, { inAddress: true })` keeps in the address how somebody sorts and filters: it is still so after a reload and on the way back, and the address can be sent to others. Parts of a page that show the same list ask for it once. It brings 100, or your `limit`. Are there more, then `more()` brings the next ones, and at the end it is `undefined`: `<List more={tools.more}>` draws the button. With `limit: Infinity`, or any above 500, all of them come one piece after the other, and `loading` is true until the last is there: wait for it before you use them. Above 50,000 you get an `error`. For a sum or a count, ask for `useGroups` and not for the records. `where: { id: ids }` may name thousands. `sort("-born")` orders them anew, and `filter({ name: { has: "an" } })` shows some, for buttons of your own. See `sawhorse docs models` |
 | `useGroups(model, { by, sum, where, zone })` | `{ groups, loading, error }`: counts and sums of the records this person may see, added up in the database and always as they are now. `useGroups(sale, { by: "paidOn:month", sum: "price" })`. A chart draws them, see `sawhorse docs charts`. What `by` and `sum` may be: `sawhorse docs models` |
 | `<History of id who>` | what became of a record, and who did it. See `sawhorse docs models` |
-| `<ActionForm action values hidden onDone>` | the form of an action, made from its `inputSchema`. What the server refuses stands at its field. `values={{ boat: id }} hidden={["boat"]}` sends what the page knows already |
+| `<ActionForm action values hidden onDone>` | the form of an action, made from its `inputSchema`. What the server refuses stands at its field. `values={{ boat: id }} hidden={["boat"]}` sends what the page knows at the moment of the press. What stands in the other fields at first comes from `values` too |
 | `<Table of columns actions href>` | the rows of `useList`, and a button for the next ones when there are more than 100. A press on the head of a column sorts by it. `filters={["name", "kind"]}` puts fields above it: a text is searched in, one of a few is picked, days and numbers go from one to another. All of it is asked of the server, so it counts for every record, not only for those on the page. What `where` decides can't be filtered away. With a `limit` of your own there is no button and no sorting, until you say `more={tools.more}`. `columns={["name", "price"]}` picks some. `actions={[changeTool, removeTool]}` stand in each row and open their form with what is there; each takes the `id`. As a function they differ: `actions={(tool) => (tool.out ? [] : [lendTool])}`. `forMany={[removeTool]}` is for several at once: a tick before each row, and these below them. The form is filled in once, and the action runs for one `id` after the other until one is refused; that one and those after it stay ticked |
 | `<SortableList label items onMove>` | lines one puts in an order, with a mouse, a finger or the keys: `<SortableList label="Steps" items={steps} onMove={(ids) => order.run({ ids })}>{(step) => <ListItem key={step.id} id={step.id} title={step.name} />}</SortableList>`. The action keeps the place of each in a field of its own |
 | `<LoadState of title empty>` | what was asked for once it is here, see above |
@@ -168,7 +168,7 @@ All from `"sawhorse/react"`.
 
 `sawhorse docs parts` shows them with what they take, and where to copy charts, a board, steps, a switch and more. HTML, a CSS file (`import "./shop.css"`) and any other React library work beside them.
 
-`/sign-in` is there without a file. A page of your own at `src/pages/sign-in.tsx` takes its place.
+`/sign-in` is there without a file. `export { default } from "sawhorse/sign-in"` in `src/pages/sign-in.tsx` puts it into your layout, and any other page there takes its place.
 
 `<ActionForm action={addTool} />` is a whole form. For a button of your own, or an action that gives something back:
 
@@ -193,7 +193,24 @@ export default function Quote() {
 }
 ```
 
-`run` knows what the action takes and gives. When it fails nothing is thrown: `run` gives `undefined`, and `status` has the server's words for the button. The same when somebody has to say yes first. `error` is the error itself.
+`run` knows what the action takes and gives. When it fails nothing is thrown: `run` gives `undefined`, and `status` has the server's words for the button. The same when somebody has to say yes first. An action that went well and has nothing to say gives `null`, so `if ((await run({ id })) !== undefined)` means that it is done. `error` is the error itself.
+
+Often a form is shorter than a button of your own. Without a field to fill in it is only its button, with the server's words below and an end: `<ActionForm action={removeTool} values={{ id }} hidden={["id"]} label="Remove it" onDone={goHome} />`.
+
+**One field drawn your own way**, and the rest of the form as it is: give the field a kind, and say how it looks.
+
+```tsx
+// src/actions/rate-book.ts: stars: z.number().int().min(1).max(5).meta({ kind: "stars" })
+import { FieldKinds } from "sawhorse/react";
+
+const stars = { form: StarsField, show: Stars }; // form gets { field, value, error, onChange }, show gets { field, value }
+
+<FieldKinds value={{ stars }}>
+  <ActionForm action={rateBook} />
+</FieldKinds>;
+```
+
+Around everything in `layout.tsx` it counts on all pages. In a model, a kind of your own is kept as text: give it to texts only. What more a kind can do: "A kind of field of its own" in `sawhorse docs add-ons`.
 
 ## In several languages
 

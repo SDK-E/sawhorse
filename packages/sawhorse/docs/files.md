@@ -50,6 +50,8 @@ export default function Offers() {
 
 The form has a button for each file, and says how much of it has arrived. The table shows a small picture, or a link. `field.image()` takes only pictures, and looks at the bytes, not at the name.
 
+**Several in one field.** `photos: field.list(field.image()).min(1).max(6)` takes as many as you say. People choose several in one press, see them small while they arrive, move one forward and take one out. The table shows the first ones. Whoever may read the record may have all its files, and nobody can put in a file that they can't open themselves. In groups too: `papers: field.list(z.object({ title: field.text(), file: field.file() }))`.
+
 On a page of your own, `await sendFile(file)` from `"sawhorse/react"` sends one and gives its id, for your action.
 
 A field holds the `id` of its file, and `/api/files/<id>` is the address: `<img src={`/api/files/${offer.photo}`} />`. For a picture, let the browser ask for one that fits:
@@ -62,7 +64,9 @@ import { Picture } from "sawhorse/react";
 
 `width` is how wide it is at most on the page. A phone then loads a few kilobytes and not the whole photo, and only when it comes into sight. By hand: `/api/files/<id>?width=400`. The small ones are 160, 320, 640, 960, 1280 and 1920 wide, and you get the next one up. Each is made the first time somebody asks, lies beside its file, goes with it, and whoever may not have the file doesn't get it either. They stand upright, and don't say where the photo was taken. The file itself stays as it came. A GIF stays one, because it moves.
 
-Several files in one record: a model of their own, with a `field.link("offer")`.
+Does each file need more of its own, such as who checked it and when? Then give them a model of their own, with a `field.link("offer")`.
+
+**An id kept as plain text isn't seen.** A file nobody names in a `field.file()` or `field.image()` is removed by the nightly clean-up after 30 days. Before 0.85 a file inside a list or a group wasn't seen either: upgrade before 30 days have passed since the first upload there, and nothing is lost.
 
 **A lost connection.** The upload waits, and goes on where it was. It does so after the server was started again too, and when the page was loaded again and the same file is chosen. The form is sent once all has arrived.
 

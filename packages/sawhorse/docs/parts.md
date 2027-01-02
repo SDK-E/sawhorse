@@ -83,11 +83,10 @@ A sum is in whole units of its currency, as `field.money` keeps it: 12.5 is 12.5
 
 ## More parts, to copy
 
-Charts, a board, steps, a switch, files, pictures, a list with its detail beside it, an undo and more are examples and not parts: copy the file, and it is yours. In a project:
+Charts, a board, steps, a switch, files, pictures, a list with its detail beside it, an undo and more are examples and not parts: copy the file, and it is yours.
 
 ```sh
-cat node_modules/sawhorse/../screens/examples/README.md
-cp node_modules/sawhorse/../screens/examples/board.tsx src/
+pnpm sawhorse make part board
 ```
 
-In the copy, write `sawhorse/react` in place of `@sdk-e/sawhorse-screens`. Some take `react-aria-components`, which you then add with `pnpm add`.
+It writes `src/parts/board.tsx`, and says what else it needs, if anything. There are: `ai-content`, `alert-dialog`, `avatar`, `bar-chart`, `board`, `chat-screen`, `date-range-picker`, `diff-view`, `document-view`, `file-upload`, `fitted-heading`, `hold-button`, `image`, `info-popover`, `permission-card`, `segmented-progress`, `selection-bar`, `sentence-form`, `split-view`, `stat`, `stepper`, `switch`, `tile-select`, `time-field`, `timeline-slider`, `transition`, `undo-toast`, `week-view`.

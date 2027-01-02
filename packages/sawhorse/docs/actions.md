@@ -23,6 +23,8 @@ From a page: `useAction(quoteDelivery)` for a button, `<ActionForm>` for a whole
 
 `needsApproval`, `retries` and `effect` are those of a tool: `sawhorse docs tools`.
 
+`title: "Set the last day to collect"` is what people read on its button, its form and where they say yes. Left out, it comes from the name: `mark-ready` is "Mark ready". The name stays what programs and agents call it by. `list-`, `get-`, `create-`, `change-` and `remove-` with the name of a model are taken by the model.
+
 ## Who, and how often
 
 ```ts

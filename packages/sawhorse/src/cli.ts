@@ -69,14 +69,14 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     run: async ([kind, name]) =>
       (await import("./commands/make.ts")).make(
         root,
-        need(kind, "what: list, agent, tool, action, model, page, job, listener or workflow"),
+        need(kind, "what: list, agent, tool, action, model, page, job, listener, workflow or part"),
         need(name, "its name"),
       ),
   },
   docs: {
     use: "docs [words]",
     does: "a page of the documentation, or what is said about something",
-    run: async (words) => (await import("./commands/docs.ts")).docs(words),
+    run: async (words) => (await import("./commands/docs.ts")).docs(words, root),
   },
   tidy: {
     use: "tidy [helper] [--write] [--json]",

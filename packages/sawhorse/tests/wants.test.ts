@@ -1,5 +1,7 @@
 import { createHash, createHmac } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import * as helpers from "@sdk-e/sawhorse-helpers";
 import { expect, test, vi } from "vitest";
 import { docs } from "../src/commands/docs.ts";
@@ -100,4 +102,26 @@ test.each([
   const [[text]] = said.mock.calls as [[string]];
   said.mockRestore();
   expect(text.slice(0, first.length)).toBe(first);
+});
+
+test("pages of add-ons are found too: how to get one, and all of it once it is there", async () => {
+  const said = vi.spyOn(console, "log").mockImplementation(() => {});
+  const root = mkdtempSync(join(tmpdir(), "docs-"));
+  const add = (file: string, text: string) => {
+    mkdirSync(dirname(join(root, file)), { recursive: true });
+    writeFileSync(join(root, file), text);
+  };
+  await docs(["money"], root);
+  expect(said.mock.lastCall![0]).toContain("pnpm add @sdk-e/sawhorse-money");
+  add("package.json", '{ "dependencies": { "@sdk-e/sawhorse-money": "1", "plain": "1" } }');
+  add("node_modules/@sdk-e/sawhorse-money/package.json", '{ "keywords": ["sawhorse-add-on"] }');
+  add("node_modules/@sdk-e/sawhorse-money/docs/money.md", "# Money\n\nAll of it.\n");
+  add("node_modules/plain/package.json", "{}");
+  add("node_modules/plain/docs/plain.md", "# Plain\n");
+  await docs(["money"], root);
+  expect(said.mock.lastCall![0]).toContain("All of it.");
+  expect(await docs(["plain"], root)).toBeDefined();
+  expect(said.mock.lastCall![0]).not.toContain("# Plain");
+  said.mockRestore();
+  rmSync(root, { recursive: true });
 });

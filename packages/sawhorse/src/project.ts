@@ -101,7 +101,7 @@ export function databaseOf(root: string, dev: boolean): string | undefined {
 const NO_MAIL =
   "No mail leaves yet, so nobody can sign in once it is live. Put mail: { from, provider } in sawhorse.config.ts.";
 export const missingMail = ({ mail, auth }: Config): string[] =>
-  mail || auth?.providers ? [] : [NO_MAIL];
+  mail?.provider.missing ? [mail.provider.missing] : mail || auth?.providers ? [] : [NO_MAIL];
 const lines = (keys: readonly (string | undefined)[], who: string): string[] =>
   [...new Set(keys)]
     .filter((key) => key && !process.env[key])
@@ -110,6 +110,12 @@ const lines = (keys: readonly (string | undefined)[], who: string): string[] =>
 /** The agents of the project itself, without those that only work for another agent. */
 export const ownAgents = (things: readonly Thing[]): Agent[] =>
   things.filter(({ kind }) => kind === "agent").map(({ made }) => made as Agent);
+
+const NO_MODEL =
+  'No model is named, so a stand-in answers. Put model: "anthropic/claude-sonnet-5-6" in sawhorse.config.ts.';
+/** Only where an agent would ask one. */
+export const missingModel = (things: readonly Thing[], { model }: Config): string[] =>
+  model === "stand-in" && ownAgents(things).length > 0 ? [NO_MODEL] : [];
 
 /** The settings that a live project can't start without, each with its repair. */
 export const missingFor = (things: Thing[], config: Config): string[] => [

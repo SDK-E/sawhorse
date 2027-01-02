@@ -93,7 +93,7 @@ import { config, smtp } from "sawhorse";
 export default config({
   mail: {
     from: "Workshop <hello@workshop.example>",
-    provider: smtp(process.env.SMTP_URL ?? ""), // smtps://user:password@mail.example
+    provider: smtp(process.env.SMTP_URL ?? ""), // smtps://user:password@mail.example, or smtp://mail:1025 in your own network
   },
 });
 ```

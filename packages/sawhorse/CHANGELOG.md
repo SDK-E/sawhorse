@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.85.0
+
+- Several files in one field, examples copied by a command, and add-ons in the docs command (#146)
+
 ## 0.84.0
 
 - One line says where a project lives, and refusals speak the visitor's language (#145)

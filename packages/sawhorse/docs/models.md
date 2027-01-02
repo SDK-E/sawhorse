@@ -96,7 +96,7 @@ Found by the fields that stand first, ordered by the one after them, `-` for the
 
 Every record has an `owner` too: whoever asked. What you make in `asProject` has none, so only the project finds it again: name one, `create({ …, owner: who })`, with `who` from the context. It works in `where` and in `unique` like a field: `unique: [["game", "owner"]]` is one for each person.
 
-`where: { out: false, kind: ["hand", "motor"], price: { above: 5, below: 20 }, name: { has: "saw" } }`. Comparisons: `not` `above` `below` `from` `to` `has`.
+`where: { out: false, kind: ["hand", "motor"], price: { above: 5, below: 20 }, name: { has: "saw" } }`. Comparisons: `not` `above` `below` `from` `to` `has`. All of it has to be true. Where one of several is enough: `where: { out: false, either: [{ name: { has: words } }, { note: { has: words } }] }`.
 
 What lies near a place: `where: { at: { near: here, within: 5 } }` gives what is at most five kilometres from `here`, as the crow flies, for a field `at: field.position()`. Forms and pages with a map: `sawhorse docs maps`.
 
@@ -198,7 +198,7 @@ execute: ({ tool }) => asProject(() => gardenTool.change(tool, { out: true }, { 
 
 ## For agents
 
-`tools: { findTool: gardenTool.tools.list, addTool }`. There are `list`, `get`, `create`, `change` and `remove`. Their names are taken in the whole project: `list-garden-tool`, `get-garden-tool` and so on. Give an agent only what it needs. It works with the rights of whoever it talks to.
+`tools: { findTool: gardenTool.tools.list, addTool }`. There are `list`, `get`, `create`, `change` and `remove`. Their names are taken in the whole project, also when you use none of them: `list-garden-tool`, `get-garden-tool`, `create-`, `change-` and `remove-garden-tool`. An action of your own needs another one, such as `edit-garden-tool`. Give an agent only what it needs. It works with the rights of whoever it talks to.
 
 ## Taking back
 

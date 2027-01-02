@@ -63,6 +63,8 @@ export const visitTomorrow = reminder({
 
 It runs once for each record and each length of time, at the minute. When the date moves, it moves along; when the record no longer fits `where` or is gone, nothing happens. `after: "3 days"` is for what comes afterwards, such as asking how it was, and with neither of them it runs at the time itself. A field that is only a date needs an hour, by the clock of the project: `at: "9:00"`. What was already over when somebody made the record isn't made up for. Lengths are `minutes`, `hours`, `days` and `weeks`.
 
+With a new `before`, `after` or `at` in a release, all that is still to come moves to the new time. To see one go out, `travel("2 days")` in a test moves the clock: `sawhorse docs tests`. Live, make a record that is due in a few minutes.
+
 ## After a change
 
 ```ts

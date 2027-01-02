@@ -6,7 +6,7 @@ Everything can be done from a terminal, so an AI can check its own work.
 |---|---|
 | `sawhorse dev [--port 3000]` | runs the project. A change is there at once; what is wrong is printed and shown in the window |
 | `sawhorse list [--json]` | all that was found, with its file |
-| `sawhorse make <kind> <name>` | a new file that works. Kinds: agent, tool, action, model, page, job, listener, workflow. `make list boat` writes the model, what one can do with it and a page: add, change and remove work at once |
+| `sawhorse make <kind> <name>` | a new file that works. Kinds: agent, tool, action, model, page, job, listener, workflow. `make list boat` writes the model, what one can do with it and a page: add, change and remove work at once. `make part board` copies an example of the kit into `src/parts`, to change as you like: `sawhorse docs parts` |
 | `sawhorse run <tool or action> '<json>'` | does it once and prints what it gave |
 | `sawhorse chat <agent> "<message>"` | what the agent does, step by step, and its answer. `--thread anna` goes on with a conversation |
 | `sawhorse test [words] [--watch]` | the tests. See `sawhorse docs tests` |

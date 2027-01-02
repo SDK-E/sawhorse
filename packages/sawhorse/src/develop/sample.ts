@@ -98,6 +98,12 @@ async function linkFor(field: Field, n: number, about: string, kept: Kept): Prom
   return at(kept.get(link)!, n);
 }
 
+/** A link, and a list of files as well: nobody can guess one, and not several. */
+const leading = (field: Field): Field | undefined => {
+  const link = field.link ?? field.fields?.[0]?.link;
+  return link && (field.link || link === "stored-file") ? { ...field, link } : undefined;
+};
+
 /** Without the words that it may be left out. */
 const wholeOf = (said: Json): Json => said["anyOf"]?.[0] ?? said;
 type Kept = Map<string, string[]>;
@@ -111,7 +117,8 @@ async function valueFor(
   const { name, type, options, fields: inner, optional } = field;
   const json = wholeOf(said);
   if (options) return at(options, n);
-  if (field.link) return linkFor(field, n, model.name, kept);
+  const leads = leading(field);
+  if (leads) return linkFor(leads, n, model.name, kept);
   const place = model.fields
     .filter((one) => one.type === "date" || one.type === "time")
     .indexOf(field);

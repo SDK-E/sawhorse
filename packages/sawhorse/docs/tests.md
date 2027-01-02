@@ -26,7 +26,7 @@ test("nobody books a bed that is taken", async () => {
 });
 ```
 
-`person(email, ...roles)` signs somebody in as a browser does: the same address is the same person, without one it is a guest. What they do is done with their rights, as in the project.
+`person(email, ...roles)` signs somebody in as a browser does: the same address is the same person, without one it is a guest, who may do nothing when the project says `guests: false`. What they do is done with their rights, as in the project.
 
 | | |
 |---|---|
@@ -34,7 +34,7 @@ test("nobody books a bed that is taken", async () => {
 | `ana.run(() => bed.list())` | any code with models, as this person |
 | `ana.start(action, input)` | for what waits for a yes or for a day: gives the call, and `await call.now()` how it stands |
 | `ana.answer(true)` | says yes, or no, to all that waits for this person, and gives how many that were |
-| `ana.ask("/api/…", body, headers)` | asks an address. Without `body` it reads. A text goes as it is, so you can sign a webhook |
+| `ana.ask("/api/…", body, headers)` | asks an address and gives the answer as `fetch` does, also a refusal: look at `status`. Without `body` it reads. A text goes as it is, so you can sign a webhook |
 | `ana.id` | what `who` and `owner` say. After `ana.ask("/api/auth/organization/set-active", { organizationId })` it is `ana@organization`, and so is all Ana does |
 
 Each of them waits until everything that follows from it is done: a listener, a mail, a workflow up to its next pause. So there is nothing to wait for in a test. A job, a listener or a workflow that fails meanwhile throws nowhere: the test says it in one line, `✗ settle failed: …`.
@@ -49,9 +49,13 @@ await travel("30 days");
 expect(mails().at(-1)).toMatchObject({ to: "ana@garden.example", subject: "Your month is over" });
 ```
 
-`travel("3 days")` or `travel("2027-03-01T08:00:00Z")` moves the clock of the project and of its database, and what is due by then happens. A job that was missed several times happens once. Time only goes on, and each file begins today.
+`travel("3 days")` or `travel("2027-03-01T08:00:00Z")` moves the clock of the project and of its database, and what is due by then happens. A job that was missed several times happens once. Time only goes on, and each file begins today. Who signed in is signed out after thirty days without a visit, as in life: after a long journey call `person(…)` with the same address again.
 
 `mails()` has all that left, except the codes for signing in.
+
+## Payments
+
+`pay(ana, url)` from `@sdk-e/sawhorse-money/test` pays on the page that `checkout()` leads to: `sawhorse docs money`.
 
 ## Agents
 

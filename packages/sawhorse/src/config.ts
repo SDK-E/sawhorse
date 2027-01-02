@@ -28,7 +28,11 @@ export interface Config extends Models {
   /** Signing in. With nothing here: a code by mail, and guests may come in. */
   auth?: AuthConfig;
   /** How mails leave once it is live. In development they are shown in the terminal and the window. */
-  mail?: { from: string; provider: (mail: OutgoingMail) => Promise<unknown> };
+  mail?: {
+    from: string;
+    /** `missing` says what it lacks to send, for `sawhorse doctor`. */
+    provider: ((mail: OutgoingMail) => Promise<unknown>) & { missing?: string | undefined };
+  };
   /** Where files are kept once it is live. In development that is `.sawhorse/files`. */
   files?: FilesConfig;
 }

@@ -241,10 +241,10 @@ export function shownOf({ kind, name, description, made }: Thing): Shown {
     ...(kind !== "agent" && { fields: fields ?? fieldsOf(inputSchema) }),
     ...(kind === "agent" && {
       tools: Object.fromEntries(
-        Object.values(tools ?? {}).map((one) => [
-          one.name,
-          { title: wordsOf(one.name), fields: fieldsOf(one.inputSchema) },
-        ]),
+        Object.values(tools ?? {}).map((one) => {
+          const { title: said = wordsOf(one.name) } = one as { title?: string };
+          return [one.name, { title: said, fields: fieldsOf(one.inputSchema) }];
+        }),
       ),
     }),
   };

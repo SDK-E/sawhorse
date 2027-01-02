@@ -165,6 +165,16 @@ test("a job can be tried from the terminal, though it isn't one's own", () => {
   expect(stdout).toContain('"done"');
 }, 20_000);
 
+const partOf = (name: string) => readFileSync(join(project, `src/parts/${name}.tsx`), "utf8");
+test("an example of the kit is copied with those it leans on, and says what else it needs", () => {
+  const { stdout } = sawhorse("make", "part", "tile-select");
+  for (const name of ["tile-select", "image"]) expect(partOf(name)).not.toContain("@sdk-e");
+  expect(stdout).toMatch(/pnpm add react-aria-components@\d/);
+  expect(sawhorse("make", "part", "tile-select").stderr).toContain("is there already");
+  expect(sawhorse("make", "part", "tile").stderr).toContain("Choose: ");
+  for (const name of ["tile-select", "image"]) rmSync(join(project, `src/parts/${name}.tsx`));
+}, 20_000);
+
 const kept = () => globSync("node_modules/.vite/deps/sawhorse_*.js", { cwd: project }).length;
 test("a list is made with all it needs, and a project that runs keeps its pages", async () => {
   const { url, running } = await develop();
@@ -558,7 +568,7 @@ const begun = (before: string) =>
   }).stderr;
 
 const POT = `import { field, model } from "sawhorse";
-export const pot = model({ name: "pot", read: "everybody", fields: { name: field.text(), kind: field.choice("herb", "tree") } });
+export const pot = model({ name: "pot", read: "everybody", fields: { name: field.text(), kind: field.choice("herb", "tree"), photos: field.list(field.image()).optional() } });
 `;
 const WATER = `import { asProject, job } from "sawhorse";
 import { pot } from "../models/pot.ts";
