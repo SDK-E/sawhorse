@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.53.0
+
+- in tables text stands at the start of its column and numbers at the end, in every direction of reading (#90)
+
 ## 0.52.0
 
 - useRegion says how dates and numbers are written where the reader lives (#89)

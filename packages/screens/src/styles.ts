@@ -460,9 +460,12 @@ export const styles = `
 }
 .s-table :is(th, td) {
   padding: 11px 0;
-  padding-inline-start: 14px;
+  padding-inline-start: 20px;
   border-bottom: 1px solid var(--s-border);
   font-weight: inherit;
+  text-align: start;
+}
+.s-table .s-far {
   text-align: end;
 }
 .s-calendar th,
@@ -510,7 +513,6 @@ export const styles = `
 .s-table .s-pick {
   width: 36px;
   padding-inline: 0 10px;
-  text-align: start;
 }
 .s-pick label {
   display: grid;
@@ -830,6 +832,9 @@ export const styles = `
   .s-table thead :not([aria-sort], tr),
   .s-table thead:not(:has([aria-sort])) {
     display: none;
+  }
+  .s-table .s-far {
+    text-align: start;
   }
   .s-table thead tr {
     display: flex;

@@ -139,6 +139,8 @@ export interface TableColumn<Item> {
   label: string;
   /** What stands in it. Without it: the value of that name. */
   render?: (item: Item) => ReactNode;
+  /** Whether it stands at the end of its column, so that one compares it from line to line. Without it: numbers and amounts do. */
+  end?: boolean;
 }
 export interface TableProps<Item> {
   /** Above it. Without it: the title of the model. An empty one shows none. */
@@ -186,7 +188,8 @@ interface Named {
   names?: Readonly<Record<string, string>>;
 }
 /** The columns as they are given, or those of the model. */
-function useColumns<Item>({ columns, of, href }: TableProps<Item>): readonly TableColumn<Item>[] {
+function useColumns<Item>(props: TableProps<Item>): readonly TableColumn<Item>[] {
+  const { columns, of, href, rows = of?.rows ?? [] } = props;
   const say = useSay();
   const isNamed = !useKinds()["link"]?.show; // a part of the project's own looks the name up, and leads there
   const fields = of?.of.fields ?? [];
@@ -204,9 +207,17 @@ function useColumns<Item>({ columns, of, href }: TableProps<Item>): readonly Tab
     );
   };
   const labelOf = (id: string) => fields.find(({ name }) => name === id)?.label ?? wordsOf(id);
+  const isNumber = (id: string) =>
+    /number|money/.test(fields.find(({ name }) => name === id)?.type ?? "") ||
+    rows.some((item) => typeof item[id as keyof Item] === "number");
   return (columns ?? fields.map(({ name }) => name)).map((one, at) => {
     const column = typeof one === "object" ? one : { id: one, label: labelOf(one) };
-    return { render: drawn(column.id, at), ...column, label: say(column.label) };
+    return {
+      render: drawn(column.id, at),
+      end: isNumber(column.id),
+      ...column,
+      label: say(column.label),
+    };
   });
 }
 
@@ -244,6 +255,7 @@ export function Table<Item extends { id: string | number }>(props: TableProps<It
   );
   return title ? <Section title={title}>{rows}</Section> : rows;
 }
+const farIf = (end = false): string => (end ? "s-far" : "");
 const PICK = (
   <Checkbox slot="selection">
     <i className="s-tick" aria-hidden />
@@ -263,8 +275,14 @@ function Rows<Item extends { id: string | number }>(props: TableProps<Item>) {
       <Grid className="s-table" aria-label={label} {...sorting} {...choosing}>
         <TableHeader>
           {forMany && <Column className="s-pick">{PICK}</Column>}
-          {columns.map(({ id, label: name }, at) => (
-            <Column key={id} id={id} isRowHeader={at === 0} allowsSorting={isSorted(id)}>
+          {columns.map(({ id, label: name, end }, at) => (
+            <Column
+              key={id}
+              id={id}
+              className={farIf(end)}
+              isRowHeader={at === 0}
+              allowsSorting={isSorted(id)}
+            >
               {name}
             </Column>
           ))}
@@ -274,13 +292,13 @@ function Rows<Item extends { id: string | number }>(props: TableProps<Item>) {
           {rows.map((item) => (
             <Row key={item.id} id={item.id} {...(href && { href: href(item) })}>
               {forMany && <Cell className="s-pick">{PICK}</Cell>}
-              {columns.map(({ id, label: name, render }) => (
-                <Cell key={id} data-label={name}>
+              {columns.map(({ id, label: name, render, end }) => (
+                <Cell key={id} className={farIf(end)} data-label={name}>
                   {render?.(item)}
                 </Cell>
               ))}
               {actions && (
-                <Cell>
+                <Cell className="s-far">
                   <RowActions actions={actions} item={item} />
                 </Cell>
               )}

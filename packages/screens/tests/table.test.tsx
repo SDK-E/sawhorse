@@ -75,10 +75,19 @@ test("a project's own part for links gets the number of the record, and without 
   expect(own).toContain("/ideas/i7");
 });
 
+const remove = { name: "remove-member", fields: [field("id", "text")] };
 test("a table with something for many has a tick before each row, and one for all", () => {
   const rows = [{ id: "1", name: "Ada" }];
-  const remove = { name: "remove-member", fields: [field("id", "text")] };
   const html = draw(<Table label="Members" rows={rows} columns={["name"]} forMany={[remove]} />);
   expect(count(html, /type="checkbox"/g)).toBe(2);
   expect(html).not.toContain("chosen"); // nobody ticked one
+});
+
+test("text stands at the start, numbers and amounts at the end, and the heading where its column does", () => {
+  const rows = [{ id: "1", name: "Ada", town: "Rome", owes: 12.5, paid: "€3" }];
+  const columns = ["name", "town", "owes", { id: "paid", label: "Paid", end: true }] as const;
+  const html = draw(<Table rows={rows} columns={columns} actions={[remove]} />);
+  const cells = html.match(/<(th|td)\b[^>]*>/g)!.map((one) => one.includes("s-far"));
+  // The head, then the row: name, town, what is owed, what was paid, the buttons.
+  expect(cells).toEqual([false, false, true, true, false, false, false, true, true, true]);
 });
