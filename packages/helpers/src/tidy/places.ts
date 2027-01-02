@@ -100,7 +100,10 @@ function about(code: Code) {
   /** Whether the helper can have its name here. */
   const isFree = ({ name, door }: Rule) =>
     !door || (imported[name] ? imported[name] === door : !used.has(name) && !own.has(name));
-  return { own, isFree };
+  const doors = new Set(Object.values(imported));
+  /** A small helper isn't worth a line that imports it. */
+  const isWorth = ({ isSmall, door }: Rule) => !isSmall || !door || doors.has(door);
+  return { own, isFree, isWorth };
 }
 
 /** What a rule says about one place. Nothing where its answer doesn't fit. */
@@ -148,8 +151,8 @@ export function createLook(read: Read, helpers: readonly string[]): Look {
   return (file, text, only) => {
     const code = read(file, text);
     if (!code) return { places: [], changes: [] };
-    const { own, isFree } = about(code);
-    const asked = patterns.filter(([{ name }]) => !only || name === only);
+    const { own, isFree, isWorth } = about(code);
+    const asked = patterns.filter(([rule]) => (only ? rule.name === only : isWorth(rule)));
     const spans: Span[] = [];
     const found = asked.reduce<Found>(
       (before, [rule, all]) => {

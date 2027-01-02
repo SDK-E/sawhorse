@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.5.2
+
+- sawhorse tidy leaves a short line alone when a helper only adds an import (#8)
+
 ## 0.5.1
 
 - sawhorse tidy leaves a list alone that may not be there (#7)

@@ -12,6 +12,8 @@ export interface Rule {
   exact?: boolean | ((caught: Caught) => boolean);
   /** Where the helper comes from. Left out: it belongs to something that is there. */
   door?: "sawhorse" | "sawhorse/helpers" | "sawhorse/react";
+  /** Hardly shorter than what stands there, so it is for files that import from its door already. */
+  isSmall?: boolean;
   /** What to know before one takes it. */
   says?: string;
 }
@@ -46,7 +48,9 @@ const isSure = (caught: Caught): boolean => {
   const where = fieldsOf(caught).find((one) => nameOf(one) === "where")?.["value"] as
     | Node
     | undefined;
-  const fields = (where?.["properties"] ?? []) as Node[];
+  if (!where) return true;
+  if (where.type !== "ObjectExpression") return false;
+  const fields = where["properties"] as Node[];
   return fields.every((one) => (one["value"] as Node | undefined)?.type === "Literal");
 };
 /** `a?.b.filter(…)` is nothing at all when there is no `a`, and a helper would be given that nothing. */
@@ -144,13 +148,21 @@ export const rules: readonly Rule[] = [
     ],
     says: "const who = requireUser();",
   },
-  { name: "compact", door: H, from: ["$A.filter(Boolean)"], to: "compact($A)", exact: isList },
+  {
+    name: "compact",
+    door: H,
+    from: ["$A.filter(Boolean)"],
+    to: "compact($A)",
+    exact: isList,
+    isSmall: true,
+  },
   {
     name: "unique",
     door: H,
     from: ["[...new Set($A)]", "Array.from(new Set($A))"],
     to: "unique($A)",
     exact: true,
+    isSmall: true,
   },
   {
     name: "keyBy",
@@ -178,7 +190,14 @@ export const rules: readonly Rule[] = [
     exact: true,
     says: "This is the date in UTC. today() is the one where the reader is.",
   },
-  { name: "now", door: H, from: ["new Date().toISOString()"], to: "now()", exact: true },
+  {
+    name: "now",
+    door: H,
+    from: ["new Date().toISOString()"],
+    to: "now()",
+    exact: true,
+    isSmall: true,
+  },
   {
     name: "sumBy",
     door: H,

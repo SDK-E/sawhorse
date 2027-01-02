@@ -42,11 +42,26 @@ test.each([
   ],
   // A condition that may have no value: first() would refuse what list() passed over.
   ["const [a] = await bed.list({ where: { name }, limit: 1 });", undefined],
+  // And one with a name of its own says nothing about what is in it.
+  ["const [a] = await bed.list({ where: said, limit: 1 });", undefined],
+  ["const [a] = await bed.list({ limit: 1 });", "const a = await bed.first();"],
   ["/** 🌱 */ const a = new Date().toISOString();", "/** 🌱 */ const a = now();"],
   ["const a = new Date().toISOString().slice(0, 10);", 'const a = today("UTC");'],
   ["const a = [...new Set(/* in any order */ b)];", undefined],
 ])("%s", (before, after) => {
-  expect(done(before).replace(/^import .*\n/gm, "")).toBe(after ?? before);
+  const inUse = `import { range } from "sawhorse/helpers";\n${before}`;
+  expect(done(inUse).replace(/^import .*\n/gm, "")).toBe(after ?? before);
+});
+
+test("a short line stays when a helper would only bring an import", () => {
+  const short = "const a = [...new Set(b)].filter(Boolean);\nconst c = new Date().toISOString();\n";
+  expect(done(short)).toBe(short);
+  expect(seen(short)).toEqual([]);
+  expect(done(short, "unique")).toContain("unique(b).filter(Boolean)");
+  // Another helper brings the import, so the others cost nothing any more.
+  expect(done(`${short}await new Promise((go) => setTimeout(go, 20));\n`)).toContain(
+    "const a = compact(unique(b));\nconst c = now();\nawait sleep(20);",
+  );
 });
 
 test("refusals in one line, and what was found in the same", () => {
@@ -85,8 +100,10 @@ const a = useRecord(bed, { id });
 test("a name that the file has already is left alone, and so is what only looks alike", () => {
   const own = "const now = () => new Date().toISOString();\nexport const a = now();";
   expect(done(own)).toBe(own);
-  expect(seen(own)).toEqual(["now", "now"]);
-  expect(seen("const a = { now: new Date().toISOString() };")).toEqual(["now!"]);
+  expect(seen(own)).toEqual(["now"]);
+  const field =
+    'import { range } from "sawhorse/helpers"; const a = { now: new Date().toISOString() };';
+  expect(seen(field)).toEqual(["now!"]);
   expect(seen("const a = b.filter(isBoolean); const c = n === 1 ? 2 : 3; if (x) throw e;")).toEqual(
     [],
   );
