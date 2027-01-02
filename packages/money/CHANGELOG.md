@@ -1,5 +1,9 @@
 # What changed in money
 
+## 0.13.0
+
+- Trial payments live, and paying in a test with one line (#19)
+
 ## 0.12.1
 
 - more than a thousand open payments keep none from being looked at (#18)

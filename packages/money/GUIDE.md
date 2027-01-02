@@ -1,6 +1,6 @@
 # money
 
-Sell once or monthly, pay back, invoice, pay others. More: `docs/money.md`.
+More: `docs/money.md`.
 
     addOns: [money({ provider: yours, invoices: { seller: "Name\nAddress" } })]
 
@@ -11,5 +11,5 @@ Sell once or monthly, pay back, invoice, pay others. More: `docs/money.md`.
 
     listener({ name: "order-paid", on: payment.changed("status"), execute: ({ record }) => ship(record.reference) });
 
-- Without a company, a stand-in takes it while one builds.
+- `standIn()`: a trial live. In tests `pay(ana, url)` from `@sdk-e/sawhorse-money/test`.
 - The company calls `/api/webhooks/money-<its name>`.

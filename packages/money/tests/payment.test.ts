@@ -1,6 +1,7 @@
 import { asProject, forget, undo } from "@sdk-e/sawhorse-core";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { payment, money } from "../src/index.ts";
+import { payment, money, standIn } from "../src/index.ts";
+import { pay } from "../src/test.ts";
 import { company, plugIn } from "./company.ts";
 import { build, order, sessionIn, until, WHERE, type Shop } from "./house.ts";
 
@@ -148,6 +149,37 @@ test("while one builds, a stand-in takes the money; live it doesn't start withou
   await until(async () => (await here.run(() => asProject(() => order.get(id)))).paid === 1);
   await here.machine.close();
   await expect(async () => money().begin({} as never)).rejects.toThrow("needs a payment company");
+});
+
+test("named in the configuration, the stand-in works live as well, for a trial with people", async () => {
+  const here = await build({ provider: standIn() });
+  const { url, id } = (await here.press("buy", { thing: "Tea", price: "3 EUR" })).output as {
+    url: string;
+    id: string;
+  };
+  const ana = {
+    ask: (path: string, form?: string) =>
+      here.visit(path, form ? new URLSearchParams(form) : undefined),
+  };
+  const paid = async () => (await here.run(() => asProject(() => order.get(id)))).paid;
+  await pay(ana, url, { pays: false });
+  expect(await paid()).toBe(0);
+  // Of a page from before the program started anew it knows nothing: they get a new one.
+  const old = `/api/money/at/stand-in/${url.split("/").at(-1)}-7`;
+  for (const form of [undefined, "pay=yes"])
+    expect((await ana.ask(old, form)).headers.get("location")).toBe(url);
+  const page = (await ana.ask(url)).headers.get("location")!;
+  await pay(ana, url);
+  await until(async () => (await paid()) === 1);
+  const after = await (await ana.ask(page)).text();
+  expect(after).toContain("is paid");
+  expect(after).not.toContain('value="yes"');
+  await pay(ana, url); // once more: nothing happens
+  expect(await paid()).toBe(1);
+  await expect(pay(ana, "/orders")).rejects.toThrow("no page to pay");
+  const elsewhere = { ask: async () => Response.redirect("https://pay.example/1", 303) };
+  await expect(pay(elsewhere, url)).rejects.toThrow("real company, pay.example");
+  await here.machine.close();
 });
 
 test("a payment can be held to some ways of paying, and never opens where the company can't do that", async () => {

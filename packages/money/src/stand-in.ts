@@ -2,14 +2,16 @@ import { html, safe } from "./paper.ts";
 import { priceOf } from "./price.ts";
 import type { Bill, Payer, Provider } from "./provider.ts";
 
-const page = ({ title, ways, ...sum }: Bill) =>
+const page = ({ title, ways, ...sum }: Bill, paid: boolean) =>
   html(`<title>Pay</title><body style="font:18px system-ui;max-width:24rem;margin:15vh auto;padding:1rem"><p>No money moves here: this page stands in for the payment company.</p>
-<h1>${safe(title)}</h1><p>${priceOf(sum)}${ways ? `, only by ${ways.join(" or ")}` : ""}</p><form method="post"><button name="pay" value="yes">Pay</button> <button name="pay" value="no">Go back</button></form>`);
+<h1>${safe(title)}</h1><p>${priceOf(sum)}${paid ? " is paid." : ways ? `, only by ${ways.join(" or ")}` : ""}</p><form method="post">${paid ? "" : `<button name="pay" value="yes">Pay</button> `}<button name="pay" value="no">Go back</button></form>`);
+
+const to = (location: string) => new Response(null, { status: 303, headers: { location } });
 
 /** Kept for as long as this program runs, also when the project is loaded again. */
 const pages = new Map<string, { bill: Bill; paid: boolean }>();
 
-/** A payment company that takes no money, for while one builds. */
+/** A payment company that takes no money, for while one builds and for a trial live. */
 export const standIn = (): Provider & Payer => ({
   name: "stand-in",
   ways: ["bank", "card"],
@@ -34,13 +36,12 @@ export const standIn = (): Provider & Payer => ({
   verify: () => false,
   about: () => undefined,
   answer: async (request) => {
-    const found = pages.get(new URL(request.url).pathname.split("/").at(-1)!);
-    if (!found) return new Response("There is no such page.", { status: 404 });
-    if (request.method !== "POST") return page(found.bill);
+    const session = new URL(request.url).pathname.split("/").at(-1)!;
+    const found = pages.get(session);
+    // From before this program started: the link of the payment knows more.
+    if (!found) return to(`/api/money/pay/${session.replace(/-\d+$/, "")}`);
+    if (request.method !== "POST") return page(found.bill, found.paid);
     if ((await request.formData()).get("pay") === "yes") found.paid = true;
-    return new Response(null, {
-      status: 303,
-      headers: { location: new URL(found.bill.back).pathname },
-    });
+    return to(new URL(found.bill.back).pathname);
   },
 });

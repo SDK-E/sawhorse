@@ -13,7 +13,7 @@ import { standIn } from "./stand-in.ts";
 type Here = Parameters<AddOn["begin"]>[0];
 /** What `money()` takes. */
 export interface MoneyOptions {
-  /** The payment company. After a change, name the new one first and keep the old: `[stripe(), other()]`. Left out: a stand-in, and only while one builds. */
+  /** The payment company. After a change, name the new one first and keep the old: `[stripe(), other()]`. Left out: a stand-in, and only while one builds. `standIn()` named here takes its place live too, for a trial. */
   provider?: Provider | readonly Provider[];
   /** Who sends money to others. Left out: nobody, and the stand-in while one builds. */
   payouts?: Payer;
@@ -106,12 +106,16 @@ export function money({ provider = [], payouts, invoices, late }: MoneyOptions =
       if (given.length === 0 && !show)
         throw new SawhorseError(
           "not_configured",
-          "money() needs a payment company to go live: money({ provider: … }).",
+          "money() needs a payment company to go live: money({ provider: … }). For a trial without money: provider: standIn().",
         );
       const ready = [...given, payouts].every((one) =>
         (one?.settings ?? []).every((name) => process.env[name]),
       );
       const providers = given.length > 0 && (ready || !show) ? given : [standIn()];
+      if (!show && providers[0]!.name === "stand-in")
+        console.log(
+          "Payments are a trial: nobody is charged. A company takes them with money({ provider }).",
+        );
       const look = looking({ providers, url, emailOf, late });
       const payer = ready && payouts ? payouts : show ? standIn() : payouts;
       const leaving = [

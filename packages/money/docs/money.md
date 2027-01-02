@@ -1,15 +1,29 @@
 # Money
 
+Payments, subscriptions, invoices, money back, and money for others.
+
+```sh
+pnpm add @sdk-e/sawhorse-money
+```
+
 ```ts
 // sawhorse.config.ts
+import { money } from "@sdk-e/sawhorse-money";
+
 export default config({
-  addOns: [money({ provider: yours, invoices: { seller: "Mill & Sons\n1 River Road\nVAT GB123" } })],
+  addOns: [money({ invoices: { seller: "Mill & Sons\n1 River Road\nVAT GB123" } })],
 });
 ```
 
-Left out while one builds, a stand-in takes the money. Live, the project doesn't start without a company.
+That is enough to build with: a stand-in shows a page to pay, and no money moves. Live it takes a payment company:
 
-## Sell something
+| | |
+|---|---|
+| Real money | `money({ provider: stripe() })`, from `@sdk-e/sawhorse-stripe`, or [a company of your own](#a-payment-company) |
+| A trial live, where nobody is charged | `money({ provider: standIn() })`, `standIn` from `@sdk-e/sawhorse-money`. Its page says that no money moves. What was "paid" there stays written down as paid |
+| Nothing named | the project doesn't start live, so that nobody gives something away by mistake |
+
+## Take a payment: checkout
 
 `checkout()` works in any action and only writes a record, so it is saved together with the order, or not at all.
 
@@ -112,6 +126,24 @@ if ((await project.count({ owner: who })) >= LIMITS[(await subscribed("pro")) ? 
 ```
 
 For credits, keep a model of what was added and used, `credit` with `person` and `amount`: add to it in the listener that hears a payment, and take from it in the action that uses them. To be sure that two at once don't use the same credit, keep the rest on one record and change it only while it is still what you read: `wallet.change(id, { rest: rest - 1 }, { rest })`.
+
+## In a test
+
+`checkout()` and `subscribe()` give a `url`. `pay` opens it as somebody in a browser does, presses "Pay" and comes back:
+
+```ts
+import { pay } from "@sdk-e/sawhorse-money/test";
+
+test("who paid gets the book, once", async () => {
+  const ana = await person("ana@shop.example");
+  const { url } = await ana.run(buy, { book: "Tides" });
+  await pay(ana, url);
+  await pay(ana, url); // a second press changes nothing
+  expect(await ana.run(() => order.list())).toMatchObject([{ state: "paid" }]);
+});
+```
+
+`pay(ana, url, { pays: false })` goes back without paying. `travel("32 days")` from `"sawhorse/test"` brings the next renewal.
 
 ## Money that belongs to others
 
