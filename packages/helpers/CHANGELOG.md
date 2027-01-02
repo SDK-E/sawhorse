@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.3.2
+
+- what is usual gives way to whoever knows the reader (#4)
+
 ## 0.3.1
 
 - one part may know the reader of a page, and another that of an action (#3)

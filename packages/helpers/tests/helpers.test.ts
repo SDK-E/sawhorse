@@ -72,6 +72,8 @@ test("whoever knows nothing of the reader leaves it to the one before", () => {
   expect(to.formatNumber(1.5)).toBe("1,5");
   language = undefined;
   expect(to.formatList(["thé", "lait"])).toBe("thé et lait");
+  to.setReader(() => ({ language: "es", isUsual: true }));
+  expect(to.formatList(["thé", "lait"])).toBe("thé et lait");
 });
 
 test("addresses and capitals in German, Turkish and Arabic", () => {
