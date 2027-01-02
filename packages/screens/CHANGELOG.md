@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.46.1
+
+- Colors of a project that are written with light-dark() follow DarkModePicker too (#81)
+
 ## 0.46.0
 
 - DarkModePicker lets a visitor choose light, dark, or as their device is set. The window's own bars follow the look (#80)

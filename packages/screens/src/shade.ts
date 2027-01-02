@@ -19,5 +19,7 @@ export function useShade(): string {
 export function chooseShade(shade: string): void {
   const age = shade ? 31536000 : 0;
   document.cookie = `shade=${shade}; path=/; max-age=${age}; samesite=lax`;
+  // For styles of the project itself that say `light-dark()`. A server writes the same into its first line.
+  document.documentElement.style.colorScheme = shade;
   for (const tell of listening) tell();
 }
