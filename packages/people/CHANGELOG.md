@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.22.0
+
+- the key of a record is no person: what it may say the add-on that made it (#38)
+
 ## 0.21.1
 
 - with guests: false the window at /_dev opens without signing in, as its answers did (#37)

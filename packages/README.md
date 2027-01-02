@@ -29,7 +29,7 @@
 | [no-robots](no-robots) | 0.1.1 | Forms that guests send, kept free of robots: the browser works for a moment, and nobody has to solve a puzzle |
 | [outgoing-webhooks](outgoing-webhooks) | 0.1.1 | Tells other programs what happened in a project: signed, tried again for days, and only what each person may read |
 | [pdf](pdf) | 0.3.1 | Invoices, tickets and reports as PDF, written like a page |
-| [people](people) | 0.21.1 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
+| [people](people) | 0.22.0 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
 | [qr-codes](qr-codes) | 0.1.1 | QR codes on pages and papers, and read with the camera |
 | [sandbox](sandbox) | 0.1.1 | A closed room in which agents and your own code run Python, JavaScript and shell commands on files, without a network and without your keys |
 | [screens](screens) | 0.53.0 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |

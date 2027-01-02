@@ -11,7 +11,7 @@ create index if not exists sent_email on people.sent (email, at)`;
 /** The roles somebody has now. Core asks before each run and each save. An empty list means that the account is gone or locked. */
 const rolesText = ({ organizations, apiKeys }: AuthConfig): string => `
 create or replace function sawhorse.roles(who text, agent text default null) returns text[] language sql stable as $$
-  select case when who is null then '{project}' when who like 'guest:%' then '{guest}' else coalesce((
+  select case when who like 'record:%' then sawhorse.key_roles(who, agent) when who is null then '{project}' when who like 'guest:%' then '{guest}' else coalesce((
     select array['user'] || string_to_array(u.role, ',')
       ${organizations ? `|| array(select 'organization:' || r from unnest(string_to_array(m.role, ',')) r)` : ""}
     from people."user" u

@@ -285,6 +285,20 @@ describe.each(places)("signing in, with a database %s", (_place, start) => {
     await createPeople({ machine, name: "Workshop", mail, dev: true, auth });
   });
 
+  test("a record that asks has the roles its add-on says, and is never a person", async () => {
+    const roles = async () => {
+      const text = "select sawhorse.roles('record:sensor:a', 'key:b') as roles";
+      return (await machine.rows<{ roles: string[] }>(text))[0]!.roles;
+    };
+    const [was] = await machine.rows<{ text: string }>(
+      "select pg_get_functiondef('sawhorse.key_roles'::regproc) as text",
+    );
+    expect(await roles()).toEqual([]);
+    await machine.rows(was!.text.replace("'{}'", "'{record}'"));
+    expect(await roles()).toEqual(["record"]);
+    await machine.rows(was!.text);
+  });
+
   test("a key does the actions it names, in its person's name, and is dead once taken back", async () => {
     const gil = new Browser(full);
     const id = await gil.signIn("gil@example.test", sent);
