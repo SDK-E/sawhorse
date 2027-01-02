@@ -185,7 +185,7 @@ function Answered({ agent, turn, onMove, onSay }: AnsweredProps) {
         {...(isAtWork && { stop })}
         who={wordsOf(agent.name)}
         text={trouble ?? call?.trouble ?? answerOf(call) ?? (saying || idle)}
-        loading={isAtWork && asked.length === 0}
+        loading={isAtWork && !saying && asked.length === 0}
         steps={steps}
       >
         {asked.map((question) => (

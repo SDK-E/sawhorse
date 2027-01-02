@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.48.0
+
+- what an agent answers is shown with its lists, bold words and tables (#85)
+
 ## 0.47.0
 
 - a page that would be drawn without end stops and says why, and a project's name and logo stand on phones too (#84)

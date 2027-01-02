@@ -1,4 +1,5 @@
 import type { KeyboardEvent, ReactNode } from "react";
+import { Answer } from "./answer.tsx";
 import { Act, Button, type Action } from "./button.tsx";
 import { useTheme } from "./provider.tsx";
 import { roomOf } from "./theme.ts";
@@ -94,7 +95,7 @@ export function ChatInput({ label, value, onChange, onSend, ...more }: ChatInput
 
 export interface AgentActivityProps {
   who: string;
-  /** What it says, or what it does right now. */
+  /** What it says, as text or Markdown, or what it does right now. */
   text: string;
   loading?: boolean;
   /** Stops it. */
@@ -117,9 +118,9 @@ export function AgentActivity(props: AgentActivityProps) {
         <b>{who}</b>
         {stop && <Act {...stop} />}
       </header>
-      <p className="s-large" role="status">
-        {loading ? <Working>{text}</Working> : text}
-      </p>
+      <div className="s-large" role="status">
+        {loading ? <Working>{text}</Working> : <Answer text={text} />}
+      </div>
       {steps.length > 0 && (
         <details>
           <summary>{strings.allSteps}</summary>

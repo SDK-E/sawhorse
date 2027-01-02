@@ -158,10 +158,6 @@ export const styles = `
   text-decoration: none;
   white-space: nowrap;
 }
-.s-shell > nav > [aria-current="page"] {
-  color: var(--s-text-color);
-  font-weight: var(--s-strong);
-}
 .s-shell > nav small {
   margin-inline-start: 0.4em;
   padding: 0.1em 0.5em;
@@ -170,7 +166,8 @@ export const styles = `
   color: var(--s-on-accent);
   font-size: 0.78em;
 }
-.s-name {
+.s-name,
+:is(div, button).s-box {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -205,7 +202,8 @@ export const styles = `
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.s-small {
+.s-small,
+.s-agent header {
   font-size: var(--s-small);
 }
 .s-large {
@@ -271,6 +269,7 @@ export const styles = `
 .s-status > p {
   margin-top: 8px;
 }
+.s-shell > nav > [aria-current="page"],
 [data-urgent="true"] {
   color: var(--s-text-color);
   font-weight: var(--s-strong);
@@ -503,7 +502,8 @@ export const styles = `
   flex: 1 1 9em;
   max-width: 15em;
 }
-.s-table tr > :first-child {
+.s-table tr > :first-child,
+.s-table .s-pick + * {
   padding-inline-start: 0;
   font-weight: var(--s-strong);
   text-align: start;
@@ -514,11 +514,6 @@ export const styles = `
 .s-table .s-pick {
   width: 36px;
   padding-inline: 0 10px;
-  text-align: start;
-}
-.s-table .s-pick + * {
-  padding-inline-start: 0;
-  font-weight: var(--s-strong);
   text-align: start;
 }
 .s-pick label {
@@ -604,11 +599,6 @@ export const styles = `
 }
 [data-invalid] > .s-box {
   box-shadow: inset 0 0 0 1px var(--s-outline), inset 0 -4px 0 var(--s-danger);
-}
-:is(div, button).s-box {
-  display: flex;
-  align-items: center;
-  gap: 10px;
 }
 .s-box.s-column {
   align-items: stretch;
@@ -733,8 +723,37 @@ export const styles = `
 .s-agent > * + * {
   margin-top: 14px;
 }
-.s-agent header {
-  font-size: var(--s-small);
+.s-answer > * + * {
+  margin-top: 0.7em;
+}
+.s-answer p {
+  white-space: pre-line;
+}
+.s-answer :is(ul, ol) {
+  padding-inline-start: 1.3em;
+  list-style: disc;
+}
+.s-answer ol {
+  list-style: decimal;
+}
+.s-answer h3 {
+  margin-bottom: -0.4em;
+  font-size: 1em;
+}
+.s-answer :is(table, pre) {
+  display: block;
+  border-collapse: collapse;
+  overflow-x: auto;
+}
+.s-answer pre {
+  padding: 12px 14px;
+  border-radius: var(--s-field-radius);
+  background: color-mix(in srgb, var(--s-text-color) 10%, transparent);
+}
+.s-answer :is(td, th) {
+  padding: 6px 14px 6px 0;
+  border-bottom: 1px solid var(--s-border);
+  text-align: start;
 }
 .s-agent header b {
   padding-inline-start: 0.55em;
@@ -812,16 +831,14 @@ export const styles = `
     border: 0;
     text-align: start;
   }
-  .s-table thead :not([aria-sort], tr) {
+  .s-table thead :not([aria-sort], tr),
+  .s-table thead:not(:has([aria-sort])) {
     display: none;
   }
   .s-table thead tr {
     display: flex;
     flex-wrap: wrap;
     gap: 4px 18px;
-  }
-  .s-table thead:not(:has([aria-sort])) {
-    display: none;
   }
   .s-table tr {
     padding: 11px 0;
