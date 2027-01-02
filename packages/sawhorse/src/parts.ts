@@ -17,7 +17,7 @@ if (copies.add(import.meta.url).size === 2)
 
 /** What can be done: by a page, an address, an agent. Goes in src/actions. */
 export const action: typeof core.action = core.action;
-/** Describes an input and checks it: Zod, as it is. */
+/** Zod, as it is. */
 export { z } from "zod";
 /** What only an agent can do. Goes in src/tools. */
 export const tool: typeof core.tool = core.tool;
@@ -25,30 +25,41 @@ export const tool: typeof core.tool = core.tool;
 export const agent = agents.agent;
 /** A tool that reads folders with a `SKILL.md`. */
 export const skills = agents.skills;
-/** Throw it to say what went wrong: its words reach whoever asked. */
+/** Throw it: its words reach whoever asked. */
 export const SawhorseError = core.SawhorseError;
 
-/** Something the project remembers: a table with its rights, its history, its list and its tools. Goes in src/models. */
+/** Refuses as `conflict` unless it is so. */
+export { ensure } from "@sdk-e/sawhorse-core";
+/** What was found, or `not_found`. */
+export { ensureFound } from "@sdk-e/sawhorse-core";
+/** Refuses as `forbidden` unless it is so. */
+export { ensureAllowed } from "@sdk-e/sawhorse-core";
+/** Refuses what was typed, at its field. */
+export { ensureValid } from "@sdk-e/sawhorse-core";
+/** The id of who is signed in. */
+export { requireUser } from "@sdk-e/sawhorse-core";
+
+/** Something the project remembers: a table with its rights, its list and its tools. Goes in src/models. */
 export const model: typeof core.model = core.model;
 /** The fields of a model or an input. Each is a Zod type. */
 export const field = core.field;
-/** Inside, the project itself asks: it sees and may change every record. */
+/** Inside, the project itself asks: it may see and change all. */
 export const asProject = core.asProject;
-/** Takes back what a call changed. */
+/** Takes back a call. */
 export const undo = core.undo;
-/** Forgets a person: their records and all that was said by them. */
+/** Forgets a person, with their records and words. */
 export const forget = core.forget;
-/** What runs by itself at its time: `schedule: "every monday at 9:30"`. Goes in src/jobs. */
+/** What runs at its time: `schedule: "every monday at 9:30"`. Goes in src/jobs. */
 export const job: typeof core.job = core.job;
-/** What happens when a record was made, changed or removed. Goes in src/listeners. */
+/** What happens after a record changed. Goes in src/listeners. */
 export const listener: typeof core.listener = core.listener;
-/** An action that takes days and waits for people. Goes in src/workflows. */
+/** An action that takes days. Goes in src/workflows. */
 export const workflow: typeof core.workflow = core.workflow;
-/** Where a company calls us: a payment came, a letter arrived. Goes in src/webhooks. */
+/** Where a company calls us. Goes in src/webhooks. */
 export const webhook: typeof core.webhook = core.webhook;
-/** Starts an action or a workflow and doesn't wait for it. */
+/** Starts an action or a workflow and doesn't wait. */
 export const start = core.start;
-/** Tells somebody something: in their inbox, and where they are. A function is asked once for each language. */
+/** Tells somebody something, where they are. */
 export const notify = (to: Told[0], message: Told[1] | (() => Told[1])): Promise<void> =>
   messages.notify(to, said.inEach(message));
 /** The project's own words in the language of whoever asks: `say(words).tooLate`. */
@@ -58,14 +69,14 @@ type Told = Parameters<typeof messages.notify>;
 export const people: typeof accounts.people = accounts.people;
 /** Mails over any mail server: `provider: smtp("smtps://user:password@mail.example")`. */
 export const smtp = messages.smtp;
-/** Files, for an action, a job or a tool: `put`, `get` and `remove`. */
+/** Files: `put`, `get` and `remove`. */
 export const storage: typeof files.storage = files.storage;
-/** Rows from the project's own tables, as the person who asks. */
+/** Rows from your own tables, as the person who asks. */
 export const sql = core.sql;
 
 /** Something that can be done. */
 export type Action<I = any, O = any> = core.Action<I, O>;
-/** What an action gets beside its input: who asks, steps, waiting, a person's yes. */
+/** What an action gets beside its input. */
 export type Context = core.Context;
 /** How an add-on reaches people. */
 export type Way = messages.Way;

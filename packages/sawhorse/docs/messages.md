@@ -5,14 +5,14 @@ Tell people what happened, in their inbox, by mail, on their phone or in a chat,
 ```ts
 // src/jobs/late-loans.ts
 import { job, notify } from "sawhorse";
+import { today } from "sawhorse/helpers";
 import { loan } from "../models/loan.ts";
 
 export const lateLoans = job({
   name: "late-loans",
   schedule: "every day at 8:00",
   execute: async () => {
-    const today = new Date().toISOString().slice(0, 10);
-    for (const late of await loan.list({ where: { back: false, until: { below: today } } }))
+    for (const late of await loan.list({ where: { back: false, until: { below: today() } } }))
       await notify(late.owner, {
         title: `${late.tool} is late`,
         text: "Somebody else is waiting for it.",

@@ -99,6 +99,7 @@ That's all the code. `addTask` is now a form on a page, an address with an OpenA
 | [Messages](https://sawhorse.sdk.enterprises/docs/messages) | By mail, push, an inbox in the app, or in Slack. People choose. |
 | [API and MCP](https://sawhorse.sdk.enterprises/docs/programs) | Every action has both, with the same rights as on the page. |
 | [Languages](https://sawhorse.sdk.enterprises/docs/languages) | Put a file of words in a folder and the app speaks it. |
+| [Helpers](https://sawhorse.sdk.enterprises/docs/helpers) | Lists, dates, money, plurals and more in one call, in the language and the hours of whoever reads. `pnpm sawhorse tidy` finds what you wrote by hand. |
 | [Tests](https://sawhorse.sdk.enterprises/docs/tests) | Each test file gets the whole app with a database of its own. |
 | [Going live](https://sawhorse.sdk.enterprises/docs/live) | `pnpm sawhorse ship` puts it on a server of yours, with HTTPS and a copy of the data every night. |
 

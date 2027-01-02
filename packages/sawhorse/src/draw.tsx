@@ -1,6 +1,7 @@
 import { use } from "react";
 import { prerender } from "react-dom/static";
 import { notFoundPageAt, pageAt, pageElement, type Pages } from "./page.tsx";
+import { readBy } from "./reader.ts";
 
 /** A page as HTML, so that a search engine or a slow phone sees it before any script runs. */
 export interface Drawing {
@@ -17,6 +18,8 @@ export type Draw = (
   ask: (address: string) => Promise<unknown>,
   /** Stands for this visitor on this address. */
   visit: string,
+  /** When the page was asked for. */
+  at: number,
 ) => Promise<Drawing | undefined>;
 
 /** The lists a visitor's page asked for the last time. It learns of them one after the other: the next time it asks for all at once. Never somebody else's, and no actions, because those leave a trace. */
@@ -28,7 +31,7 @@ const MOST = 300;
 /** Makes the function that draws the pages of a project on the server. `ask` gets what a page wants to know, as this visitor. */
 export const createDraw =
   (all: Pages): Draw =>
-  async ({ pathname: path, search }, language, ask, mine) => {
+  async ({ pathname: path, search }, language, ask, mine, began) => {
     const there = pageAt(all, path);
     const at = there ?? notFoundPageAt(all, path);
     if (!at) return undefined; // the window, in dev
@@ -51,8 +54,10 @@ export const createDraw =
       known: (address: string) => (known[address] = use(learn(address))),
       miss: () => void (missing = true),
     };
-    const page = await pageElement(all, at, visit);
-    const { prelude } = await prerender(<div id="root">{page}</div>, { onError: () => {} });
+    const { prelude } = await readBy(language, began, async () => {
+      const page = await pageElement(all, at, visit);
+      return prerender(<div id="root">{page}</div>, { onError: () => {} });
+    });
     const text = await new Response(prelude).text();
     if (askedBefore.size > 1000) askedBefore.delete(askedBefore.keys().next().value!);
     const lists = Object.keys(known).filter((one) => one.startsWith("/api/models/"));

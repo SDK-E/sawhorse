@@ -6,4 +6,5 @@ A framework for products with AI agents. Put a file in its folder and it works.
 
 - `src/agents` who thinks, `src/tools` what it can do, `src/actions` what pages and programs can too, `src/pages` what people see.
 - Read: `pnpm sawhorse docs`. All commands: `pnpm sawhorse`.
+- Small functions: `pnpm sawhorse docs helpers`. Those you wrote by hand: `pnpm sawhorse tidy`.
 - Pages import `sawhorse/react`, tests `sawhorse/test`.

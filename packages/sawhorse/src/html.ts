@@ -84,7 +84,9 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   };
   const drawing = await paper
     .draw()
-    .then((it) => it(url, language, ask, hash("sha256", `${asked.headers.get("cookie")} ${url}`)))
+    .then((it) =>
+      it(url, language, ask, hash("sha256", `${asked.headers.get("cookie")} ${url}`), at),
+    )
     .catch((error: Error) =>
       warnOnce(`${paper.path} is empty for search engines: ${error.message}`, paper.path),
     );

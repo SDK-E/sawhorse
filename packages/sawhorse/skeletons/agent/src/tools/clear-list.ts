@@ -6,7 +6,7 @@ export const clearList = tool({
   description: "Removes all tasks from the list",
   needsApproval: true, // the agent stops, and the person sees two buttons
   execute: async () => {
-    const all = await task.list({ limit: Infinity });
+    const all = await task.all();
     for (const { id } of all) await task.remove(id);
     return { removed: all.length };
   },

@@ -15,6 +15,7 @@ Everything can be done from a terminal, so an AI can check its own work.
 | `sawhorse seed [--fresh]` | fills the data you build with, as `src/seed.ts` says. See `sawhorse docs sample-data` |
 | `sawhorse console ["<line>"]` | works with your models, actions and agents. See below |
 | `sawhorse docs [page or words]` | this documentation |
+| `sawhorse tidy [helper] [--write] [--json]` | code that a helper does in one call. See `sawhorse docs helpers` |
 | `sawhorse doctor` | what is missing before it can go live |
 | `sawhorse ship [<user@server> <address>] [--back] [--yes]` | puts it on a server of yours, or its new version. See `sawhorse docs live` |
 | `sawhorse upgrade [version]` | takes the project to the newest version. See `sawhorse docs upgrades` |

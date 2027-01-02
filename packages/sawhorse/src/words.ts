@@ -1,3 +1,5 @@
+import type { Reader } from "@sdk-e/sawhorse-helpers";
+
 /** The words of a project in one language, as `src/words/fr.ts` gives them. */
 export type Words = object;
 /** One file of words. */
@@ -10,6 +12,9 @@ export interface WordsSource {
   load: () => Promise<{ default: Words }>;
 }
 
+/** A translation, or its forms where a number stands in it: `{ "one": "{0} place", "other": "{0} places" }`. */
+type Sentences = Readonly<Record<string, string | Readonly<Record<string, string>>>>;
+
 /** The languages of the project, the usual one first. */
 export let spoken: readonly string[] = ["en"];
 /** By folder, and then by language. */
@@ -17,7 +22,7 @@ const folders = new Map<string, Record<string, Words>>();
 /** From the words in one language to the same words in all. */
 const siblings = new Map<Words, Record<string, Words>>();
 /** By language: each English sentence with its translation. */
-const sentences = new Map<string, Record<string, string>>();
+const sentences = new Map<string, Sentences>();
 const translators = new Map<string, (text: string) => string>();
 const loaded = new WeakSet<WordsSource>();
 
@@ -53,14 +58,15 @@ export function translatorFor(language = spoken[0]!): (text: string) => string {
 }
 
 /** Translates with a list of sentences. `{0}` stands for what changes: `{ "{0} letters left": "Encore {0} lettres" }`. */
-export function translator(all: Readonly<Record<string, string>>): (text: string) => string {
+export function translator(all: Sentences): (text: string) => string {
   const open = Object.entries(all).flatMap(([english, theirs]) => {
-    if (!english.includes("{0}")) return [];
+    if (!english.includes("{0}") || typeof theirs !== "string") return [];
     const plain = english.replace(/[.*+?^$()|[\]\\]/g, "\\$&").replace(/\{\d\}/g, "(.+?)");
     return [{ shape: new RegExp(`^${plain}$`, "s"), theirs }];
   });
   return (text) => {
-    if (all[text]) return all[text];
+    const whole = all[text];
+    if (whole && typeof whole === "string") return whole;
     for (const { shape, theirs } of open) {
       const found = shape.exec(text);
       if (found) return theirs.replace(/\{(\d)\}/g, (_, i) => found[Number(i) + 1] ?? "");
@@ -68,6 +74,13 @@ export function translator(all: Readonly<Record<string, string>>): (text: string
     return text;
   };
 }
+
+/** Who reads this language, for the helpers: how a date or a number is written, and what the project says for "{0} seats". */
+export const readerIn = (language: string): Reader => ({
+  language,
+  written: spoken[0],
+  words: (sentence) => sentences.get(language)?.[sentence],
+});
 
 /** Takes the language out of an address: `/fr/prices` is the page `/prices` in French. */
 export function splitPath(address: string, languages: readonly string[] = []) {

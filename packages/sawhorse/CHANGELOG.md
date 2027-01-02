@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.75.0
+
+- 90 helpers in one import, and a command that finds what you wrote by hand (#131)
+
 ## 0.74.0
 
 - an add-on can hear and speak in every chat, and the docs tell how search works (#130)

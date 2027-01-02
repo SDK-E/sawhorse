@@ -38,6 +38,8 @@ What you wrote in English where it is used needs no file of its own: titles of f
 { "Due at": "À rendre le", "This bike is sold.": "Ce vélo est vendu.", "Only {0} left": "Plus que {0}" }
 ```
 
+A sentence that counts something has a form for one and for many: [One or many, in every language](helpers.md#one-or-many-in-every-language).
+
 What the framework says itself is there in French, Spanish, German and Arabic: the parts, signing in, what a form refuses, mails. The same file changes it, or brings another language. Nobody who grew up with these four languages has read those sentences yet: let somebody do so before you go live in one of them.
 
 ## Which one somebody gets

@@ -62,7 +62,8 @@ export const ticket = model({
 
 ```ts
 // src/actions/check-in.ts
-import { action, asProject, SawhorseError, z } from "sawhorse";
+import { action, asProject, ensure, ensureFound, z } from "sawhorse";
+import { now } from "sawhorse/helpers";
 import { ticket } from "../models/ticket.ts";
 
 export const checkIn = action({
@@ -71,11 +72,11 @@ export const checkIn = action({
   inputSchema: z.object({ code: z.string() }),
   execute: ({ code }) =>
     asProject(async () => {
-      const [one] = await ticket.list({ where: { key: code.split("/").at(-1)! } });
-      if (!one) throw new SawhorseError("not_found", "This is no ticket of ours.");
-      if (one.used) throw new SawhorseError("conflict", "This ticket was used already.");
+      const found = await ticket.first({ key: code.split("/").at(-1)! });
+      const one = ensureFound(found, "This is no ticket of ours.");
+      ensure(!one.used, "This ticket was used already.");
       // Of two doors that read it at the same moment, one gets in.
-      await ticket.change(one.id, { used: new Date().toISOString() }, { used: null });
+      await ticket.change(one.id, { used: now() }, { used: null });
     }),
 });
 ```

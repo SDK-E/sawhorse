@@ -21,6 +21,11 @@ export { smtp } from "./parts.ts"; // for: booking site, online shop
 export { storage } from "./parts.ts"; // for: online shop, report
 export { sql } from "./parts.ts"; // for: report, booking site
 export { SawhorseError } from "./parts.ts"; // for: public api, online shop
+export { ensure } from "./parts.ts"; // for: booking site, online shop
+export { ensureFound } from "./parts.ts"; // for: notebook, public api
+export { ensureAllowed } from "./parts.ts"; // for: internal tool, quiz
+export { ensureValid } from "./parts.ts"; // for: booking site, invoicing
+export { requireUser } from "./parts.ts"; // for: habit tracker, online shop
 export { z } from "./parts.ts"; // for: public api, quiz
 export type { AddOn } from "./add-ons.ts"; // for: website, online shop
 export type { Way } from "./parts.ts"; // for: chatbot, booking site

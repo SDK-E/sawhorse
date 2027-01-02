@@ -34,7 +34,7 @@ export const remindEverybody = job({
   schedule: "every day at 8:00",
   execute: async (_, { read, calls }) => {
     const late = await read(async () => {
-      const all = await loan.list({ where: { back: null }, limit: Infinity });
+      const all = await loan.all({ back: null });
       return all.map(({ id }) => id);
     });
     const made = await calls(late.map((id) => ({ action: remind, input: { id }, key: id })));

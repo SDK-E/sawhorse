@@ -72,7 +72,7 @@ export const viteConfig = (options: ViteOptions): InlineConfig => ({
   // React itself is brought by its plugin.
   optimizeDeps: {
     include: [
-      ...["client", "react", "sign-in", "window"].map((door) => `sawhorse/${door}`),
+      ...["client", "react", "helpers", "sign-in", "window"].map((door) => `sawhorse/${door}`),
       ...addOnPackages(options.root).flatMap((id) => pageDoors(options.root, id)),
     ],
   },

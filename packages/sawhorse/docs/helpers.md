@@ -1,0 +1,72 @@
+# Helpers
+
+Small functions for what everybody writes again and again: lists, dates, money, words, keys, requests. And hooks for pages.
+
+```ts
+import { addDays, formatMoney, sortBy, sumBy, today } from "sawhorse/helpers";
+
+const due = addDays(today(), 30); // "2027-01-30"
+const open = sortBy(invoices, "-amount", "name");
+const total = formatMoney(sumBy(open, "amount"), "EUR"); // "€1,240"
+```
+
+The same function works in an action, in a tool and on a page. A page only loads the ones it uses. `pnpm sawhorse docs helpers` ends with all of them and an example each, and `pnpm sawhorse docs truncate` finds one.
+
+- **A date is text**: `"2026-12-31"`. So is a time: `"2026-12-31T09:30:00Z"`. That is how a model's fields give them, so nothing has to be turned into something else.
+- **Days and hours.** A date plus days is a date. A time plus days is so many times 24 hours, and shows another hour once the clocks have changed. For the same hour on another day: `zonedTime(addDays("2026-03-28", 1), "12:00", "Europe/Paris")`.
+- **They know who reads.** `formatDate`, `timeAgo`, `pluralize` and the others follow the language of the page, or of whoever asked for the action, and in a message that of each person who gets it. On a page the hours are those of its reader. In an action nobody knows them, so there it is UTC until you say a zone. For somebody else say whose: `formatDate(date, "long", { language: "fr", zone: "Europe/Paris" })`.
+- **Money** is a number in whole units, as `field.money()` keeps it. `round(amount, 2)` rounds half away from zero, as on an invoice. `splitAmount(100, 3)` loses no cent.
+- **A wrong value** is an error that says what to write instead.
+
+## One or many, in every language
+
+`pluralize(seats, "{0} seat", "{0} seats")` gives "1 seat" and "1,200 seats". Other languages have up to six forms. Your words say them, under the second of the two:
+
+```json
+// src/words/pl.json
+{ "{0} seats": { "one": "{0} miejsce", "few": "{0} miejsca", "many": "{0} miejsc", "other": "{0} miejsca" } }
+```
+
+## In actions
+
+| | |
+|---|---|
+| `await bed.first({ name })` | the first record that fits, or `undefined`. The newest, unless you say `{ order: "name" }`. A condition without a value is an error: any record would fit |
+| `await bed.all({ sunny: true })` | all that fit, for what stays a few hundred. From 1,000 on it warns you and says where. Then go through them with `each()` |
+| `ensureFound(await bed.first({ name }))` | what was found, or the answer `not_found` |
+| `ensure(seats > 0, "All seats are taken.")` | goes on, or refuses as `conflict` with these words |
+| `ensureAllowed(trip.owner === who)` | goes on, or refuses as `forbidden` |
+| `ensureValid(to > from, "to", "It ends before it begins.")` | goes on, or the form says it at the field `to` |
+| `requireUser()` | the id of who is signed in. Anybody else is asked to sign in |
+
+All but the first two come from `sawhorse`.
+
+## On a page
+
+From `sawhorse/react`:
+
+| | |
+|---|---|
+| `useRecord(bed, id)`, `useRecord(bed, { name })` | one record, always as it is now. `undefined` until it is here, `null` when there is none |
+| `useForm({ name: "", news: true })` | fields of a form you draw yourself: `<input {...form.bind("name")} />`, `form.values`, `form.isChanged`, `form.reset()`. `<ActionForm>` needs none of it |
+| `useCopy()` | `{ copied, copy }`: copies, and says so for two seconds |
+| `useNow()`, `useToday()` | this minute, and today where the reader is. They go on by themselves |
+| `useDebounce(text, 300)` | what was typed, once it stands still |
+| `useLocalStorage("side", "left")` | a value this browser keeps, in all its tabs |
+| `useShortcut("mod+k", open)` | `mod` is ⌘ on a Mac and Ctrl elsewhere |
+| `useInfiniteScroll(list.more)` | give it as `ref` to an element behind the last one |
+| `useSelection(ids)` | which ones of a list are chosen |
+| `useIsMobile()`, `useOnline()` | a narrow screen, and whether there is a connection |
+
+## Find what you wrote by hand
+
+```sh
+pnpm sawhorse tidy           # what a helper would do in one call, and where
+pnpm sawhorse tidy --write   # changes what means exactly the same
+pnpm sawhorse tidy sortBy    # all places of one kind, with what to know about them
+```
+
+`--write` leaves alone what might mean something else, such as an order that ignores the reader's language. Name a helper to take those too: `pnpm sawhorse tidy sortBy --write`. Read the changes before you keep them. An agent takes `--json`.
+
+## All helpers
+

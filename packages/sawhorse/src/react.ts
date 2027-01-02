@@ -4,8 +4,11 @@ import {
   type Listed,
   useGroups as useSums,
   useList as useRows,
+  useRecord as useOne,
 } from "@sdk-e/sawhorse-screens/live";
 
+/** For a page you draw yourself: what was typed, chosen or copied, what time it is, keys, scrolling. */
+export * from "@sdk-e/sawhorse-helpers/react";
 /** What a page is made of: the parts that talk to the server by themselves, and the kit under them. */
 export * from "@sdk-e/sawhorse-screens";
 export {
@@ -57,6 +60,14 @@ export const useList = useRows as <F extends z.ZodRawShape, const W extends With
   model: Model<F>,
   options?: Parameters<typeof model.list<W>>[0],
 ) => Omit<Listed<Model<F>>, "rows"> & { rows: Awaited<ReturnType<typeof model.list<W>>> };
+
+type Open<T> = { [K in keyof T]: T[K] | undefined };
+/** One record that this person may see, by its id or by fields that fit, and it changes by itself. Undefined until it is here, null when there is none. */
+export const useRecord = useOne as <F extends z.ZodRawShape, const W extends With = {}>(
+  model: Model<F>,
+  which: string | Open<NonNullable<Parameters<typeof model.first<W>>[0]>> | undefined,
+  options?: Parameters<typeof model.first<W>>[1],
+) => NonNullable<Awaited<ReturnType<typeof model.first<W>>>> | null | undefined;
 
 type Asks<F extends z.ZodRawShape> = NonNullable<Parameters<Model<F>["groups"]>[0]>;
 /** One of what may stand alone or in a list. */

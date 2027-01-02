@@ -104,6 +104,7 @@ What lies near a place: `where: { at: { near: here, within: 5 } }` gives what is
 
 **Long lists.** A list never gives fewer than there are without a word. Are there more than 100 and you named no `limit`, that is an error while you build and in tests, and a clear line in the log once the project is live. Say what you mean:
 
+- `plant.first({ name })` gives the first that fits or `undefined`, and `plant.all({ bed })` all that fit. See `sawhorse docs helpers`.
 - `limit: Infinity` brings all: for a sum or a file.
 - `each()` goes through everything in pieces of 500, in an order of its own, and holds only one piece at a time: for a nightly job over a hundred thousand.
 - `limit: 20` is the first twenty, and nothing more is said. With 100 or above the log still tells you when there were more: `skip` beside it says that you turn pages.

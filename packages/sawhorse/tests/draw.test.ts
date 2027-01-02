@@ -1,3 +1,4 @@
+import { formatDateTime, pluralize, timeAgo, today } from "@sdk-e/sawhorse-helpers";
 import { useAsk, useList } from "@sdk-e/sawhorse-screens/live";
 import { model, field } from "@sdk-e/sawhorse-core";
 import { createElement, type ReactElement } from "react";
@@ -31,7 +32,7 @@ it("asks at once for the lists a visitor's page asked for before, never somebody
     open--;
     return [];
   };
-  const visit = (who = "ann") => draw(new URL("http://here/"), "en", ask, who);
+  const visit = (who = "ann") => draw(new URL("http://here/"), "en", ask, who, 0);
   const before = await visit();
   expect([most, Object.keys(before!.known).length]).toEqual([1, 2]);
   await visit("ben");
@@ -59,6 +60,7 @@ it("keeps two visitors apart who open the same page at the same moment", async (
         return [{ id: `${who}-only` }];
       },
       who,
+      0,
     );
     return { asked, said: JSON.stringify(drawing!.known) };
   };
@@ -94,7 +96,7 @@ it("loads the words of the project that the page belongs to, and of the main one
       words(at, "de"),
     ]),
   });
-  const open = (path: string) => draw(new URL(path, "http://here"), "fr", async () => [], "ann");
+  const open = (path: string) => draw(new URL(path, "http://here"), "fr", async () => [], "ann", 0);
   await open("/");
   expect(asked.splice(0)).toEqual(["undefined fr", " fr"]);
   await open("/shop");
@@ -168,7 +170,7 @@ it("stops a page that never comes to an end, and says why", async () => {
     languages: ["en"],
     words: [],
   });
-  const drawn = draw(new URL("http://here/"), "en", later, "ann");
+  const drawn = draw(new URL("http://here/"), "en", later, "ann", 0);
   await expect(drawn).rejects.toThrow(/more than 300 things, the last was \/api\/folder\//);
 });
 
@@ -190,4 +192,31 @@ it("does not draw a page inside a page", async () => {
   const { html } = await drawPage(new Request("http://here/"), paper);
   expect(drawn).toBe(1);
   expect(html).toContain('<div id="root"></div>');
+});
+
+const Told = () =>
+  createElement(
+    "p",
+    null,
+    [
+      `${formatDateTime("2026-12-31T22:10:00Z")} · ${timeAgo("2026-12-31T22:10:00Z")} · ${today()}`,
+      pluralize(2, "{0} seat", "{0} seats"),
+    ].join(" · "),
+  );
+it("writes days, hours and plurals for the reader, as at the moment the page was asked for", async () => {
+  const words = { "{0} seats": { one: "{0} place", other: "{0} places" } };
+  const draw = createDraw({
+    pages: [{ path: "/", load: async () => ({ default: Told }) }],
+    frames: {},
+    kinds: {},
+    languages: ["en", "fr"],
+    words: [{ language: "fr", load: async () => ({ default: words }) }],
+  });
+  const at = Date.parse("2026-12-31T23:10:00Z");
+  const url = new URL("http://here/");
+  const [fr, en] = await Promise.all(
+    ["fr", "en"].map((language) => draw(url, language, async () => [], "ann", at)),
+  );
+  expect(fr!.body).toContain("31 déc. 2026, 22:10 · il y a 1 heure · 2026-12-31 · 2 places");
+  expect(en!.body).toContain("Dec 31, 2026, 10:10 PM · 1 hour ago · 2026-12-31 · 2 seats");
 });

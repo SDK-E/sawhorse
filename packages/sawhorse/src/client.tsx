@@ -1,25 +1,24 @@
+import { setReader, type Reader } from "@sdk-e/sawhorse-helpers";
 import { words } from "@sdk-e/sawhorse-screens/live";
 import { flushSync } from "react-dom";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { knownIn, prefetchPages, type Known } from "./prefetch.ts";
-import { notFoundPageAt, pageAt, pageElement, type Pages } from "./page.tsx";
-import { translatorFor, splitPath } from "./words.ts";
+import { notFoundPageAt, pageAt, pageElement, type PageAt, type Pages } from "./page.tsx";
+import { readerIn, translatorFor, splitPath } from "./words.ts";
 
 /** Takes over the page that the server drew. From then on a link changes only the page: the layout, and what goes on in it, stays. Gives false when there is no page at this address. */
 export async function mount(all: Pages, dev: boolean): Promise<boolean> {
   const place = document.getElementById("root")!;
   const { lang: language } = document.documentElement;
   words.say = (text) => translatorFor(language)(text);
-  const drawing = (
-    page: NonNullable<typeof here>,
-    { pathname: path, search }: Pick<Location, "pathname" | "search">,
-    { drawn, ...known }: Known,
-  ) =>
-    pageElement(all, page, { path, search, known: (address) => known[address], drawn, language });
-
+  const drawing = drawingOf(all, language);
   let here = pageAt(all, location.pathname) ?? notFoundPageAt(all, location.pathname);
   if (!here) return false;
-  const first = await drawing(here, location, knownIn(document, 0));
+  const brought = knownIn(document, 0);
+  const first = await drawing(here, location, brought);
+  // The same page once more, for hours and days as they are at this place.
+  const second = await drawing(here, location, brought);
+  const arrive = asOnServer(language, brought.drawn?.at);
   const old = place.firstChild;
   const named = document.querySelectorAll("title, meta[name]:not([name=viewport]), meta[property]");
   const typeAgain = typedIn(place);
@@ -28,6 +27,7 @@ export async function mount(all: Pages, dev: boolean): Promise<boolean> {
   const root = old ? hydrateRoot(place, first, quiet) : createRoot(place);
   flushSync(() => root.render(first));
   if (old && !old.isConnected) for (const one of named) one.remove();
+  if (arrive()) flushSync(() => root.render(second));
   typeAgain();
   void doAgain((window as { early?: () => Map<HTMLElement, string> }).early?.());
   sessionStorage.removeItem("again");
@@ -53,6 +53,35 @@ export async function mount(all: Pages, dev: boolean): Promise<boolean> {
     event.intercept({ handler });
   });
   return true;
+}
+
+const drawingOf =
+  (all: Pages, language: string) =>
+  (
+    page: PageAt,
+    { pathname: path, search }: Pick<Location, "pathname" | "search">,
+    { drawn, ...known }: Known,
+  ) =>
+    pageElement(all, page, { path, search, known: (address) => known[address], drawn, language });
+
+/** A page begins with the hours and the moment the server drew it with, or React would start over. Gives the function that goes on with those of this place, and says whether the page had taken one of the others. */
+function asOnServer(language: string, at: number | undefined): () => boolean {
+  let wasAsked = false;
+  const given = (value: string): string => ((wasAsked = true), value);
+  const begins: Reader = {
+    ...readerIn(language),
+    get zone() {
+      return given("UTC");
+    },
+    get drawn() {
+      return given(new Date(at!).toISOString());
+    },
+  };
+  if (at !== undefined) setReader(() => begins);
+  return () => {
+    setReader(() => readerIn(language));
+    return wasAsked;
+  };
 }
 
 /** Keeps what somebody typed before the script had loaded, because React empties the fields. Gives the function that puts it back. */

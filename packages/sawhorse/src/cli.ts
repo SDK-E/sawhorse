@@ -18,6 +18,7 @@ const OPTIONS = {
   model: { type: "string" },
   template: { type: "string", short: "t" },
   "no-install": { type: "boolean" },
+  write: { type: "boolean" },
   help: { type: "boolean", short: "h" },
 } as const;
 
@@ -76,6 +77,16 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     use: "docs [words]",
     does: "a page of the documentation, or what is said about something",
     run: async (words) => (await import("./commands/docs.ts")).docs(words),
+  },
+  tidy: {
+    use: "tidy [helper] [--write] [--json]",
+    does: "code that a helper does in one call; --write changes what means exactly the same",
+    run: async ([name], { write, json }) =>
+      (await import("./commands/tidy.ts")).tidy(root, {
+        name,
+        write: write === true,
+        json: json === true,
+      }),
   },
   chat: {
     use: 'chat <agent> "<message>" [--thread <name>] [--yes|--no] [--json]',
