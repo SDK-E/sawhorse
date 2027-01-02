@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.21.1
+
+- with guests: false the window at /_dev opens without signing in, as its answers did (#37)
+
 ## 0.21.0
 
 - auth.only says who may sign in, and auth.names asks newcomers for a name (#36)

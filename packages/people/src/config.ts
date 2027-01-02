@@ -24,7 +24,7 @@ export interface AuthConfig {
   providers?: string[];
   /** False: nobody gets in without signing in. */
   guests?: boolean;
-  /** Who may sign in: addresses, `"@school.example"` for everybody there, or a question of your own: `async (email) => Boolean(await member.first({ where: { email } }))`. It is asked with every visit, so whoever is taken off is out at once. Left out: everybody. */
+  /** Who may sign in: addresses, `"@school.example"` for everybody there, or a question of your own: `async (email) => Boolean(await member.first({ email }))`. It is asked with every visit, so whoever is taken off is out at once. Left out: everybody. */
   only?: readonly string[] | ((email: string) => boolean | Promise<boolean>);
   /** Whoever signs in and has no name yet is asked for one. */
   names?: boolean;

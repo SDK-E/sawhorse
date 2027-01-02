@@ -122,7 +122,7 @@ async function lazyAuth(options: PeopleOptions): Promise<(request: Request) => P
 
 /** With `guests: false` one needs an account. In development the window and the terminal still work without. */
 const isClosed = ({ auth, dev }: PeopleOptions, { url }: Request): boolean =>
-  auth?.guests === false && !(dev && new URL(url).pathname.startsWith("/_dev/"));
+  auth?.guests === false && !(dev && /^\/_dev(\/|$)/.test(new URL(url).pathname));
 
 /** Reads who is signed in with this browser. */
 const sessionReader =

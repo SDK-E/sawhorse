@@ -386,7 +386,9 @@ describe.each(places)("signing in, with a database %s", (_place, start) => {
     const window = new Request(`${hal.url}/_dev/all`);
     await expect(live.whoAsks(window)).rejects.toMatchObject({ code: "unauthenticated" });
     const built = { machine, name: "Workshop", mail, dev: true, auth: { guests: false } };
-    expect((await (await createPeople(built)).whoAsks(window)).who).toMatch(/^guest:/);
+    const itself = new Request(`${hal.url}/_dev`);
+    const near = await createPeople(built);
+    for (const one of [window, itself]) expect((await near.whoAsks(one)).who).toMatch(/^guest:/);
     const ask = (n: number) =>
       live.handler(
         secure(
