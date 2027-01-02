@@ -3,7 +3,7 @@ import type { Field } from "./field.ts";
 
 /**
  * Who may. `own`: whoever owns the record. `organization`: everybody of the organization it was made in. `role:keeper`: people with this role. `with:tool`: whoever may see the
- * record this field links to. `when:published`: that field says yes; `when:state=open`: it says this. `sql:…`: anything PostgreSQL can answer about a row.
+ * record this field links to. `key:tool`: the key of that record, and nobody else. `when:published`: that field says yes; `when:state=open`: it says this. `sql:…`: anything PostgreSQL can answer about a row.
  */
 export type Rule =
   | "own"
@@ -12,6 +12,7 @@ export type Rule =
   | "organization"
   | `role:${string}`
   | `with:${string}`
+  | `key:${string}`
   | `when:${string}`
   | `sql:${string}`;
 
@@ -52,9 +53,17 @@ function partOf(rule: Rule, fields: readonly Field[], table: string): string {
   if (kind === "role")
     return what.startsWith("organization:") ? `${HAS(what)} and ${SAME_ORGANIZATION}` : HAS(what);
   if (kind === "sql") return `(${what})`;
-  const found = byField(kind, what, fields, table);
+  const found = kind === "key" ? byKey(what, fields, table) : byField(kind, what, fields, table);
   if (found) return found;
   throw new SawhorseError("not_configured", `"${rule}" is no rule. ${KNOWN}`);
+}
+/** The record whose key asks, or one that links to it. */
+function byKey(name: string, fields: readonly Field[], table: string): string | undefined {
+  const own = name === "id" ? table.slice(1, -1).replaceAll("_", "-") : undefined;
+  const model = own ?? fields.find((field) => field.name === name)?.link;
+  const start = `record:${model}:`;
+  const record = `substr(split_part(${WHO}, '@', 1), ${start.length + 1})`;
+  return model && `${quoted(name)} = (select ${record} where ${WHO} like ${text(`${start}%`)})`;
 }
 /** What a record says of itself decides. */
 function byField(
@@ -74,4 +83,4 @@ function byField(
     : undefined;
 }
 const KNOWN =
-  'A rule is "own", "everybody", "signed-in", "organization", "role:…" with a role, "with:…" with a field that is a link, "when:…" with a yes-or-no field or "when:state=open" with a choice, or "sql:…".';
+  'A rule is "own", "everybody", "signed-in", "organization", "role:…" with a role, "with:…" or "key:…" with a field that is a link, "when:…" with a yes-or-no field or "when:state=open" with a choice, or "sql:…".';

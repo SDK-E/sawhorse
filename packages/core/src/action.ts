@@ -32,6 +32,8 @@ export interface ActionOptions<I, O, G = unknown> {
   inputSchema?: Schema<I, G> | undefined;
   /** Who may: `["user"]` is everybody who signed in. Left out: guests too. An agent that needs more than that asks its person. */
   roles?: Now<readonly string[] | undefined>;
+  /** Only the key of a record may call it: `by: sensor`, a model with `keys`. `context.record` says which one. */
+  by?: { readonly name: string; readonly keys?: unknown } | undefined;
   /** A person has to say yes first: whoever asked, or somebody with the role you name. */
   needsApproval?: boolean | string | ((input: I) => boolean | string);
   /** It is grave: whoever presses it signed in within the last ten minutes, or does so again. An agent asks its person first. */

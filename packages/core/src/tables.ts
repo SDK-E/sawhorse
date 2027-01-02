@@ -525,6 +525,11 @@ grant execute on function sawhorse.begin(text, jsonb, timestamptz, text) to app;
   execute replace(pg_get_functiondef('sawhorse.undo(bigint)'::regprocedure), 'order by ch.id desc loop', $new$order by ch.id desc loop
     if c.record = '' then raise exception 'no_history: %', replace(c.model, '_', '-'); end if;$new$);
 end $do$`,
+  // A record may ask in its own name, as "record:sensor:<id>", with a key that an add-on made for it. The add-on puts its own text in the place of key_roles, as sign-in does with roles. Until then nobody gets in that way.
+  `create function sawhorse.key_roles(who text, agent text) returns text[] language sql stable as $$ select '{}'::text[] $$;
+do $do$ begin
+  execute replace(pg_get_functiondef('sawhorse.roles(text, text)'::regprocedure), 'select case when who is null', 'select case when who like ''record:%'' then sawhorse.key_roles(who, agent) when who is null');
+end $do$`,
 ];
 
 /** The role the project's own code runs as. Roles belong to the whole server, so each database has one of its own; one that is there already keeps its first. */

@@ -10,6 +10,7 @@ import type { Webhook } from "./happens.ts";
 import type { Asker, Machine } from "./machine.ts";
 import { broke } from "./measures.ts";
 import { asksGroupsOf, asksOf, pieceOf, type Model } from "./model.ts";
+export { fits } from "./model.ts";
 import { meant } from "./nearest.ts";
 import { describeOffers, offersIn, type Offer } from "./offer.ts";
 import { withRoles } from "./rights.ts";
@@ -218,7 +219,7 @@ async function pageFor(c: Here, options: ServerOptions): Promise<Response> {
   if (!draw) return c.text("There is nothing at this address.", 404);
   if (pathname !== SIGN_IN)
     try {
-      know(c, await options.whoAsks(c.req.raw));
+      know(c, await options.whoAsks(c.req.raw), []);
     } catch (error) {
       if (!SawhorseError.is(error, "unauthenticated")) throw error;
       return c.redirect(`${SIGN_IN}?back=${encodeURIComponent(pathname + search)}`);
@@ -260,7 +261,13 @@ const onlyJson = async (c: Here, next: () => Promise<void>): Promise<void> => {
   await next();
 };
 
-function know(c: Here, { who, agent, actions, since, cookies = [] }: Sender): void {
+function know(c: Here, sender: Sender, things: Project["things"]): void {
+  const { who, agent, since, cookies = [] } = sender;
+  const model = /^record:([^:]+):/.exec(who ?? "")?.[1];
+  // The key of a record may what names its model, and nothing else.
+  const actions = model
+    ? things.flatMap((one) => ("by" in one.made && one.made.by?.name === model ? one.name : []))
+    : sender.actions;
   for (const cookie of cookies) c.header("set-cookie", cookie, { append: true });
   c.set("by", { who, agent, from: who?.startsWith("guest:") ? addressOf(c) : undefined });
   c.set("only", actions);
@@ -274,8 +281,12 @@ function know(c: Here, { who, agent, actions, since, cookies = [] }: Sender): vo
 /** The last address from afar in this header is what the server in front of us saw. Such a server is near: who comes from far could write anything there. */
 const addressOf = (c: Here): string | undefined => {
   const from = (c.env as Incoming | undefined)?.incoming?.socket.remoteAddress;
+  return addressIn(c.req.raw, from);
+};
+/** For a limit that counts before it is known who asks. */
+export const addressIn = ({ headers }: Request, from?: string): string | undefined => {
   if (from && !NEAR.test(from)) return houseOf(from);
-  const all = c.req.header("x-forwarded-for")?.split(/\s*,\s*/);
+  const all = headers.get("x-forwarded-for")?.split(/\s*,\s*/);
   const said = all?.findLast((one) => !NEAR.test(one)) ?? all?.at(-1) ?? from;
   return said && houseOf(said);
 };
@@ -290,7 +301,7 @@ type Incoming = { incoming?: { socket: { remoteAddress?: string } } };
 const asker =
   (options: ServerOptions) =>
   async (c: Here, next: () => Promise<void>): Promise<void> => {
-    know(c, await options.whoAsks(c.req.raw));
+    know(c, await options.whoAsks(c.req.raw), options.project().things);
     await next();
   };
 

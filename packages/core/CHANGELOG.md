@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.66.0
+
+- a record may ask in its own name: by on an action, and the rule key: (#109)
+
 ## 0.65.0
 
 - history: false for a model of measurements or logs, which then takes less than a third of the room (#108)

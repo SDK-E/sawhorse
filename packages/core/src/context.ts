@@ -23,6 +23,8 @@ export interface Context {
   readonly id: string;
   /** For whom. Null: the project itself. */
   readonly who: string | null;
+  /** Of an action with `by`: the record whose key called. Begin with it, and not with an id from the input. */
+  readonly record: { readonly id: string };
   /** Which agent asks for it in that person's name. */
   readonly agent: string | null;
   /** The call that asked for it: for a tool, this one answer of the agent. Null: nobody waits above it. */
@@ -96,6 +98,15 @@ export class Running implements Context {
     this.#around = around;
     this.#save = save;
     keepPool(this, around.pool);
+  }
+
+  get record(): { id: string } {
+    const id = /^record:[^:]+:([^@]+)/.exec(this.who ?? "")?.[1];
+    if (id) return { id };
+    throw new SawhorseError(
+      "not_configured",
+      "No key of a record called this. Say by: in the action.",
+    );
   }
 
   #mustBeClosed(what: string): void {

@@ -155,10 +155,11 @@ const BY_ITSELF = new Set(["job", "listener", "webhook", "workflow"]);
 const starting = (pool: Database["pool"], rows: Machine["rows"]): Pick<Machine, "start"> => ({
   async start(action, input, { who, agent, from, key = randomUUID(), due }) {
     const given = await checked(action, input);
-    if (action.roles) await mustBeAllowed(rows, action, { who, agent });
-    if (action.limit) {
+    if (action.roles || action.by) await mustBeAllowed(rows, action, { who, agent });
+    const { limit = action.by && "60 per minute" } = action;
+    if (limit) {
       const by = `${action.name}/${from ?? who ?? ""}`;
-      await count(action.limit, (unit) => rows("select sawhorse.use($1, $2) as times", [by, unit]));
+      await count(limit, (unit) => rows("select sawhorse.use($1, $2) as times", [by, unit]));
     }
     const ahead = !due && !BY_ITSELF.has(action.kind);
     return note(pool, { name: action.name, key, input: given, who, agent, due, ahead });

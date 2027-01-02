@@ -19,6 +19,9 @@ const COMMON = ["guest", "user", "project"];
 /** Why this person may not do it at all. */
 export function forbidden({ who, roles }: Asker, action: Action): string | undefined {
   if (roles.length === 0) return `Whoever asked for ${action.name} has no access any more.`;
+  const { by } = action;
+  if (by)
+    return who?.startsWith(`record:${by.name}:`) ? undefined : `Only a key of a ${by.name} may.`;
   if (who === null || !action.roles || action.roles.some((role) => roles.includes(role)))
     return undefined;
   if (action.roles.includes("user")) return "Sign in first.";

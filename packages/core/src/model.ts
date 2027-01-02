@@ -5,7 +5,7 @@ import { historyOf, type Version } from "./history.ts";
 import { fieldsOf, filesIn, wordsOf, type Field } from "./field.ts";
 import type { Happening } from "./happens.ts";
 import type { Index } from "./indexes.ts";
-import { quoted, tableOf, type Rule, type Rules } from "./rule.ts";
+import { conditionOf, quoted, tableOf, type Rule, type Rules } from "./rule.ts";
 import { sql } from "./save.ts";
 import type { Apart } from "./apart.ts";
 import type { Described } from "./shape.ts";
@@ -49,6 +49,8 @@ export interface ModelOptions<F extends z.ZodRawShape> {
   noOverlap?: Apart<keyof F & string>;
   /** Written once: PostgreSQL lets nobody change or remove one, not even the project. What moves on later stands in another model. */
   forGood?: boolean;
+  /** With the add-on record-keys: its records have keys, for what calls by itself, such as a sensor or a till. An action with `by: sensor` takes them. True: whoever may change a record looks after its keys. Or name who does: `"role:keeper"`. */
+  keys?: true | Rule | Rules;
   /** False: nobody can see who changed what, or take it back. For what is measured or logged by the thousand, where the history is larger than the records. Never for money, contracts or rights. */
   history?: false;
   /**
@@ -101,6 +103,8 @@ export interface Model<F extends z.ZodRawShape = any> extends Described {
   readonly description: string;
   readonly schema: z.ZodObject<F>;
   readonly search: boolean | readonly string[];
+  /** Who looks after the keys of a record. None: it has no keys. */
+  readonly keys?: Rules | undefined;
   /** Some of the fields, for the input of an action. With `.partial()`, what isn't given stays away: no default takes its place. */
   pick<K extends keyof F & string>(...names: K[]): z.ZodObject<Pick<F, K>>;
   create(values: Given<F>): Promise<RecordOf<F>>;
@@ -172,6 +176,13 @@ function find(name: string): Asked {
 /** What a link leads to, by its name. */
 export const modelNamed = (name: string): Model => find(name) as unknown as Model;
 
+/** Whether whoever asks fits one of these rules for a record that they see. */
+export async function fits(made: Model, id: string, rules: Rules): Promise<boolean> {
+  const table = tableOf(made.name);
+  const text = `select 1 from ${table} where id = $1 and ${conditionOf(rules, made.fields, table)}`;
+  return (await sql(text, [id])).length > 0;
+}
+
 /** One description, and there is a table, its rights, its history, its form and its list. */
 export const model = <const F extends z.ZodRawShape>(options: ModelOptions<F>): Model<F> =>
   new Kept(options);
@@ -189,6 +200,7 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
   readonly noOverlap: Apart | undefined;
   readonly forGood: boolean;
   readonly noHistory: boolean;
+  readonly keys: Rules | undefined;
   readonly changes: Readonly<Record<string, string | null>>;
   readonly schema: z.ZodObject<F>;
   readonly search: boolean | readonly string[];
@@ -203,8 +215,9 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     this.search = options.search ?? false;
     this.schema = z.strictObject(fields) as unknown as z.ZodObject<F>;
     this.fields = fieldsOf(this.schema);
-    this.read = listOf(options.read);
     this.write = listOf(options.write);
+    this.keys = keysBy(options.keys, this.write);
+    this.read = this.keys ? [...listOf(options.read), "key:id"] : listOf(options.read);
     this.unique = (options.unique ?? []).map((one) => [one].flat() as string[]);
     this.index = options.index ?? [];
     this.noOverlap = options.noOverlap;
@@ -501,12 +514,14 @@ const columns = (values: object): string => Object.keys(values).map(quoted).join
 
 const listOf = (rules: Rule | Rules = "own"): Rules =>
   typeof rules === "string" ? [rules] : rules;
+const keysBy = (said: ModelOptions<{}>["keys"], write: Rules): Rules | undefined =>
+  said === true ? write : said && listOf(said);
 type OneRule = Rules[number];
 /** Seen by more than who made it and their colleagues. What counts together reaches no further than each of them. */
 const isFar = (rule: OneRule): boolean =>
-  typeof rule === "string" ? rule !== "own" && rule !== "organization" : rule.every(isFar);
+  typeof rule === "string" ? !/^(own$|organization$|key:)/.test(rule) : rule.every(isFar);
 const isAnybody = (rule: OneRule): boolean =>
-  typeof rule === "string" ? !/^(organization$|role:)/.test(rule) : rule.every(isAnybody);
+  typeof rule === "string" ? !/^(organization$|role:|key:)/.test(rule) : rule.every(isAnybody);
 
 /** A field without its defaults: a yes or no has one of its own below the one that is given. */
 function bareOf(said: z.ZodType): z.ZodType {
