@@ -1,3 +1,4 @@
+import { timesOf, withMoments } from "./moment.ts";
 import { upToLimit, USUAL, wanted } from "./more.ts";
 import type { z } from "zod";
 import { SawhorseError } from "./error.ts";
@@ -152,7 +153,9 @@ export function namesText(model: Asked, question: Question): string {
 export function clean(model: Asked, row: Row, all: With | undefined, question: Question): Row {
   const along = new Map(each(model, all, question));
   const known = new Set([...model.columns.map(({ name }) => name), ...along.keys()]);
-  const kept = Object.entries(row).filter(([key, value]) => value !== null && known.has(key));
+  const kept = Object.entries(withMoments(row, timesOf(model.columns))).filter(
+    ([key, value]) => value !== null && known.has(key),
+  );
   return Object.fromEntries(
     kept.map(([key, value]) => {
       const one = along.get(key);

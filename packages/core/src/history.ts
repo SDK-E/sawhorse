@@ -1,3 +1,5 @@
+import type { Field } from "./field.ts";
+import { timesOf, withMoments } from "./moment.ts";
 import { SawhorseError } from "./error.ts";
 import { tableOf } from "./rule.ts";
 import { sql } from "./save.ts";
@@ -20,7 +22,7 @@ type Row = Omit<Version, "action" | "at"> & { name: string; at: Date };
 
 /** The newest first. Only for who may change the record: for everybody else there is none. */
 export async function historyOf(
-  model: string,
+  { name: model, columns }: { name: string; columns: readonly Field[] },
   id: string,
   { limit = 100, skip = 0 }: { limit?: number; skip?: number } = {},
 ): Promise<Version[]> {
@@ -29,12 +31,14 @@ export async function historyOf(
   const rows = await sql<Row>(text, [tableOf(model).slice(1, -1), id, limit, skip]);
   if (rows.length === 0 && skip === 0)
     throw new SawhorseError("not_found", `There is no such ${model} that this person may change.`);
+  const news = (one: object | null, other: object | null) =>
+    one && withMoments(differing(one, other ?? {}), timesOf(columns));
   return rows.map(({ name, at, before, after, ...row }) => ({
     ...row,
     action: name,
     at: at.toISOString(),
-    before: before && differing(before, after ?? {}),
-    after: after && differing(after, before ?? {}),
+    before: news(before, after),
+    after: news(after, before),
   }));
 }
 

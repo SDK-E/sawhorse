@@ -5,6 +5,7 @@ import type { Context } from "./context.ts";
 import { SawhorseError } from "./error.ts";
 import { nextOf, start, type Job, type Listener } from "./happens.ts";
 import type { Model, RecordOf } from "./model.ts";
+import { asKept } from "./moment.ts";
 import { usualZone } from "./zone.ts";
 
 type Unit = "minute" | "hour" | "day" | "week";
@@ -102,7 +103,7 @@ function planOf(options: ReminderOptions<any, any>): Plan {
 /** Puts down what is due for this record within the next hours. Said twice, it is the same call. */
 async function begin(made: Action<any>, plan: Plan, row: Row): Promise<number> {
   const now = Date.now();
-  const value = row[plan.date];
+  const value = row[plan.date] && asKept(row[plan.date]!);
   let begun = 0;
   for (const mark of value ? plan.marks : []) {
     const due = momentOf(value!, mark, plan.at, plan.zone());
@@ -131,7 +132,7 @@ function soon({ model, date, where, marks }: Plan): Promise<Row[]> {
 async function stillDue(plan: Plan, due: Due): Promise<Row | string> {
   const record = (await plan.model.first({ ...plan.where, id: due.id })) as Row | undefined;
   if (!record) return "no longer";
-  if (record[plan.date] !== due.date) return "moved";
+  if (asKept(record[plan.date] ?? "") !== due.date) return "moved";
   // "Tomorrow at nine" helps nobody once it is over.
   const end = { minutes: due.date.length === 10 ? MINUTES.day : 0 };
   const isOver = +momentOf(due.date, end, undefined, plan.zone()) < Date.now();

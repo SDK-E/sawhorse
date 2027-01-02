@@ -4,6 +4,7 @@ import { checked, make, type Action, type ActionOptions, type Now } from "./acti
 import { note, type Call } from "./call.ts";
 import type { Context } from "./context.ts";
 import { SawhorseError } from "./error.ts";
+import { withMoments } from "./moment.ts";
 import { tableOf } from "./rule.ts";
 import { sql } from "./save.ts";
 import { usualZone } from "./zone.ts";
@@ -53,6 +54,8 @@ export interface Happening<R = any> {
   readonly model: string;
   readonly what: "created" | "changed" | "removed";
   readonly field?: string;
+  /** Its fields that hold a time. */
+  readonly times?: readonly string[];
   /** Only for the types. */
   readonly record?: R;
 }
@@ -77,11 +80,15 @@ export interface Listener extends Action<any> {
 }
 
 /** What happens once for each change of a record, after it is saved. */
-export const listener = <R, O>({ on, ...options }: ListenerOptions<R, O>): Listener => ({
-  kind: "listener",
-  on: [on].flat() as Happening[],
-  ...options,
-});
+export const listener = <R, O>({ on, ...options }: ListenerOptions<R, O>): Listener => {
+  const all = [on].flat() as Happening[];
+  const times = new Set(all.flatMap((one) => one.times ?? []));
+  const execute = (news: any, context: Context) => {
+    const [record, before] = [news.record, news.before].map((one) => withMoments(one, times));
+    return options.execute({ ...news, record, before }, context);
+  };
+  return { kind: "listener", on: all, ...options, execute };
+};
 
 export interface StartOptions {
   /** Not before this moment. Left out: now. */

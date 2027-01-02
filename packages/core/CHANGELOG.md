@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.61.0
+
+- Times of a record are written as JavaScript writes them, and a job knows which moment it runs for (#99)
+
 ## 0.60.0
 
 - Files in lists follow the rights of their record, and one of several conditions is enough (#98)

@@ -11,6 +11,7 @@ import type { Apart } from "./apart.ts";
 import type { Described } from "./shape.ts";
 import { ALONG, MANY, upToLimit, USUAL, wanted, warnOfMany } from "./more.ts";
 import { groupsText, MOST_GROUPS, type Group, type GroupBy, type GroupOptions } from "./groups.ts";
+import { timesOf } from "./moment.ts";
 import { orderText, Question, whereText, type Asked, type Sure } from "./where.ts";
 import {
   clean,
@@ -367,15 +368,17 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
   };
 
   history = (id: string, options?: { limit?: number; skip?: number }) =>
-    historyOf(this.name, id, options) as Promise<Version<RecordOf<F>>[]>;
+    historyOf(this, id, options) as Promise<Version<RecordOf<F>>[]>;
 
-  created = (): Happening => ({ model: this.name, what: "created" });
-  removed = (): Happening => ({ model: this.name, what: "removed" });
-  changed = (field?: keyof F & string): Happening => ({
+  #happens = (what: Happening["what"], field?: string): Happening => ({
     model: this.name,
-    what: "changed",
+    what,
+    times: timesOf(this.columns),
     ...(field && { field }),
   });
+  created = (): Happening => this.#happens("created");
+  removed = (): Happening => this.#happens("removed");
+  changed = (field?: keyof F & string): Happening => this.#happens("changed", field);
 
   /** The empty row says its type itself: `null::"text"` would be PostgreSQL's own type. */
   #from = (values: object): string =>

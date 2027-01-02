@@ -29,6 +29,8 @@ export interface Context {
   readonly parent: string | null;
   /** The same each time this call is tried. Give it to an outside company, so that it does it once. */
   readonly key: string;
+  /** The moment it runs for. Of a job that is made up for it is the one that was missed, and not now. */
+  readonly due: string;
   /** Ends when the program is asked to stop. */
   readonly signal: AbortSignal;
   /** Does it once, even when the program dies in between, and gives the same answer from then on. */
@@ -72,6 +74,7 @@ export class Running implements Context {
   readonly agent: string | null;
   readonly parent: string | null;
   readonly key: string;
+  readonly due: string;
   readonly signal: AbortSignal;
   readonly #call: Call;
   /** What the calls below are done by: an agent works through what it calls. */
@@ -86,6 +89,8 @@ export class Running implements Context {
     this.parent = call.parent;
     if (isAgent) this.#through = call.agent ? `${call.agent}>${call.name}` : call.name;
     this.key = call.outside;
+    // A job is put down under its moment, and nobody else may call one.
+    this.due = /^at (\S+Z)$/.exec(call.key)?.[1] ?? new Date(call.at).toISOString();
     this.signal = around.signal;
     this.#call = call;
     this.#around = around;
