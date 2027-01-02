@@ -1,7 +1,7 @@
 import { Microphone, ReadAloud } from "@sdk-e/sawhorse-voice/react";
 import { useState } from "react";
-import { formatDateTime, pluralize, sortBy, sumBy, timeAgo } from "sawhorse/helpers";
-import { Button, Page, useAction, useCopy, useList, useLocalStorage, useRecord } from "sawhorse/react";
+import { formatDate, formatDateTime, pluralize, sortBy, sumBy, timeAgo } from "sawhorse/helpers";
+import { Button, Page, useAction, useAsk, useCopy, useList, useLocalStorage, useRecord } from "sawhorse/react";
 import { begin, typed } from "../actions/race.ts";
 import { race, runner } from "../models/race.ts";
 
@@ -14,6 +14,7 @@ export default function Race() {
   const { copied, copy } = useCopy();
   const [order, setOrder] = useLocalStorage<"name" | "-typed">("order", "-typed");
   const [said, setSaid] = useState("Nobody has said anything yet.");
+  const next = useAsk<{ day: string; free: string }>("/api/actions/next-race");
   return (
     <Page title="Race">
       <Button onPress={() => void start.run()}>Begin</Button>
@@ -22,6 +23,11 @@ export default function Race() {
       <Button onPress={() => void copy(location.href)}>{copied ? "Copied" : "Copy the address"}</Button>
       <Microphone onText={setSaid} />
       <ReadAloud text={said} />
+      {next && (
+        <p>
+          The next race is on {formatDate(next.day, "full")}. Before {next.free}, if all goes well.
+        </p>
+      )}
       {last && (
         <p>
           {formatDateTime(last.created)}, {timeAgo(last.created)}:{" "}

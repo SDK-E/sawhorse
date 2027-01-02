@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.26.0
+
+- the trial project knows holidays (#38)
+
 ## 0.25.0
 
 - a trial with helpers and a voice (#37)
