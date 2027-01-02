@@ -211,11 +211,11 @@ importers:
         specifier: ^3.0.112
         version: 3.0.112(zod@4.6.7)
       '@sdk-e/sawhorse-core':
-        specifier: 0.44.6
-        version: 0.44.6
+        specifier: 0.57.0
+        version: 0.57.0
       '@sdk-e/sawhorse-maker':
-        specifier: 0.10.0
-        version: 0.10.0(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
+        specifier: 0.26.1
+        version: 0.26.1(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
 
 packages:
 
@@ -631,11 +631,11 @@ packages:
   '@rolldown/pluginutils@1.1.2':
     resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
 
-  '@sdk-e/sawhorse-core@0.44.6':
-    resolution: {integrity: sha512-NVuNFa57WONeki5q89yc5L8DDnuQa2aN6jDrAnq7aQIyYOa9vr50LCoR8317h+HiT1wTMB6bUgD+Hym6Dbcjrw==}
+  '@sdk-e/sawhorse-core@0.57.0':
+    resolution: {integrity: sha512-U/akfqEDGuRKVJcHL0tPUT6Spmu+of23dKgfiOj++C4Lhy8+WriP2jG4eEZfcY0gpRUg7TyirPC0lu7BPajnfw==}
 
-  '@sdk-e/sawhorse-maker@0.10.0':
-    resolution: {integrity: sha512-MUxYHxHfNm8Mg+oGLRfuKJk8Z97yBTY9FcVekc6QFHU3JrVZTxHY3tGWe1AmGQMHSaJP3nrhcWGRSJ3k7/+Cgg==}
+  '@sdk-e/sawhorse-maker@0.26.1':
+    resolution: {integrity: sha512-WqQKN7eP+a7tMGv05BIxNv9642PKfxqddUsTu86qeav+rvu0SlU0E+RCXi12mlWpftAhFlb3mTLOcqksgf2Z1Q==}
     hasBin: true
 
   '@standard-schema/spec@1.1.0':
@@ -821,8 +821,8 @@ packages:
     resolution: {integrity: sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg==}
     engines: {node: '>=18'}
 
-  croner@11.2.0:
-    resolution: {integrity: sha512-+Aq6/3KuXdJLKVS7sjykUMyqgfIOogCJwcaqhB/6QU/toTrOnEWNhr5EPblhms5Wx+rlOr63N9m7al6lQR0NrQ==}
+  croner@11.2.1:
+    resolution: {integrity: sha512-hjI6YpuuHXKEuNp6JvNqqtz0KUxgTFGBoqQQ9A77kN5kF+INZdQoqFI9J7nQF8H9LXK/vKMVBt27X2qSljrd5A==}
     engines: {node: '>=18.0'}
 
   cross-spawn@7.1.2:
@@ -1082,6 +1082,11 @@ packages:
   pkce-challenge@5.0.2:
     resolution: {integrity: sha512-vCc54+qyIfKC5e2UN28AZKElwqjLINgiIV3RKI8pDu93TjaAJoB3QrgMzEBouy8yOKsXVXdAinO1QArJf9x5WA==}
     engines: {node: '>=16.20.0'}
+
+  playwright-core@1.66.1:
+    resolution: {integrity: sha512-lP5efAl+gYWinAxY57w9Nmrx84KG5xTxwNkMp+wygEFVXHLLjSIoVqRqW0DgJlLcTdr4qOKjyiyMb3tLHxJBAg==}
+    engines: {node: '>=20'}
+    hasBin: true
 
   postcss@8.5.35:
     resolution: {integrity: sha512-BcO2AITrmcLMT9E6ePMePF2b8zIO3bDQrwcojnCZFncJ0V5cdITS09TOST7mj1wm/lCCMPmwkYUX3kY5zdLifA==}
@@ -1516,21 +1521,22 @@ snapshots:
 
   '@rolldown/pluginutils@1.1.2': {}
 
-  '@sdk-e/sawhorse-core@0.44.6':
+  '@sdk-e/sawhorse-core@0.57.0':
     dependencies:
       '@electric-sql/pglite': 0.6.4
-      croner: 11.2.0
+      croner: 11.2.1
       hono: 5.0.5
       pg: 8.23.1
       zod: 4.6.7
     transitivePeerDependencies:
       - pg-native
 
-  '@sdk-e/sawhorse-maker@0.10.0(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))':
+  '@sdk-e/sawhorse-maker@0.26.1(@opentelemetry/api@1.9.1)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))':
     dependencies:
       '@types/node': 26.6.12
       oxfmt: 0.84.0
       oxlint: 1.99.0
+      playwright-core: 1.66.1
       semver: 7.8.6
       typescript: 7.1.2
       vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(vite@8.4.5(@types/node@26.6.12)(yaml@2.9.1))
@@ -1668,7 +1674,7 @@ snapshots:
 
   chai@6.3.0: {}
 
-  croner@11.2.0: {}
+  croner@11.2.1: {}
 
   cross-spawn@7.1.2:
     dependencies:
@@ -1887,6 +1893,8 @@ snapshots:
   picomatch@4.0.7: {}
 
   pkce-challenge@5.0.2: {}
+
+  playwright-core@1.66.1: {}
 
   postcss@8.5.35:
     dependencies:

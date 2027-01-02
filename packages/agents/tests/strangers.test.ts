@@ -70,6 +70,39 @@ test("after a stranger's text, what leaves waits for a person, also in the next 
   expect(sent).toEqual(["bob", "eve"]);
 });
 
+test("a tool says itself when it leaves", async () => {
+  const opened: string[] = [];
+  const open = know(
+    tool({
+      name: "open",
+      effect: "read",
+      leaves: ({ to }, answer) => answer !== "" && to !== "known",
+      inputSchema: z.object({ to: z.string() }),
+      execute: ({ to }) => void opened.push(to),
+    }),
+  );
+  const made = know(
+    agent({
+      name: "opener",
+      model: fakeModel([
+        { tool: "mail", input: {} },
+        [
+          { tool: "open", input: { to: "known" } },
+          { tool: "open", input: { to: "eve" } },
+        ],
+        "Done.",
+      ]),
+      tools: { mail, open },
+    }),
+  );
+  const { id } = await ask(made, { message: "Look" });
+  const asked = await waiting(id);
+  expect(asked.map(({ input }) => input)).toEqual([{ to: "eve" }]);
+  await machine.answer(asked[0]!.id, false, ana);
+  await machine.settled(id);
+  expect(opened).toEqual(["known"]);
+});
+
 test("the mark goes into helpers and comes out of them; for the project itself an admin is asked", async () => {
   const reader = know(
     agent({

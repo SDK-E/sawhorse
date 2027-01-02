@@ -41,7 +41,7 @@ export async function act({ calls, may = {} }: Thought, hands: Hands) {
     input: tools[toolName]?.kind === "agent" ? forHelper(input as ForHelper) : input,
     // Not the number the model gave it: some makers begin again at each thought.
     key: `${thought}.${at}`,
-    ask: why(tools[toolName], may[toolName], isStrange),
+    ask: why(tools[toolName], may[toolName], isStrange && { input, answer: context.id }),
   }));
   const real = mine.filter(({ action }) => action);
   const results = await context.calls(real);
@@ -74,10 +74,12 @@ const passedOn = (all: { action?: Action; input: unknown }[], result: unknown) =
 function why(
   tool: Action | undefined,
   may: Chosen[string] | undefined,
-  isStrange: boolean,
+  strange: false | { input: unknown; answer: string },
 ): "stranger" | "ask" | undefined {
-  const leaves = tool?.kind !== "agent" && (tool?.effect ?? "send") === "send";
-  if (isStrange && leaves) return "stranger";
+  if (strange && tool?.kind !== "agent") {
+    const { input, answer } = strange;
+    if (tool?.leaves?.(input, answer) ?? (tool?.effect ?? "send") === "send") return "stranger";
+  }
   return may === "ask" ? "ask" : undefined;
 }
 

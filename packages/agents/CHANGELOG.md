@@ -1,5 +1,9 @@
 # What changed in agents
 
+## 0.21.0
+
+- after strangers' words a tool can say itself whether something leaves (#32)
+
 ## 0.20.1
 
 - the packages say where their public code lies (#26)
