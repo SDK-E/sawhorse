@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.28.1
+
+- The recipes trial takes pictures in its texts (#43)
+
 ## 0.28.0
 
 - What people must know of a version stands first in its list (#42)

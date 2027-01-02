@@ -9,7 +9,7 @@ export const recipe = model({
   fields: {
     title: field.text(),
     slug: field.text(),
-    body: formatted(),
+    body: formatted({ pictures: true }),
     tags: field.list(field.text()).default([]),
     minutes: field.number(),
     photo: field.image().optional(),
