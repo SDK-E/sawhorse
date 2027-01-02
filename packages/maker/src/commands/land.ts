@@ -82,13 +82,9 @@ function save(repository: Repository, pull: Pull | undefined): string | undefine
   const version = nextVersion(lastVersion(repository), title);
   if (version) {
     repository.manifest = { ...repository.manifest, version };
-    repository.write(
-      "CHANGELOG.md",
-      withWarnings(
-        withLine(repository.read("CHANGELOG.md"), version, title, pull),
-        repository.manifest.withdrawn,
-      ),
-    );
+    const { withdrawn, important } = repository.manifest;
+    const changelog = withLine(repository.read("CHANGELOG.md"), version, title, pull);
+    repository.write("CHANGELOG.md", withWarnings(withImportant(changelog, important), withdrawn));
     run(folder, "git", "add", "package.json", "CHANGELOG.md");
   }
   const [name, mail] = run(
@@ -128,6 +124,19 @@ function withLine(
   const entry = `## ${version}\n\n- ${breaks}${title.what}${from}\n`;
   const [head, ...rest] = changelog.split(/^(?=## )/m) as [string, ...string[]];
   return [`${head.trimEnd()}\n`, entry, ...rest.map((old) => `${old.trimEnd()}\n`)].join("\n");
+}
+
+/** Puts what `important` in package.json says of a version first in the list of that version. */
+export function withImportant(
+  changelog: string,
+  important: Readonly<Record<string, string>> = {},
+): string {
+  let text = changelog;
+  for (const [version, says] of Object.entries(important)) {
+    const line = `- **Important.** ${says}\n`;
+    if (!text.includes(line)) text = text.replace(`## ${version}\n\n`, (head) => `${head}${line}`);
+  }
+  return text;
 }
 
 /** Says under each version that `withdrawn` in package.json names that nobody should use it, and why. */

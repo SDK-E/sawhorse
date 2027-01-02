@@ -26,4 +26,4 @@ What is not in it does not exist for others. Name two kinds of project from `src
 
 **Never by hand:** `CHANGELOG.md`, the version, and the files all repositories share (`maker alike` writes them again).
 
-**A version that does harm.** Repair it with the next one, and name it in `package.json` in the same change: `"withdrawn": { "1.2.3": "Nobody could open a file." }`. The changelog, the releases and `sawhorse upgrade` warn of it.
+**A version that does harm.** Repair it with the next one, and name it in `package.json` in the same change: `"withdrawn": { "1.2.3": "Nobody could open a file." }`. The changelog, the releases and `sawhorse upgrade` warn of it. What people must know of a version goes in `"important"` the same way. `--why` stays at home.

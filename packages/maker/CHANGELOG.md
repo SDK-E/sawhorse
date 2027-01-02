@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.28.0
+
+- What people must know of a version stands first in its list (#42)
+
 ## 0.27.1
 
 - A new project and an upgrade take the newest release at once (#41)

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { withWarnings } from "../src/commands/land.ts";
+import { withImportant, withWarnings } from "../src/commands/land.ts";
 import { nextVersion, readTitle } from "../src/versions.ts";
 
 test.each([
@@ -27,4 +27,13 @@ test("the changelog warns once of a version that did harm, and only of that", ()
   expect(after).toContain("## 0.2.0\n\n**Don't use this version.** It cost $1 & more.\n\n- more\n");
   expect(after).toContain("## 0.2.1\n\n- repaired\n");
   expect(withWarnings(after, { "0.2.0": "It cost $1 & more." })).toBe(after);
+});
+
+test("what people have to know of a version stands first in its list, once", () => {
+  const before = "# What changed\n\n## 0.2.1\n\n- repaired\n\n## 0.2.0\n\n- more\n";
+  const words = { "0.2.1": "Upgrade before $1 is gone." };
+  const after = withImportant(before, words);
+  expect(after).toContain("## 0.2.1\n\n- **Important.** Upgrade before $1 is gone.\n- repaired\n");
+  expect(after).toContain("## 0.2.0\n\n- more\n");
+  expect(withImportant(after, words)).toBe(after);
 });

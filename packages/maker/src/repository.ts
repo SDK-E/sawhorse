@@ -12,6 +12,8 @@ export interface Manifest {
   peerDependencies?: Record<string, string>;
   /** Versions nobody should use, each with why in a sentence. The changelog and the releases say so. */
   withdrawn?: Record<string, string>;
+  /** What people have to know or do about a version, in a sentence or two. It stands first in its list. */
+  important?: Record<string, string>;
   /** `private`: folders that stay at home, out of the public copy. `list`: where a part with very many names describes them itself. */
   maker?: { floor: number; lines?: number; private?: string[]; list?: string };
   [other: string]: unknown;
