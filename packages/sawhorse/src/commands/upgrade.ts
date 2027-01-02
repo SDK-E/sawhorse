@@ -183,14 +183,14 @@ export function arrive(root: string, from: string, moves = MOVES): number {
   return 0;
 }
 
-/** Prints what is new since the old version. */
+/** Prints what is new since the old version. What one has to know, in bold in the list, comes first. */
 function news(root: string, from: string): void {
-  const parts = readFileSync(join(root, "node_modules/sawhorse/CHANGELOG.md"), "utf8")
+  const lines = readFileSync(join(root, "node_modules/sawhorse/CHANGELOG.md"), "utf8")
     .split(/^## /m)
-    .slice(1);
-  const lines = parts
+    .slice(1)
     .filter((part) => later(part.split("\n")[0]!, from))
-    .flatMap((part) => part.match(/^- .*?(?= \(#\d+\)$|$)/gm) ?? []);
+    .flatMap((part) => part.match(/^- .*?(?= \(#\d+\)$|$)/gm) ?? [])
+    .toSorted((a, b) => Number(b.startsWith("- **")) - Number(a.startsWith("- **")));
   if (lines.length > 0) console.log(`\n  New since ${from}:`);
   for (const line of lines.slice(0, 15)) console.log(`  ${line}`);
   if (lines.length > 15)

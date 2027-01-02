@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.85.1
+
+- An upgrade says first what people have to know (#147)
+
 ## 0.85.0
 
 - Several files in one field, examples copied by a command, and add-ons in the docs command (#146)
