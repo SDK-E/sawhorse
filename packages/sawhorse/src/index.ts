@@ -10,6 +10,7 @@ export { asProject } from "./parts.ts"; // for: online shop, quiz
 export { undo } from "./parts.ts"; // for: project board, online shop
 export { forget } from "./parts.ts"; // for: quiz, online shop
 export { job } from "./parts.ts"; // for: report, booking site
+export { reminder } from "./parts.ts"; // for: booking site, project board
 export { listener } from "./parts.ts"; // for: automation, project board
 export { workflow } from "./parts.ts"; // for: automation, online shop
 export { webhook } from "./parts.ts"; // for: online shop, public api
@@ -23,6 +24,8 @@ export { sql } from "./parts.ts"; // for: report, booking site
 export { SawhorseError } from "./parts.ts"; // for: public api, online shop
 export { ensure } from "./parts.ts"; // for: booking site, online shop
 export { ensureFound } from "./parts.ts"; // for: notebook, public api
+export { ensureLimit } from "./parts.ts"; // for: community, online shop
+export { lock } from "./parts.ts"; // for: booking site, online shop
 export { ensureAllowed } from "./parts.ts"; // for: internal tool, quiz
 export { ensureValid } from "./parts.ts"; // for: booking site, invoicing
 export { requireUser } from "./parts.ts"; // for: habit tracker, online shop

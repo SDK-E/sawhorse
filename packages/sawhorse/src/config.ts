@@ -34,5 +34,5 @@ export interface Config extends Models {
 /** A mail as `provider` gets it: from, to, subject and text, and sometimes html and headers. */
 export type OutgoingMail = Mail & { from: string };
 
-/** Checks the configuration while you type it. */
+/** Checks the configuration. */
 export const config = (options: Config): Config => options;

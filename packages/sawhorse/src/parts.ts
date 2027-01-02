@@ -15,54 +15,60 @@ if (copies.add(import.meta.url).size === 2)
     `Two copies of sawhorse are at work: ${[...copies].join(" and ")}. An add-on has it under peerDependencies.`,
   );
 
-/** What can be done: by a page, an address, an agent. Goes in src/actions. */
+/** What can be done: by pages, programs, agents. */
 export const action: typeof core.action = core.action;
-/** Zod, as it is. */
+/** Zod itself. */
 export { z } from "zod";
-/** What only an agent can do. Goes in src/tools. */
+/** What only an agent can do. */
 export const tool: typeof core.tool = core.tool;
-/** Someone who thinks and uses tools. Goes in src/agents. */
+/** Someone who thinks and uses tools. */
 export const agent = agents.agent;
 /** A tool that reads folders with a `SKILL.md`. */
 export const skills = agents.skills;
-/** Throw it: its words reach whoever asked. */
+/** Throw it: its words reach who asked. */
 export const SawhorseError = core.SawhorseError;
 
 /** Refuses as `conflict` unless it is so. */
 export { ensure } from "@sdk-e/sawhorse-core";
 /** What was found, or `not_found`. */
 export { ensureFound } from "@sdk-e/sawhorse-core";
-/** Refuses as `forbidden` unless it is so. */
+/** As `forbidden` unless it is so. */
 export { ensureAllowed } from "@sdk-e/sawhorse-core";
 /** Refuses what was typed, at its field. */
 export { ensureValid } from "@sdk-e/sawhorse-core";
 /** The id of who is signed in. */
 export { requireUser } from "@sdk-e/sawhorse-core";
 
-/** Something the project remembers: a table with its rights, its list and its tools. Goes in src/models. */
+/** Something the project remembers: a table with rights and tools. */
 export const model: typeof core.model = core.model;
-/** The fields of a model or an input. Each is a Zod type. */
+/** The fields of a model. Each is a Zod type. */
 export const field = core.field;
-/** Inside, the project itself asks: it may see and change all. */
+/** Inside, the project itself asks: it may do all. */
 export const asProject = core.asProject;
 /** Takes back a call. */
 export const undo = core.undo;
 /** Forgets a person, with their records and words. */
 export const forget = core.forget;
-/** What runs at its time: `schedule: "every monday at 9:30"`. Goes in src/jobs. */
+/** What runs at its time: `schedule: "every monday at 9:30"`. */
 export const job: typeof core.job = core.job;
-/** What happens after a record changed. Goes in src/listeners. */
+/** What happens once per record, around its date: `date: "starts", before: "1 day"`. */
+export const reminder: typeof core.reminder = core.reminder;
+/** What happens after a record changed. */
 export const listener: typeof core.listener = core.listener;
-/** An action that takes days. Goes in src/workflows. */
+/** An action that takes days. */
 export const workflow: typeof core.workflow = core.workflow;
-/** Where a company calls us. Goes in src/webhooks. */
+/** Where a company calls us. */
 export const webhook: typeof core.webhook = core.webhook;
-/** Starts an action or a workflow and doesn't wait. */
+/** Refuses what is too often: `ensureLimit(phone, "3 per hour")`. */
+export const ensureLimit = core.ensureLimit;
+/** One after the other: `await lock(trip)`. */
+export const lock = core.lock;
+/** Starts an action and doesn't wait. With a `key` only once. */
 export const start = core.start;
 /** Tells somebody something, where they are. */
 export const notify = (to: Told[0], message: Told[1] | (() => Told[1])): Promise<void> =>
   messages.notify(to, said.inEach(message));
-/** The project's own words in the language of whoever asks: `say(words).tooLate`. */
+/** Your words in the reader's language: `say(words).tooLate`. */
 export const say = said.say;
 type Told = Parameters<typeof messages.notify>;
 /** Who somebody is: `people(who)`, or all with a role: `people({ role: "keeper" })`. Gives `[{ id, name, email, roles }]`. */

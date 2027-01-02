@@ -32,6 +32,8 @@ limit: "20 per hour",    // or "5 per minute", "100 per day". More than that get
 
 `limit` counts for each person, and for all guests of one address together, because a new cookie costs nothing. Put it on what can be guessed (a code to join), what costs money (an agent) and what reaches others. A class or an office shares one address: leave room for them.
 
+What isn't one person and one action has its limit inside: `await ensureLimit(`code for ${phone}`, "3 per hour")`. It counts once for each call, also when the action fails afterwards. Put it first.
+
 `roles`, `limit`, the `schedule` of a job and the `instructions` of an agent may also be a function: `limit: () => settings.limit`. It is asked each time, so what it gives may change while the project runs. It answers at once, without `await`. A job moves to its new time within seconds; words that are no time leave it where it is.
 
 ## Data
@@ -74,7 +76,7 @@ const text = await call(writer, { about }).catch((error) => {
 });
 ```
 
-**All or nothing.** What `execute` writes is saved together when it ends, and when it throws nothing was written. Two at once can't both win: `change(id, values, where)` in `sawhorse docs models`.
+**All or nothing.** What `execute` writes is saved together when it ends, and when it throws nothing was written. Two at once can't both win: `change(id, values, where)` in `sawhorse docs models`. Where several records decide, such as the last seat of a trip, `await lock(`seats of ${trip}`)` first: for the same name they go one after the other, and each sees what the one before it saved.
 
 ## Errors
 

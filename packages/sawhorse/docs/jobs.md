@@ -45,6 +45,25 @@ export const remindEverybody = job({
 
 `read` keeps what was read, so that the job goes on with the same records after a crash. `calls` gives what each call gave, in the same order, and in place of a failed one its error. In a loop with `await`, the first record that throws ends the job, and all after it wait for the next time.
 
+## Before or after a date
+
+```ts
+// src/jobs/visit-tomorrow.ts
+import { notify, reminder } from "sawhorse";
+import { visit } from "../models/visit.ts";
+
+export const visitTomorrow = reminder({
+  name: "visit-tomorrow",
+  model: visit,
+  date: "starts",
+  before: ["1 day", "1 hour"],
+  where: { isCancelled: false },
+  execute: ({ record, when }) => notify(record.owner, { title: `Your visit is in ${when}` }),
+});
+```
+
+It runs once for each record and each length of time, at the minute. When the date moves, it moves along; when the record no longer fits `where` or is gone, nothing happens. `after: "3 days"` is for what comes afterwards, such as asking how it was, and with neither of them it runs at the time itself. A field that is only a date needs an hour, and the clock it hangs on: `at: "9:00", timeZone: "Europe/Paris"`. What was already over when somebody made the record isn't made up for. Lengths are `minutes`, `hours`, `days` and `weeks`.
+
 ## After a change
 
 ```ts
@@ -137,3 +156,11 @@ What throws is tried again, each time after a longer wait. After a crash nobody 
 ## From your own code
 
 `start` begins an action or a workflow from inside another one and doesn't wait. A third argument is the moment: `start(buyTool, { name: "Saw", price: 20 }, new Date("2027-01-04"))`. It is saved together with everything else: when the action that called it fails, it never begins.
+
+With a `key` it begins once, whoever says it again within 30 days. So many changes make one mail: each says the same, and only the first begins it.
+
+```ts
+const day = today("Europe/Paris");
+const inAnHour = new Date(Date.now() + 60 * 60_000);
+await start(mailSummary, { who, day }, { key: `summary ${who} ${day}`, at: inAnHour });
+```

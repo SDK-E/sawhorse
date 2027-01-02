@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.79.0
+
+- upgrade names the places where useAsk gives null since 0.78 instead of undefined; reminders, limits and locks (#135)
+
 ## 0.78.0
 
 - pages that wait and recover by themselves, and helpers for forms, models, words, colors and files (#134)

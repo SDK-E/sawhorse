@@ -89,6 +89,8 @@ For deadlines: `addWorkingDays(today(), 10, { holidays })`, `isWorkingDay`, `wor
 | `ensureAllowed(trip.owner === who)` | goes on, or refuses as `forbidden` |
 | `ensureValid(to > from, "to", "It ends before it begins.")` | goes on, or the form says it at the field `to` |
 | `requireUser()` | the id of who is signed in. Anybody else is asked to sign in |
+| `await ensureLimit(phone, "3 per hour")` | counts one more for this name, or refuses as `limit_reached` |
+| `await lock("seats of " + trip)` | for the same name one action after the other, until each has ended |
 
 All but the first two come from `sawhorse`.
 

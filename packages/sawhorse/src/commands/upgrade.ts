@@ -3,7 +3,7 @@ import { existsSync, globSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { SawhorseError } from "@sdk-e/sawhorse-core";
-import { MOVES } from "../develop/moves.ts";
+import { MOVES, type Move } from "../develop/moves.ts";
 import { loadOnce } from "../load.ts";
 import { bold, dim, problemLines, NO, YES } from "../terminal.ts";
 import { installWith, managerOf } from "./new.ts";
@@ -138,25 +138,31 @@ function release(folder: string, brings: Record<string, string>): string[] {
   return changed;
 }
 
+/** The places of one change. What it can write itself is written. */
+function moved(root: string, { find, to, look }: Move, texts: Map<string, string>): string[] {
+  const seen = look?.(texts).map((one) => `${one.file}:${one.line} ${dim(one.says)}`) ?? [];
+  const at = [...(find ? texts : [])].flatMap(([file, text]) => {
+    const lines = [...text.matchAll(find!)].map(
+      ({ index }) => text.slice(0, index).split("\n").length,
+    );
+    if (to !== undefined && lines.length > 0) {
+      texts.set(file, text.replace(find!, to));
+      writeFileSync(join(root, file), texts.get(file)!);
+    }
+    return lines.map((line) => `${file}:${line}`);
+  });
+  return [...at, ...seen];
+}
+
 /** `upgrade --from`, run by the new version: changes what it can in the files, and prints what is left to do. */
 export function arrive(root: string, from: string, moves = MOVES): number {
   const { version } = manifestOf(OWN);
   const files = globSync(["src/**/*.{ts,tsx}", "tests/**/*.ts", "*.config.ts"], { cwd: root });
   const texts = new Map(files.map((file) => [file, readFileSync(join(root, file), "utf8")]));
-  for (const { since, find, to, says } of moves) {
-    if (!later(since, from)) continue;
-    const at = [...texts].flatMap(([file, text]) => {
-      const lines = [...text.matchAll(find)].map(
-        ({ index }) => text.slice(0, index).split("\n").length,
-      );
-      if (to !== undefined && lines.length > 0) {
-        texts.set(file, text.replace(find, to));
-        writeFileSync(join(root, file), texts.get(file)!);
-      }
-      return lines.map((line) => `${file}:${line}`);
-    });
+  for (const move of moves.filter(({ since }) => later(since, from))) {
+    const at = moved(root, move, texts);
     if (at.length === 0) continue;
-    console.log(`\n  ${to === undefined ? NO : YES} ${says}`);
+    console.log(`\n  ${move.to === undefined ? NO : YES} ${move.says}`);
     for (const one of at) console.log(`    ${one}`);
   }
   const compiler = join(root, "node_modules/typescript/bin/tsc");
