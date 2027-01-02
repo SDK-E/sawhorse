@@ -82,7 +82,8 @@ export const useGroups = useSums as <
   F extends z.ZodRawShape,
   const B extends One<Asks<F>["by"]> = never,
   const S extends One<Asks<F>["sum"]> = never,
+  const M extends One<Asks<F>["spread"]> = never,
 >(
   model: Model<F>,
-  options?: Parameters<typeof model.groups<B, S>>[0],
-) => Grouped<Model<F>, Awaited<ReturnType<typeof model.groups<B, S>>>[number]>;
+  options?: Parameters<typeof model.groups<B, S, M>>[0],
+) => Grouped<Model<F>, Awaited<ReturnType<typeof model.groups<B, S, M>>>[number]>;

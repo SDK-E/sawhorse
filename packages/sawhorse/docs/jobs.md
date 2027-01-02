@@ -20,6 +20,8 @@ export const overdueTools = job({
 
 ## For many records
 
+To write many records at once, import or insert in bulk, take `createMany` or `putMany`: `sawhorse docs models`. This here is for work that each record needs.
+
 One call for each record, and not a loop: `calls` begins them all. One that fails is tried again by itself and keeps none of the others waiting, and after a crash only those go on that weren't done.
 
 ```ts

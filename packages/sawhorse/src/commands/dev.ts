@@ -7,10 +7,16 @@ import { createMachine } from "@sdk-e/sawhorse-core";
 import { answerMcp } from "@sdk-e/sawhorse-agents/mcp";
 import { createServer, doable, type ServerOptions } from "@sdk-e/sawhorse-core/http";
 import type { Hono } from "hono";
-import { createServer as createVite, type RunnableDevEnvironment, type ViteDevServer } from "vite";
+import {
+  createServer as createVite,
+  isCSSRequest,
+  type EnvironmentModuleNode,
+  type RunnableDevEnvironment,
+  type ViteDevServer,
+} from "vite";
 import { withAddOns, type Assembled } from "../add-ons.ts";
 import { brokeInDev } from "../errors.ts";
-import { pagesOf, shownOf, type Thing } from "../find.ts";
+import { frameOf, pagesOf, shownOf, type PageFile, type Thing } from "../find.ts";
 import type { Draw } from "../draw.tsx";
 import { draw, sayIn, type Answer } from "../html.ts";
 import { load, type Loaded } from "../load.ts";
@@ -109,16 +115,40 @@ const pageOf =
     const pages = [...pagesOf(root, config), { path: "/_dev" }];
     const { name, languages, translated } = config;
     const { path: plain } = splitPath(address, languages);
-    const found = pages.find((one) => match(one.path, plain))?.path;
+    const page = pages.find((one) => match(one.path, plain));
+    const found = page?.path;
     // Until there is a first page, the window stands there.
     const path = found ?? (plain === "/" ? "/_dev" : wantsPage(asked) && "/not-found");
     if (!path) return undefined;
     const paper = { name, languages, translated, path, script: `/@id/__x00__${CLIENT}`, answer };
     return async () => {
       const { html, missing } = await draw(asked, { ...paper, draw: () => drawIn(vite) });
-      return { html: await vite.transformIndexHtml(address, html), missing };
+      const { file = "", at = "" } = { ...page } as Partial<PageFile>;
+      const around = config.parts.filter((part) => ["", at].includes(part.at));
+      const styles = await stylesOf(vite, root, [...around.map((one) => frameOf(root, one)), file]);
+      const whole = await vite.transformIndexHtml(address, html);
+      return { html: whole.replace("</head>", () => `${styles}</head>`), missing };
     };
   };
+/** The styles these files import, the ones others build on first. Vite only brings them with the script, and until then the page would stand there bare. By their id it finds them again. */
+async function stylesOf(vite: ViteDevServer, root: string, files: (string | undefined)[]) {
+  const seen = new Set<EnvironmentModuleNode>();
+  const styles: string[] = [];
+  const read = async (one: EnvironmentModuleNode): Promise<void> => {
+    if (seen.has(one)) return;
+    seen.add(one);
+    for (const next of one.importedModules) await read(next);
+    if (!one.id || !isCSSRequest(one.id) || one.id.includes("?")) return;
+    const css = await vite.environments.client.transformRequest(`${one.url}?direct`);
+    styles.push(
+      `<style data-vite-dev-id="${one.id}">${css?.code.replaceAll("</", "<\\/")}</style>`,
+    );
+  };
+  for (const file of files)
+    for (const one of drawing(vite).moduleGraph.getModulesByFile(join(root, file ?? "")) ?? [])
+      await read(one);
+  return styles.join("");
+}
 const drawIn = async (vite: ViteDevServer): Promise<Draw> =>
   (await drawing(vite).runner.import(PAGES)).draw;
 const drawing = ({ environments }: ViteDevServer) =>

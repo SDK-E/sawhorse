@@ -1,5 +1,5 @@
 import { setReader, type Reader } from "@sdk-e/sawhorse-helpers";
-import { words, type Drawn } from "@sdk-e/sawhorse-screens/live";
+import { words } from "@sdk-e/sawhorse-screens/live";
 import { flushSync } from "react-dom";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { knownIn, prefetchPages, type Known } from "./prefetch.ts";
@@ -68,15 +68,17 @@ const drawingOf =
       known: (address) => known[address],
       drawn,
       zone: drawn?.zone,
+      region: drawn?.region,
       language,
     });
 
 /** A page begins with the hours and the moment the server drew it with, or React would start over. Gives the function that goes on with those of this place, and says whether the page had taken one of the others. */
-function asOnServer(language: string, { at, zone = "UTC" }: Partial<Drawn> = {}): () => boolean {
+function asOnServer(language: string, drawn: Partial<NonNullable<Known["drawn"]>> = {}) {
+  const { at, zone = "UTC", region } = drawn;
   let wasAsked = false;
   const given = (value: string): string => ((wasAsked = true), value);
   const begins: Reader = {
-    ...readerIn(language),
+    ...readerIn(language, region),
     get zone() {
       return given(zone);
     },
@@ -85,8 +87,8 @@ function asOnServer(language: string, { at, zone = "UTC" }: Partial<Drawn> = {})
     },
   };
   if (at !== undefined) setReader(() => begins);
-  return () => {
-    setReader(() => readerIn(language));
+  return (): boolean => {
+    setReader(() => readerIn(language, region));
     return wasAsked;
   };
 }

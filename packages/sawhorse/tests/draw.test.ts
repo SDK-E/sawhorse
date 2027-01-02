@@ -258,7 +258,10 @@ it("tells the page when it was drawn and from which models, so that it asks for 
   expect(from).toEqual({ "/api/models/order": "order,garden" });
   expect(at).toBeGreaterThanOrEqual(before);
   const page = { getElementById: () => ({ textContent: JSON.stringify(said) }) };
-  expect(knownIn(page as never, 7)).toEqual({ ...known, drawn: { at, from, zone, asked: 7 } });
+  expect(knownIn(page as never, 7)).toEqual({
+    ...known,
+    drawn: { at, region: "en", from, zone, asked: 7 },
+  });
   expect(knownIn({ getElementById: () => null } as never, 7)).toEqual({});
 });
 

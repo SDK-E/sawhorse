@@ -24,6 +24,13 @@ export function languageOf(
   return ours.find(Boolean) ?? languages[0]!;
 }
 
+/** How dates and numbers are written where they live: whoever reads English in a British browser gets `en-GB`, and so 3/12 for the third of December. */
+const regionOf = ({ headers }: Request, language: string): string =>
+  parseAccept(headers.get("accept-language") ?? "")
+    .map(({ type }) => type)
+    .find((one) => /^[a-z]{2,3}-[a-z]{2}$/i.test(one) && one.startsWith(`${language}-`)) ??
+  language;
+
 /** Says what went wrong to whoever asks, in the language they read. */
 export const sayIn =
   (languages: readonly string[]) =>
@@ -87,7 +94,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   const shade = ["light", "dark"].find((one) => one === chosenIn(asked.headers, "shade"));
   const headers = new Headers(asked.headers);
   headers.set("x-language", language);
-  const clock = { at: Date.now(), zone: usualZone() };
+  const clock = { at: Date.now(), zone: usualZone(), region: regionOf(asked, language) };
   /** Which models an answer was made from. */
   const from: Record<string, string> = {};
   const refused: Record<string, string> = {};

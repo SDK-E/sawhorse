@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.91.0
+
+- groups by the hour with the lowest, average and highest, many records at once, dates as where the reader lives, and styles from the first moment in development (#157)
+
 ## 0.90.1
 
 - **Important.** Security: upgrade if people make keys for programs (auth: { apiKeys: true }). From 0.11.0 on, such a key could do more than was chosen for it: at an address of an add-on, yours or ours, that did not look at the key's actions itself, it counted as the whole person. That was so for reading and sending files too. Now an address refuses these keys until it says what they have to be for: whoAsks("list-place"). Actions, lists, agents and workflows always kept to what was chosen. What to do: upgrade sawhorse and your add-ons together (calendar-feeds, no-robots, pdf, search and spreadsheets have a new version), then name what a key must be for wherever a program of yours uses such an address (sawhorse docs add-ons). A program that sends files needs begin-upload in its key, and one that reads them list-stored-file.

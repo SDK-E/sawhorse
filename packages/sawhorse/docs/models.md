@@ -79,8 +79,9 @@ Each is a Zod type: `.optional()`, `.default(…)`, `.min(…)`. `.meta({ title:
 |---|---|
 | `create(values)` | gives the record |
 | `put(values)` | makes it, or changes the one that is the same by `unique`. What you don't name stays as it was. For what is sent twice or counted anew each night |
+| `createMany([…])` `putMany([…])` | the same for many at once, such as the lines of a file you import or what was measured. All of them or none, and it gives how many. The first that is wrong is named: `reading 621: warmth: …`. Ten times as fast as one by one |
 | `get(id, { with })` | the record, or the error `not_found`: also for one this person may not see |
-| `list({ where, with, order, limit, skip })` | the newest first. Without a `limit` it gives up to 100; see "Long lists" |
+| `list({ where, with, order, limit, skip })` | the newest first, or as `order` says: `"name"`, `"-issued"` for the largest first. A choice goes by the alphabet of its values. Without a `limit` it gives up to 100; see "Long lists" |
 | `each({ where, with })` | everything, one record after the other, for work on many: `for await (const tool of gardenTool.each())` |
 | `count(where)` | how many |
 | `change(id, values, where)` | `null` empties a field |
@@ -113,7 +114,7 @@ All that an action writes is kept together with its end, or nothing of it. Befor
 
 ## Records that belong together
 
-`link` holds the id of another record. When that one goes, this one goes too, or loses the link when it is optional. Two models that lead to each other, or one that leads to itself, take the name: `field.link("plant").optional()`.
+`link` holds the id of another record. When that one goes, this one goes too, or loses the link when it is optional. The form of `remove` says what goes along. Two models that lead to each other, or one that leads to itself, take the name: `field.link("plant").optional()`.
 
 ```ts
 // src/models/plant.ts
@@ -227,7 +228,16 @@ await sale.groups({ by: ["paidOn:month", "kind"], sum: "price" });
 // [{ paidOn: "2027-01", kind: "book", count: 12, price: 340.5 }, …]
 ```
 
-`by` takes fields, and a day or a time with a step: `day`, `week`, `month`, `quarter` or `year`. The groups stand in the order of `by`, and a field that is empty in all of a group is left out of it. Without `by` there is one group, also when nothing is there: `[{ count: 0, price: 0 }]`. `sum` takes numbers and money, one or a list. `where` is that of a list. A day begins by the clock of the project, or where `zone: "Europe/Paris"` says. `names: true` adds what people call a link. A month in which nothing happened has no group: a chart draws it as nothing.
+`by` takes fields, and a day or a time with a step: `day`, `week`, `month`, `quarter` or `year`, and for a time `hour` and `minute` too, written `2027-01-31T14` and `2027-01-31T14:05`. The groups stand in the order of `by`, and a field that is empty in all of a group is left out of it. Without `by` there is one group, also when nothing is there: `[{ count: 0, price: 0 }]`. `sum` takes numbers and money, one or a list. `where` is that of a list. A day begins by the clock of the project, or where `zone: "Europe/Paris"` says. `names: true` adds what people call a link. A month in which nothing happened has no group: a chart draws it as nothing.
+
+**The lowest, the average, the highest.** For what was measured, or how prices and waiting times went, take `spread` in place of `sum`:
+
+```ts
+await reading.groups({ by: "at:hour", spread: "warmth", where: { at: { from: yesterday } } });
+// [{ at: "2027-01-31T14", count: 60, warmth: { lowest: 18.2, average: 21.4, highest: 25.1 } }, …]
+```
+
+A group in which the number is empty everywhere leaves it out, so nothing measured is never taken for zero. `<Chart>` draws it as a line with its band: `sawhorse docs charts`.
 
 As everywhere, each person gets the sums of what they may see. Money whose currency stands in a field of its own has to be grouped by that field, so that nobody adds dollars to yen. More than 10,000 groups are an error. On a page it is `useGroups`, and an agent gets `sale.tools.groups`.
 

@@ -53,7 +53,7 @@ What the framework says itself is there in French, Spanish, German and Arabic: t
 
 When only a part of the project is translated, say where it begins: `languages: ["en", "fr"], translated: ["/shop"]`. All other pages stay in the usual language, whatever a browser asks for. When the parts have different languages, name them: `translated: { "/": ["en", "fr"], "/shop": ["en", "fr", "ar"] }`. The longest beginning counts.
 
-Dates, numbers and money are written the way of the language, and Arabic, Hebrew, Persian and Urdu go from right to left.
+Dates, numbers and money are written as where the reader lives: whoever reads English in a British browser sees 03/12/2026 for the third of December, in an American one 12/3/26. The helpers and the parts do it by themselves, and `useLanguage()` stays `en`. Arabic, Hebrew, Persian and Urdu go from right to left.
 
 ## What is said later
 

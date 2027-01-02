@@ -119,6 +119,7 @@ export const createDraw =
         language,
         shade,
         zone: clock.zone,
+        region: clock.region,
         known: know,
         miss: () => void (missing = true),
       };

@@ -76,8 +76,8 @@ export function translator(all: Sentences): (text: string) => string {
 }
 
 /** Who reads this language, for the helpers: how a date or a number is written, and what the project says for "{0} seats". */
-export const readerIn = (language: string): Reader => ({
-  language,
+export const readerIn = (language: string, region = language): Reader => ({
+  language: region,
   written: spoken[0],
   words: (sentence) => sentences.get(language)?.[sentence],
 });

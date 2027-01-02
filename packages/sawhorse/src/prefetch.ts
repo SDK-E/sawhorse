@@ -3,7 +3,7 @@ import type { Drawn } from "@sdk-e/sawhorse-screens/live";
 /** What a page asked for while the server drew it, by address, and when that was. */
 export interface Known {
   [address: string]: unknown;
-  drawn?: Drawn;
+  drawn?: Drawn & { region?: string };
 }
 export const knownIn = (page: Document, asked: number): Known => {
   const { drawn, ...known } = JSON.parse(page.getElementById("known")?.textContent ?? "{}");

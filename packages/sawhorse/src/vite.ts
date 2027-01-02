@@ -12,6 +12,7 @@ import {
   type Thing,
   type WordsFile,
 } from "./find.ts";
+import type { Model } from "@sdk-e/sawhorse-core";
 import type { FullConfig } from "./project.ts";
 import { markdownModule } from "./markdown.ts";
 
@@ -189,9 +190,20 @@ const pagesText = (root: string, settled: FullConfig): string => {
   ].join("\n");
 };
 
+/** What goes when `remove` of a model is pressed: all that can't be without its record. */
+function alongWith({ made }: Thing, things: Thing[]): string[] | undefined {
+  const models = things.filter(({ kind }) => kind === "model").map((one) => one.made as Model);
+  const of = models.find(({ tools }) => tools.remove === made);
+  const leads = ({ link, optional }: Model["fields"][number]) => link === of?.name && !optional;
+  return of && models.filter(({ fields }) => fields.some(leads)).map(({ title }) => title);
+}
+
 /** The code a page gets when it imports a file of the server: names and fields, never the code. */
 const browserStubFor = (file: string, things: Thing[]): string =>
   things
     .filter((thing) => thing.file === file && !thing.inside)
-    .map((thing) => `export const ${thing.exported} = ${JSON.stringify(shownOf(thing))};`)
+    .map((one) => {
+      const shown = { ...shownOf(one), along: alongWith(one, things) };
+      return `export const ${one.exported} = ${JSON.stringify(shown)};`;
+    })
     .join("\n");

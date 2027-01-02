@@ -9,6 +9,8 @@ setReader(() => pages.getStore());
 export interface Clock {
   at: number;
   zone: string;
+  /** The language as it is written where they live, such as `en-GB`. Without it, as the language does. */
+  region?: string | undefined;
 }
-export const readBy = <T>(language: string, { at, zone }: Clock, work: () => T): T =>
-  pages.run({ ...readerIn(language), zone, drawn: new Date(at).toISOString() }, work);
+export const readBy = <T>(language: string, { at, zone, region }: Clock, work: () => T): T =>
+  pages.run({ ...readerIn(language, region), zone, drawn: new Date(at).toISOString() }, work);

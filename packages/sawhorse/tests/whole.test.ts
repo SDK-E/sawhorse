@@ -616,6 +616,54 @@ const EVALS = `import { evaluate } from "sawhorse/test";
 import { helper } from "../agents/helper.ts";
 export default evaluate({ agent: helper, cases: [{ say: "Roll 2 dice", uses: ["rollDice"], judge: "Is polite" }, { say: "Hello", uses: ["rollDice"] }] });
 `;
+const SHELF = `import { field, model } from "sawhorse";
+export const shelf = model({ name: "shelf", fields: { name: field.text() } });\n`;
+const DOES = `import { shelf } from "../models/shelf.ts";
+export const { change: changeShelf, remove: removeShelf } = shelf.tools;\n`;
+const JAR = `import { field, model } from "sawhorse";\nimport { shelf } from "./shelf.ts";
+export const jar = model({ name: "jar", fields: { on: field.link(shelf) } });
+export const label = model({ name: "label", fields: { on: field.link(shelf).optional() } });\n`;
+const STYLED = `import type { ReactNode } from "react";\nimport "../frame.css";
+export default ({ children }: { children: ReactNode }) => <main>{children}</main>;\n`;
+const DAY = `import { formatDate } from "sawhorse/helpers";\nimport "../day.css";
+export default () => <p>{formatDate("2026-12-03", "short")}</p>;\n`;
+test("in development a page comes with its styles, and its dates as where the reader lives", async () => {
+  const files = {
+    "src/pages/layout.tsx": STYLED,
+    "src/pages/day.tsx": DAY,
+    "src/pages/other.tsx": "export default () => <p>other</p>;",
+    "src/frame.css": "main { color: teal }",
+    "src/models/shelf.ts": SHELF,
+    "src/models/jar.ts": JAR,
+    "src/actions/shelf.ts": DOES,
+    "src/day.css": 'p::after { content: "</style>" }',
+  };
+  const layout = join(project, "src/pages/layout.tsx");
+  const before = existsSync(layout) && readFileSync(layout);
+  for (const one of ["models", "actions"])
+    mkdirSync(join(project, "src", one), { recursive: true });
+  for (const [file, text] of Object.entries(files)) writeFileSync(join(project, file), text);
+  const { url, running } = await develop();
+  const read = async (path: string, language: string) =>
+    (await fetch(url + path, { headers: { "accept-language": language } })).text();
+  try {
+    const day = await read("/day", "en-GB,en;q=0.8");
+    expect(day).toMatch(/<html lang="en".*<p>03\/12\/2026<\/p>.*"region":"en-GB"/s);
+    expect(day.match(/<style data-vite-dev-id="[^"]*\/src\/(\w+)\.css">/g)).toHaveLength(2);
+    expect(day).toMatch(/frame\.css">main \{ color: teal \}.*day\.css">[^<]*<\\\/style>/s);
+    // What can't be without a shelf goes with it, and its form says so.
+    const shelf = await read("/src/actions/shelf.ts", "en");
+    expect(shelf).toMatch(/removeShelf = .*"along": \[\s*"Jar"\s*\]/s);
+    expect(shelf.match(/"along"/g)).toHaveLength(1);
+    expect(await read("/other", "de,en;q=0.5")).not.toContain("day.css");
+    expect(await read("/day", "en-x<b>,en")).toContain("<p>12/3/26</p>");
+  } finally {
+    running.kill();
+    for (const file of Object.keys(files)) rmSync(join(project, file));
+    if (before) writeFileSync(layout, before);
+  }
+}, 60_000);
+
 test("a project is tested, filled and looked at from the terminal, and by nobody else", async () => {
   for (const one of ["src/models", "src/jobs", "src/evals", "tests"])
     mkdirSync(join(project, one), { recursive: true });
