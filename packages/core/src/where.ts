@@ -10,7 +10,11 @@ import { columnOf } from "./shape.ts";
  */
 export type Where<R, L = {}> = {
   [K in keyof R]?: Test<NonNullable<R[K]>> | (K extends keyof L ? L[K] : never) | undefined;
-};
+} & ("either" extends keyof R ? {} : Either<R, L>);
+interface Either<R, L> {
+  /** One of these is enough: `either: [{ name: { has: words } }, { note: { has: words } }]`. */
+  either?: readonly Where<R, L>[] | undefined;
+}
 /** A condition that may have no value would let the first record through that there is, so the types refuse it. */
 export type Sure<Q> = {
   [K in keyof Q]: undefined extends Q[K]
@@ -77,33 +81,42 @@ export function whereText(
   question: Question,
   at = "t",
 ): string {
-  const { give } = question;
   const parts = Object.entries(where ?? {})
     .filter(([, test]) => test !== undefined)
     .flatMap(([name, test]) => {
-      const { type, link } = fieldOf(model, name);
-      const column = `${at}."${name}"`;
-      const as = columnOf(type);
-      if (test === null) return `${column} is null`;
-      if (Array.isArray(test) && type !== "list")
-        return `${column} = any (${give(test, `${as}[]`)})`;
-      if (type === "position" && typeof test === "object" && "near" in test)
-        return nearText(column, test as Near, give);
-      if (typeof test !== "object" || ["other", "position"].includes(type) || Array.isArray(test))
-        return `${column} = ${give(test, as)}`;
-      if (link && !("not" in test)) return through(question, link, column, test, `${at}x`);
-      return Object.entries(test as object).map(([how, value]) => {
-        if (how === "has" && type === "list") return `${column} @> ${give([value], as)}`;
-        if (how === "has") return `position(lower(${give(value, "text")}) in lower(${column})) > 0`;
-        if (!Object.hasOwn(SIGNS, how)) throw unknown(model, `where.${name}.${how}`);
-        return `${column} ${SIGNS[how]} ${give(value, as)}`;
-      });
+      if (!isEither(model, name, test)) return testText(model, name, test, question, at);
+      return `(${test.map((one) => `(${whereText(model, one, question, at)})`).join(" or ") || "false"})`;
     });
   // The rules of the table say it too, but PostgreSQL finds no index by them: they also let the project in.
   const who = isPrivate(model) && whoNow();
-  if (who) parts.push(`${at}.owner = ${give(who, "text")}`);
+  if (who) parts.push(`${at}.owner = ${question.give(who, "text")}`);
   return parts.length > 0 ? parts.join(" and ") : "true";
 }
+
+/** What is said of one field. */
+function testText(model: Asked, name: string, test: unknown, question: Question, at: string) {
+  const { give } = question;
+  const { type, link } = fieldOf(model, name);
+  const column = `${at}."${name}"`;
+  const as = columnOf(type);
+  if (test === null) return `${column} is null`;
+  if (Array.isArray(test) && type !== "list") return `${column} = any (${give(test, `${as}[]`)})`;
+  if (type === "position" && typeof test === "object" && "near" in test!)
+    return nearText(column, test as Near, give);
+  if (typeof test !== "object" || ["other", "position"].includes(type) || Array.isArray(test))
+    return `${column} = ${give(test, as)}`;
+  if (link && !("not" in test!)) return through(question, link, column, test!, `${at}x`);
+  return Object.entries(test as object).map(([how, value]) => {
+    if (how === "has" && type === "list") return `${column} @> ${give([value], as)}`;
+    if (how === "has") return `position(lower(${give(value, "text")}) in lower(${column})) > 0`;
+    if (!Object.hasOwn(SIGNS, how)) throw unknown(model, `where.${name}.${how}`);
+    return `${column} ${SIGNS[how]} ${give(value, as)}`;
+  });
+}
+
+/** A model with a field of that name keeps it. */
+const isEither = (model: Asked, name: string, test: unknown): test is readonly object[] =>
+  name === "either" && Array.isArray(test) && !model.columns.some((field) => field.name === name);
 
 /** The way over the round earth, by the formula of half angles. Right also where the days change, and at the poles. */
 function nearText(column: string, { near, within }: Near, give: Question["give"]): string {

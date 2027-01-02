@@ -25,7 +25,7 @@ export function offersIn(things: readonly Thing[], by: Asker, only?: readonly st
     const action = doable(things, kind === "model" ? `list-${name}` : name);
     if (!KINDS.includes(kind) || !action || forbidden(by, action)) return [];
     if (only && !only.includes(action.name)) return [];
-    const title = "title" in made ? made.title : wordsOf(name);
+    const title = made.title ?? wordsOf(name);
     return [{ kind, name, title, description, input: formOf(action.inputSchema), action }];
   });
 }

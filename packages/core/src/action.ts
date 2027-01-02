@@ -25,6 +25,8 @@ export type Limit = `${number} per ${"minute" | "hour" | "day"}`;
 export interface ActionOptions<I, O, G = unknown> {
   /** Known by this everywhere: in the address, to agents, in the record. */
   name: string;
+  /** What stands on its button and over its form. Left out: its name, in words. */
+  title?: string;
   /** For people and for agents: what it does and when to use it. */
   description?: string;
   inputSchema?: Schema<I, G>;

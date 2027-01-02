@@ -62,6 +62,8 @@ const run = async <T>(does: () => Promise<T>): Promise<T> => {
 /** As its hour comes. */
 const hour = async (one: Action) =>
   (await machine.settled((await machine.start(one, null, { who: null })).id)).output;
+/** One that comes and changes while this runs. */
+let now: Action | undefined;
 const calls = async (name: string) =>
   (await machine.list({ limit: 200 })).filter((call) => call.name === name && call.input !== null);
 const isOpen = ({ status }: { status: string }) => status === "running";
@@ -76,7 +78,7 @@ beforeAll(async () => {
   const all: Action[] = [before, thanks, anything];
   machine = await createMachine({
     database: place.url,
-    find: (name) => all.find((one) => one.name === name),
+    find: (name) => [...all, ...(now ? [now] : [])].find((one) => one.name === name),
   });
   await machine.apply([visit, before, thanks]);
   machine.work();
@@ -139,4 +141,38 @@ test("a day before is the same hour the day before, also when the clocks change"
   const noon = "2027-03-28T10:00:00Z";
   expect(say(noon, day, undefined, "Europe/Paris")).toBe("2027-03-27T11:00:00.000Z");
   expect(say(noon, { minutes: -45 }, undefined, "UTC")).toBe("2027-03-28T09:15:00.000Z");
+});
+
+test("another hour in the next release counts at once, also for what was put down before", async () => {
+  // Where it is noon now, so no day ends in between.
+  const shift = new Date().getUTCHours() - 12;
+  const zone = `Etc/GMT${shift < 0 ? "" : "+"}${shift}`;
+  const noon = Temporal.Now.zonedDateTimeISO(zone);
+  const at = (minutes: number) => noon.add({ minutes }).toPlainTime().toString().slice(0, 5);
+  const made = (clock: string) =>
+    reminder({
+      name: "pick-up",
+      model: visit,
+      date: "day",
+      at: clock,
+      timeZone: zone,
+      execute: () => {},
+    });
+  const due = () =>
+    machine.rows<{ due: Date }>(
+      "select due from sawhorse.call where name = 'pick-up' and status = 'queued' and key like 'once %'",
+    );
+  const all: Record<string, Action> = { first: made(at(100)), second: made(at(50)) };
+  const day = noon.toPlainDate().toString();
+  await machine.apply([visit, before, thanks, all["first"]!]);
+  now = all["first"];
+  const { id } = await run(() => visit.create({ who: "Pick", day }));
+  await expect.poll(async () => (await due()).length).toBe(1);
+  await machine.apply([visit, before, thanks, all["second"]!]);
+  now = all["second"];
+  const wanted = momentOf(day, { minutes: 0 }, at(50), zone).toISOString();
+  await expect
+    .poll(async () => (await due()).map((one) => one.due.toISOString()), { timeout: 5000 })
+    .toEqual([wanted]);
+  await run(() => visit.remove(id));
 });

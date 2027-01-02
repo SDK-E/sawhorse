@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.60.0
+
+- Files in lists follow the rights of their record, and one of several conditions is enough (#98)
+
 ## 0.59.1
 
 - A project that starts needs less memory again (#96)

@@ -2,7 +2,7 @@ import { z } from "zod";
 import { tool, wrong, type Action } from "./action.ts";
 import { SawhorseError } from "./error.ts";
 import { historyOf, type Version } from "./history.ts";
-import { fieldsOf, wordsOf, type Field } from "./field.ts";
+import { fieldsOf, filesIn, wordsOf, type Field } from "./field.ts";
 import type { Happening } from "./happens.ts";
 import type { Index } from "./indexes.ts";
 import { quoted, tableOf, type Rule, type Rules } from "./rule.ts";
@@ -273,7 +273,10 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
 
   first = async <const W extends With = {}>(where?: WhereOf<F>, options?: Asks) => {
     this.#mustBeFields("first", where);
-    const open = Object.entries(where ?? {}).find(([, value]) => value === undefined)?.[0];
+    const { either = [] } = (where ?? {}) as { either?: readonly object[] };
+    const open = [where ?? {}, ...either]
+      .flatMap((one) => Object.entries(one))
+      .find(([, value]) => value === undefined)?.[0];
     if (open) throw new SawhorseError("invalid_input", firstOf(this.name, open));
     const [first] = await this.piece<W>({ ...options, ...(where && { where }), limit: 1 });
     return first;
@@ -343,7 +346,7 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
   };
 
   change = async (id: string, values: Changes<F>, where?: WhereOf<F>): Promise<RecordOf<F>> => {
-    const good = await this.#checked(values, false);
+    const good = await this.#checked(values, false, id);
     if (Object.keys(good).length === 0) return this.get(id);
     const question = new Question(find);
     question.values.push(JSON.stringify(good), id);
@@ -394,7 +397,7 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
   }
 
   /** What is given, as its schema returns it. For a change: nothing that wasn't given. */
-  async #checked(values: object, whole: boolean): Promise<Record<string, unknown>> {
+  async #checked(values: object, whole: boolean, id = ""): Promise<Record<string, unknown>> {
     const { owner, ...rest } = values as Record<string, unknown>;
     const full = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== null));
     const result = (whole ? this.schema : this.schema.partial()).safeParse(full);
@@ -404,6 +407,7 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
       if (whole || key in full) good[key] = value;
     for (const key of Object.keys(rest)) if (rest[key] === null) good[key] = null;
     await this.#mustSeeLinks(good);
+    await this.#mustSeeFiles(good, id);
     return owner === undefined ? good : { ...good, owner: String(owner) };
   }
 
@@ -415,6 +419,21 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
       if ((await sql(text, [values[name]])).length === 0)
         throw new SawhorseError("not_found", `There is no such ${link}.`);
     }
+  }
+
+  /** Whoever reads the record may have the files in its lists, so nobody puts one there that they can't open. What was there already may stay. */
+  async #mustSeeFiles(values: Record<string, unknown>, id: string): Promise<void> {
+    const lists = this.fields.filter(({ link }) => !link);
+    const filesOf = (row: Record<string, unknown>) =>
+      lists.flatMap((one) => filesIn(one, row[one.name]));
+    const files = new Set(filesOf(values));
+    if (files.size === 0) return;
+    for (const one of await sql<{ id: string }>("select id from stored_file where id = any ($1)", [
+      [...files],
+    ]))
+      files.delete(one.id);
+    if (files.size > 0 && id) for (const one of filesOf(await this.get(id))) files.delete(one);
+    if (files.size > 0) throw new SawhorseError("not_found", "There is no such stored-file.");
   }
 }
 

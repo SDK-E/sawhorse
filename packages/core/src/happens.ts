@@ -176,13 +176,17 @@ export async function applyHappenings(client: PoolClient, all: readonly Action[]
   }
 }
 
-/** Its time may be another one now. What is overdue still happens. */
+/** Its time may be another one now. What is overdue still happens. A reminder looks at once what is due by its new hour. */
 async function planAgain(pool: Pick<Pool, "query">, one: Job): Promise<void> {
   nextOf(one); // words that are no time change nothing
+  const isReminder = "on" in one;
   await pool.query(
-    "delete from sawhorse.call where name = $1 and status = 'queued' and due > now() and key like 'at %'",
+    `delete from sawhorse.call where name = $1 and status = 'queued' and due > now() and key ~ '^(at${isReminder ? "|once" : ""}) '`,
     [one.name],
   );
+  const due = new Date();
+  const own = { name: one.name, input: null, who: null, due };
+  if (isReminder) await note(pool, { ...own, key: `at ${due.toISOString()}` });
   await plan(pool, one);
 }
 

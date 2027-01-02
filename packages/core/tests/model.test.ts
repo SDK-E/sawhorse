@@ -215,6 +215,14 @@ describe.each(places)("models, %s", (_place, start) => {
     ]);
     expect(await names({ where: { name: { has: "OW" }, kind: "motor" } })).toEqual(["Mower"]);
     expect(await names({ where: { tags: { has: "t5" } } })).toEqual(["Hoe"]);
+    // One of them is enough, and what stands beside has to be true as well.
+    const either = [{ name: { has: "ow" } }, { tags: { has: "t5" } }];
+    expect(await names({ where: { either }, order: "name" })).toEqual(["Hoe", "Mower"]);
+    expect(await names({ where: { either, kind: "motor" } })).toEqual(["Mower"]);
+    expect(await names({ where: { either: [] } })).toEqual([]);
+    await expect(
+      as("bo", () => tool.first({ either: [{ name: undefined as never }] })),
+    ).rejects.toThrow('"name"');
     expect(await names({ order: "name", limit: 1, skip: 1 })).toEqual(["Hoe"]);
     await expect(names({ order: 'name"; drop table loan; --' as never })).rejects.toThrow(
       "knows no",

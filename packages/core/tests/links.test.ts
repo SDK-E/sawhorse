@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, expect, test } from "vitest";
+import { z } from "zod";
 import {
   action,
   asProject,
@@ -32,6 +33,19 @@ const poster = model({
 });
 /** Everybody sees that there is one, and where it leads only who may see that. */
 const sign = model({ name: "sign", read: "everybody", fields: { bed: field.link(bed) } });
+/** As the part for files has it. */
+const stored = model({ name: "stored-file", fields: { name: field.text() } });
+const album = model({
+  name: "album",
+  read: "everybody",
+  write: "everybody",
+  fields: {
+    pictures: field.list(field.image()),
+    pages: field
+      .list(z.object({ text: field.text(), picture: field.image().optional() }))
+      .optional(),
+  },
+});
 const change = model({
   name: "swap",
   fields: { from: field.link(plant), to: field.link(plant) },
@@ -50,7 +64,7 @@ async function as<T>(who: string | null, does: () => Promise<T>): Promise<T> {
 const ids: Record<string, string> = {};
 beforeAll(async () => {
   machine = await createMachine({ database: "memory:", find: () => anything });
-  await machine.apply([poster, change, sign, plant, bed, garden]);
+  await machine.apply([stored, album, poster, change, sign, plant, bed, garden]);
   machine.work();
   await as("ana", async () => {
     const home = await garden.create({ name: "Home" });
@@ -190,4 +204,21 @@ test("rules in a list of their own only count together", async () => {
   await expect(machine.apply([poster, change, sign, plant, bed, garden, wrong])).rejects.toThrow(
     '"when:size" is no rule',
   );
+});
+
+test("nobody puts a file they can't see into a list, however deep, and what was there may stay", async () => {
+  const hers = await as("ana", () => stored.create({ name: "hers" }));
+  const his = await as("bo", () => stored.create({ name: "his" }));
+  const made = await as("ana", () => album.create({ pictures: [hers.id, hers.id] }));
+  await expect(as("bo", () => album.create({ pictures: [his.id, hers.id] }))).rejects.toThrow(
+    "There is no such stored-file.",
+  );
+  await expect(
+    as("bo", () => album.create({ pictures: [], pages: [{ text: "", picture: hers.id }] })),
+  ).rejects.toThrow("There is no such stored-file.");
+  // Bo may change the album and can't see her file here. He keeps it, and adds his.
+  const both = await as("bo", () =>
+    album.change(made.id, { pictures: [hers.id, his.id], pages: [{ text: "One" }] }),
+  );
+  expect(both.pictures).toEqual([hers.id, his.id]);
 });

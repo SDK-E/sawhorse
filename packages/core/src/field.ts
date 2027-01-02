@@ -164,6 +164,14 @@ const fieldsIn = ({ properties = {}, required = [] }: Json): Field[] =>
     };
   });
 
+/** The files in a value of this field: itself, in the lines of a list, in the parts of a group. */
+export const filesIn = ({ type, link, fields = [] }: Field, value: any): string[] => {
+  if (value === null || value === undefined) return [];
+  if (link) return link === "stored-file" ? [value] : [];
+  if (type === "list") return value.flatMap((one: unknown) => filesIn(fields[0]!, one));
+  return fields.flatMap((one) => filesIn(one, value[one.name]));
+};
+
 /** Only what was said. */
 const given = (all: object): Partial<Field> =>
   Object.fromEntries(Object.entries(all).filter(([, value]) => value !== undefined));

@@ -187,3 +187,36 @@ test("a job without a time zone takes the one of the project, also when it is sa
   }
   expect(() => livesIn("Paris")).toThrow("Paris");
 });
+
+/** Every time a job is due between two moments. */
+function runs(schedule: string, timeZone: string, from: string, to: string): string[] {
+  const made = job({ name: "night", schedule, timeZone, execute: () => {} });
+  const times: string[] = [];
+  let due = nextOf(made, new Date(from));
+  while (due < new Date(to)) {
+    times.push(due.toISOString().slice(0, 16));
+    due = nextOf(made, due);
+  }
+  return times;
+}
+
+test("in the two nights the clocks change a job runs once, and what runs by the minute goes on", () => {
+  // Paris has no 2:30 on 28 March: it runs at 3:00, when the missing hour is over. The next night it is 2:30 again.
+  expect(
+    runs("every day at 2:30", "Europe/Paris", "2027-03-27T12:00Z", "2027-03-29T12:00Z"),
+  ).toEqual(["2027-03-28T01:00", "2027-03-29T00:30"]);
+  // On 31 October it has two: the first one counts.
+  expect(
+    runs("every day at 2:30", "Europe/Paris", "2027-10-30T12:00Z", "2027-11-01T12:00Z"),
+  ).toEqual(["2027-10-31T00:30", "2027-11-01T01:30"]);
+  const york = "America/New_York";
+  expect(runs("every day at 2:30", york, "2027-03-14T00:00Z", "2027-03-15T00:00Z")).toEqual([
+    "2027-03-14T07:00",
+  ]);
+  expect(runs("every day at 1:30", york, "2027-11-07T00:00Z", "2027-11-08T00:00Z")).toEqual([
+    "2027-11-07T05:30",
+  ]);
+  const half = "every 30 minutes";
+  expect(runs(half, "Europe/Paris", "2027-03-28T00:00Z", "2027-03-28T02:01Z")).toHaveLength(4);
+  expect(runs(half, "Europe/Paris", "2027-10-30T23:30Z", "2027-10-31T02:01Z")).toHaveLength(5);
+});
