@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.81.2
+
+- A page that was asked for before is drawn once (#140)
+
 ## 0.81.1
 
 - While a page is drawn, all it needs is asked for side by side (#139)

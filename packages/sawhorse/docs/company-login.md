@@ -31,5 +31,6 @@ export default config({
 
 ## Good to know
 
+- **Not tried yet with a real login service.** It was tested against a stand-in that speaks SAML and OpenID Connect, not against Microsoft, Google or Okta themselves. Try it with yours before you promise it to a company, and tell us in an issue how it went.
 - Whoever loses their account at work can't sign in again, but who is signed in stays so for up to 30 days. Take them out of the organization, and what belongs to it is closed to them at once.
 - A code by mail isn't switched off for these people: an app of yours that asks for one still gets it. It goes to their address at work.

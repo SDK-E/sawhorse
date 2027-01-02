@@ -55,7 +55,7 @@ A pressed link, and back and forward, change only the page inside it: a call, a 
 
 A drawn page can be used before its script is there. What somebody types, presses, sends or chooses in that moment is kept and done once, in order, as soon as the page lives, if the element still stands there. What must never come from such a press, as a signature, is shown only once the page lives, or asks for `event.nativeEvent.isTrusted`.
 
-While the server draws a page it asks for all that the page needs side by side, four things at a time, so ten lists take about as long as three. It goes through the page once without answers, as a browser does, and again when they are there. Only what is made from an answer, such as the address of a team that stands in a booking, has to wait for it.
+While the server draws a page it asks for all that the page needs side by side, four things at a time, so ten lists take about as long as three. It goes through the page once without answers, as a browser does, and again when they are there. Only what is made from an answer, such as the address of a team that stands in a booking, has to wait for it. It remembers what each address asked for, so the next time it asks first and goes through once.
 
 The next page arrives whole, with its lists and what it asked: the server is asked for it as soon as somebody reaches for its link, and the old page stays until it is there, at most a second.
 

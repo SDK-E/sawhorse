@@ -45,7 +45,7 @@ it("asks side by side for what doesn't depend on each other, four at a time", as
     createElement("p", null, numbers.map((n) => useAsk<number>(`/api/${n}`)).join("-")),
   );
   const { seen, ask } = slowly((address) => Number(address.slice(5)));
-  const drawn = await draw(here, "en", ask, 0);
+  const drawn = await draw(here, "en", ask, "ann", 0);
   expect(drawn!.body).toContain("<p>1-2-3-4-5-6-7</p>");
   expect(seen.asked).toEqual(numbers.map((n) => `/api/${n}`));
   expect(seen.most).toBe(4);
@@ -63,7 +63,7 @@ it("waits with what is made from an answer, and never asks with half of it", asy
   const { seen, ask } = slowly((address) =>
     address.startsWith("/api/sums") ? "all there" : { team: "7", of: "x", name: "big", sum: 3 },
   );
-  const drawn = await draw(here, "en", ask, 0);
+  const drawn = await draw(here, "en", ask, "ann", 0);
   expect(drawn!.body).toContain("<p>all there</p>");
   expect(seen.asked).toEqual([
     "/api/ann",
@@ -86,10 +86,54 @@ it("minds only the page that is sent: not its mistakes, questions and missing th
     if (!other) throw new Error("drawn without its answer");
     return createElement("p", null, ann!.name);
   });
-  const drawn = await draw(here, "en", slowly(() => ({ name: "Ann" })).ask, 0);
+  const drawn = await draw(here, "en", slowly(() => ({ name: "Ann" })).ask, "ann", 0);
   expect(drawn!.body).toContain("<p>Ann</p>");
   expect(drawn!.missing).toBe(false);
   expect(Object.keys(drawn!.known)).toEqual(["/api/ann", "/api/there"]);
+});
+
+/** A list of everybody, one of this visitor alone, and something read by an action. */
+function Mine() {
+  const rows = useAsk<string[]>("/api/all");
+  const me = useAsk<{ id: string }>("/api/me");
+  const own = useAsk<string[]>(me ? `/api/own/${me.id}` : "");
+  const told = useAsk<string>("/api/actions/tell");
+  rounds++;
+  return createElement("p", null, rows && own && told ? "all there" : "waiting");
+}
+let rounds = 0;
+const all = (who: string) => `/api/actions/tell /api/all /api/me /api/own/${who}`;
+
+it("draws a page once when it knows what it will ask for, and never asks what only somebody else did", async () => {
+  const draw = drawingOf(Mine);
+  const visit = async (who: string) => {
+    rounds = 0;
+    const { seen, ask } = slowly((address) => (address === "/api/me" ? { id: who } : ["x"]));
+    const drawn = await draw(here, "en", ask, who, 0);
+    expect(drawn!.body).toContain("all there");
+    expect(Object.keys(drawn!.known)).toHaveLength(4);
+    return [rounds, seen.asked.toSorted().join(" ")];
+  };
+  expect(await visit("ann")).toEqual([3, all("ann")]);
+  expect(await visit("ann")).toEqual([1, all("ann")]);
+  expect(await visit("ben")).toEqual([3, all("ben")]);
+  // What two had asked is there at once now, and only Cleo's own and the action are missing.
+  expect(await visit("cleo")).toEqual([2, all("cleo")]);
+  expect(await visit("ben")).toEqual([2, all("ben")]);
+});
+
+it("forgets what it asked ahead in vain", async () => {
+  let asks = ["/api/a", "/api/b"];
+  const draw = drawingOf(() => createElement("p", null, asks.map((one) => useAsk(one)).length));
+  const visit = async () => {
+    const { seen, ask } = slowly(() => 1);
+    await draw(here, "en", ask, "ann", 0);
+    return seen.asked;
+  };
+  await visit();
+  asks = ["/api/a"];
+  expect(await visit()).toEqual(["/api/a", "/api/b"]);
+  expect(await visit()).toEqual(["/api/a"]);
 });
 
 it("keeps two visitors apart who open the same page at the same moment", async () => {
@@ -110,6 +154,7 @@ it("keeps two visitors apart who open the same page at the same moment", async (
         await new Promise((done) => setTimeout(done, 5));
         return [{ id: `${who}-only` }];
       },
+      who,
       0,
     );
     return { asked, said: JSON.stringify(drawing!.known) };
@@ -146,7 +191,7 @@ it("loads the words of the project that the page belongs to, and of the main one
       words(at, "de"),
     ]),
   });
-  const open = (path: string) => draw(new URL(path, "http://here"), "fr", async () => [], 0);
+  const open = (path: string) => draw(new URL(path, "http://here"), "fr", async () => [], "ann", 0);
   await open("/");
   expect(asked.splice(0)).toEqual(["undefined fr", " fr"]);
   await open("/shop");
@@ -220,7 +265,7 @@ it("stops a page that never comes to an end, and says why", async () => {
     languages: ["en"],
     words: [],
   });
-  const drawn = draw(new URL("http://here/"), "en", later, 0);
+  const drawn = draw(new URL("http://here/"), "en", later, "ann", 0);
   await expect(drawn).rejects.toThrow(/more than 300 things, the last was \/api\/folder\//);
 });
 
@@ -295,7 +340,7 @@ it("writes days, hours and plurals for the reader, as at the moment the page was
   const at = Date.parse("2026-12-31T23:10:00Z");
   const url = new URL("http://here/");
   const [fr, en] = await Promise.all(
-    ["fr", "en"].map((language) => draw(url, language, async () => [], at)),
+    ["fr", "en"].map((language) => draw(url, language, async () => [], "ann", at)),
   );
   expect(fr!.body).toContain("31 déc. 2026, 22:10 · il y a 1 heure · 2026-12-31 · 2 places");
   expect(en!.body).toContain("Dec 31, 2026, 10:10 PM · 1 hour ago · 2026-12-31 · 2 seats");

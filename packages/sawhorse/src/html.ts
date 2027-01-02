@@ -1,3 +1,4 @@
+import { hash } from "node:crypto";
 import type { Drawn } from "@sdk-e/sawhorse-core/http";
 import { parseAccept } from "hono/utils/accept";
 import { parse } from "hono/utils/cookie";
@@ -54,6 +55,8 @@ export interface PageRequest {
 /** There is nothing, or not for this visitor. `useAsk` in a browser counts the same ones as null. */
 const NOTHING = [400, 401, 403, 404, 410, 422];
 
+/** Stands for a visitor without saying who it is. */
+const whoOf = (asked: Request) => hash("sha256", asked.headers.get("cookie") ?? "guest");
 /** What a page asks for while it is drawn, each with the request that asked for the page. */
 export const visits = new WeakMap<Request, Request>();
 
@@ -89,7 +92,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   };
   const drawing = await paper
     .draw()
-    .then((it) => it(url, language, ask, at))
+    .then((it) => it(url, language, ask, whoOf(asked), at))
     .catch((error: Error) =>
       warnOnce(`${paper.path} is empty for search engines: ${error.message}`, paper.path),
     );
