@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-helpers",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Small functions for what everybody writes again and again: lists, dates, money, words.",
   "license": "MIT",
   "author": {

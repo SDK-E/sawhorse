@@ -1,4 +1,4 @@
-import { once, zoneOf } from "./here.ts";
+import { once, readerNow, zoneOf } from "./here.ts";
 
 const MINUTE = 60_000;
 const DAY = 1440 * MINUTE;
@@ -24,11 +24,14 @@ const write = (at: number, isDay: boolean): string =>
  */
 export const now = (): string => new Date().toISOString();
 
+/** While a page is drawn, the moment it was asked for: server and browser then write the same. */
+export const begun = (): string => readerNow().drawn ?? now();
+
 /**
  * The date it is where the reader is, or in a zone.
  * @example today("Europe/Paris").length // 10
  */
-export const today = (zone?: string): string => localDate(now(), zone);
+export const today = (zone?: string): string => localDate(begun(), zone);
 
 const partsIn = (time: string, zone?: string): string => {
   const how = {

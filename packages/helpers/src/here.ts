@@ -4,7 +4,7 @@ export interface Reader {
   language?: string | undefined;
   /** `"Europe/Paris"`. */
   zone?: string | undefined;
-  /** When the page was drawn on the server, so that the browser begins with the same. */
+  /** When the page was drawn on the server, so that the browser begins with the same. Left out: it is now. */
   drawn?: string | undefined;
   /** What the project's words say for a sentence, or its forms: `{ one: "{0} place", other: "{0} places" }`. */
   words?: ((sentence: string) => string | Readonly<Record<string, string>> | undefined) | undefined;
@@ -12,17 +12,20 @@ export interface Reader {
   written?: string | undefined;
 }
 
+const PLACE = Symbol.for("sawhorse.reader");
 const browser = (): Reader =>
   typeof document === "undefined"
     ? {}
     : { language: document.documentElement.lang || navigator.language };
-let ask: () => Reader = browser;
+/** In one place for all copies of this package, such as the one of a built server and the one in `node_modules`. */
+const shared = globalThis as { [PLACE]?: () => Reader };
+const ask = (): Reader => (shared[PLACE] ?? browser)();
 
 /**
  * Says how the helpers find out who reads. The framework does it, so that nobody passes a language along.
  * @example setReader(() => ({ language: "en", zone: "UTC" }))
  */
-export const setReader = (reader: () => Reader): void => void (ask = reader);
+export const setReader = (reader: () => Reader): void => void (shared[PLACE] = reader);
 export const readerNow = (): Reader => ask();
 export const languageOf = (given?: Reader): string => given?.language ?? ask().language ?? "en";
 /** Left out: that of the browser, and on a server UTC. */

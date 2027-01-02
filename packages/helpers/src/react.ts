@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { localDate, now as rightNow, today } from "./dates.ts";
-import { readerNow } from "./here.ts";
+import { begun, now as rightNow, today } from "./dates.ts";
 
 type Typed = { target: { value: string; checked?: boolean; type?: string } };
 const typed = (given: unknown): unknown => {
@@ -81,8 +80,6 @@ export function useCopy(): { copied: boolean; copy: (text: string) => Promise<bo
   return { copied, copy };
 }
 
-const begun = (): string => readerNow().drawn ?? rightNow();
-
 /**
  * This moment, looked at again each minute or as often as you say. It begins with the moment the server drew the page.
  * @example useNow(60_000)
@@ -103,7 +100,7 @@ export function useNow(every = 60_000): string {
  * @example useToday()
  */
 export function useToday(zone?: string): string {
-  const [date, setDate] = useState(() => localDate(begun(), zone));
+  const [date, setDate] = useState(() => today(zone));
   useEffect(() => {
     const look = () => setDate(today(zone));
     look();

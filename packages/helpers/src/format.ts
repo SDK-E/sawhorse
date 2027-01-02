@@ -1,4 +1,4 @@
-import { daysBetween, isDate, now, read } from "./dates.ts";
+import { begun, daysBetween, isDate, read } from "./dates.ts";
 import { languageOf, once, readerNow, zoneOf, type Reader } from "./here.ts";
 
 /** How long it is, or what of it is shown: `{ month: "long", year: "numeric" }`. */
@@ -68,7 +68,7 @@ const STEPS = [
  */
 export function timeAgo(when: string, reader: For & { from?: string } = {}): string {
   const say = once(Intl.RelativeTimeFormat, languageOf(reader), { numeric: "auto" });
-  const from = reader.from ?? now();
+  const from = reader.from ?? begun();
   const seconds = isDate(when)
     ? daysBetween(from, when) * 86_400
     : (read(when) - read(from)) / 1000;

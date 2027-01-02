@@ -53,6 +53,18 @@ test("the helpers speak the language of whoever reads, with the words of the pro
   ).toEqual(["a", "z", "ö"]);
 });
 
+test("while a page is drawn, now is the moment it was asked for", () => {
+  const drawn = "2026-12-31T23:30:00.000Z";
+  to.setReader(() => ({ language: "en", zone: "UTC", drawn }));
+  expect([to.today(), to.timeAgo("2026-12-31T23:00:00Z"), to.timeAgo("2027-01-01")]).toEqual([
+    "2026-12-31",
+    "30 minutes ago",
+    "tomorrow",
+  ]);
+  to.setReader(() => ({ language: "en", zone: "Europe/Paris", drawn }));
+  expect([to.today(), to.timeAgo("2027-01-01")]).toEqual(["2027-01-01", "today"]);
+});
+
 test("addresses and capitals in German, Turkish and Arabic", () => {
   expect(to.slugify("Über uns: Größe & Maß", "de")).toBe("ueber-uns-groesse-and-mass");
   expect(to.slugify("Işık Çiçeği", "tr")).toBe("isik-cicegi");
