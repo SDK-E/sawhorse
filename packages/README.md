@@ -36,7 +36,7 @@
 | [search](search) | 0.9.1 | One search over everything a person may read, from all models of a project |
 | [seo](seo) | 0.1.0 | Lets search engines and readers find a project: a sitemap, robots.txt and feeds, made from its pages and models |
 | [settings](settings) | 0.5.0 | Values a project keeps in its code and an administrator changes while it runs: settings, texts, switches, rules |
-| [spreadsheets](spreadsheets) | 0.2.2 | Records as Excel and CSV files, and files of people as records: each line is checked first, and what is wrong is shown |
+| [spreadsheets](spreadsheets) | 0.2.3 | Records as Excel and CSV files, and files of people as records: each line is checked first, and what is wrong is shown |
 | [stripe](stripe) | 0.3.0 | Stripe for the payments of a project: a plug-in for the money add-on, never tried against Stripe itself |
 | [telemetry](telemetry) | 0.3.0 | Sends errors, also those in people's browsers, to Sentry or a program like it, and how long everything takes to any service that speaks OpenTelemetry |
 | [voice](voice) | 0.1.1 | Talk to agents, and hear what they say |

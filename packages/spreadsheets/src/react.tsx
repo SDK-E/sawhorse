@@ -16,6 +16,9 @@ import {
 import type { Wrong } from "./check.ts";
 import type { Answer, Filled } from "./spreadsheets.ts";
 
+/** 01/02 is the first of February in a British browser, and the second of January in an American one. */
+export const regionOf = (language: string, asked: readonly string[]): string =>
+  asked.find((one) => one.startsWith(`${language}-`)) ?? language;
 const zone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 /** Lines that are shown at first. */
 const SOME = 10;
@@ -76,7 +79,7 @@ async function send(name: string, file: File, columns: Columns, take = false): P
   const answer = await fetch(`/api/spreadsheets/read?${asks}`, {
     method: "POST",
     headers: {
-      "x-language": document.documentElement.lang,
+      "x-language": regionOf(document.documentElement.lang, navigator.languages),
       "content-type": "application/octet-stream",
     },
     body: file,

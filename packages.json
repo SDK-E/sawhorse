@@ -31,7 +31,7 @@
   "@sdk-e/sawhorse-search": "0.9.1",
   "@sdk-e/sawhorse-seo": "0.1.0",
   "@sdk-e/sawhorse-settings": "0.5.0",
-  "@sdk-e/sawhorse-spreadsheets": "0.2.2",
+  "@sdk-e/sawhorse-spreadsheets": "0.2.3",
   "@sdk-e/sawhorse-stripe": "0.3.0",
   "@sdk-e/sawhorse-telemetry": "0.3.0",
   "@sdk-e/sawhorse-voice": "0.1.1"

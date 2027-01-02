@@ -25,6 +25,7 @@ test("where a column says nothing, the language of the person decides", () => {
   expect(read("number", ["1.234"], "en")).toEqual([1.234]);
   expect(read("date", ["01/02/2026"], "fr")).toEqual(["2026-02-01"]);
   expect(read("date", ["01/02/2026"], "en-US")).toEqual(["2026-01-02"]);
+  expect(read("date", ["01/02/2026"], "en-GB")).toEqual(["2026-02-01"]);
 });
 
 test("one day over the twelfth tells how the whole column is written", () => {
