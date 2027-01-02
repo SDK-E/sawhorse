@@ -41,6 +41,10 @@ const addressing = (feeds: CalendarFeedsOptions["feeds"], url: string) =>
   });
 
 /** `/shifts.ics` for everybody, `/shifts/<id>.ics` one of them, `/<key>/shifts.ics` somebody's own. */
+/** Who asks. The key of a program gets in only with one of these names. */
+type WhoAsks = (
+  ...may: string[]
+) => ReturnType<Parameters<NonNullable<Awaited<ReturnType<AddOn["begin"]>>["answer"]>>[1]>;
 const PLACE = /^\/api\/calendar-feeds\/(?:([\w-]+)\/)?([\w-]+)\.ics$/;
 
 const RIGHTS = "select coalesce(cardinality(sawhorse.roles($1)), 0) as many";
@@ -88,14 +92,14 @@ export function calendarFeeds({ feeds }: CalendarFeedsOptions): AddOn {
       const { forOne, forAll, forKey } = filesOf(here);
       return {
         things: [calendarKey, addressing(feeds, here.url)] as Action[],
-        async answer(request, whoAsks) {
+        async answer(request, whoAsks: WhoAsks) {
           const [, before, last] = PLACE.exec(new URL(request.url).pathname) ?? [];
           const single = named(before);
           const feed = single ?? named(last);
           if (!/^(GET|HEAD)$/.test(request.method) || !feed) throw gone();
           const send = (text: string, more: Record<string, string>) => reply(text, request, more);
           if (single) {
-            const by = await whoAsks();
+            const by = await whoAsks(`calendar-${feed.name}`);
             if (by.actions && !by.actions.includes(`calendar-${feed.name}`))
               throw new SawhorseError("forbidden", `This key is not for calendar-${feed.name}.`);
             return send(await forOne(feed, by, last), {

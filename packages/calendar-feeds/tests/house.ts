@@ -84,7 +84,10 @@ export async function build() {
     },
     ask: async (path: string, { who = "guest:1", actions, headers = {} }: Asking = {}) => {
       const url = path.startsWith("http") ? path : `${SITE}/api/calendar-feeds/${path}`;
-      const asked = async () => ({ who, actions, cookies: [] }) as never;
+      const asked = async (...may: string[]) => (
+        mayCome(actions, may),
+        { who, actions, cookies: [] } as never
+      );
       try {
         return await added.answer!(new Request(url, { headers }), asked);
       } catch (error) {
@@ -122,3 +125,9 @@ export async function readBy(answer: Response) {
 /** So many days from now: `2027-01-05`. */
 export const day = (many: number): string =>
   new Date(Date.now() + many * 86_400_000).toISOString().slice(0, 10);
+
+/** As the framework does it: the key of a program gets in only with a name that the address says. */
+function mayCome(actions: readonly string[] | undefined, may: string[]): void {
+  if (actions && !actions.some((one) => may.includes(one)))
+    throw new SawhorseError("forbidden", `This key is not for ${may.join(", ") || "this"}.`);
+}

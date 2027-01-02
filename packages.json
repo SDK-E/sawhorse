@@ -3,7 +3,7 @@
   "@sdk-e/sawhorse-admin": "0.4.1",
   "@sdk-e/sawhorse-agents": "0.22.0",
   "@sdk-e/sawhorse-browser": "0.1.1",
-  "@sdk-e/sawhorse-calendar-feeds": "0.1.0",
+  "@sdk-e/sawhorse-calendar-feeds": "0.1.1",
   "@sdk-e/sawhorse-charts": "0.1.0",
   "@sdk-e/sawhorse-chats": "0.2.1",
   "@sdk-e/sawhorse-company-login": "0.2.1",

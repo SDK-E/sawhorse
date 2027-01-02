@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-calendar-feeds",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Calendars people follow in their own calendar app, kept up to date by themselves.",
   "license": "MIT",
   "author": {
