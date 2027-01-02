@@ -19,7 +19,7 @@ export interface MachineOptions {
   database: string;
   /** All that can be done, by name. Asked each time, so it may change while the program runs. */
   find: (name: string) => Action | undefined;
-  /** How many calls at the same time in this program. What nobody waits for gets half of them at most, unless this program does only that. */
+  /** How many calls at the same time in this program. What nobody waits for gets half of them at most, unless this program does only that. Agents that somebody talks to have places of their own, four times as many. */
   size?: number;
   /** For how long another program may be silent before its calls go on here, while its connection stands: a heavy job lets it say nothing. In milliseconds. */
   patience?: number;

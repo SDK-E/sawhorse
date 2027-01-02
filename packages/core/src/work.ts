@@ -47,18 +47,22 @@ function hourly(tidyUp: () => Promise<void>): () => void {
   };
 }
 
-type Held = Map<string, { done: Promise<void>; ahead: boolean }>;
+type Held = Map<string, { done: Promise<void>; ahead: boolean; thinks: boolean }>;
+/** Places that are free. An agent somebody waits for takes none, up to four times as many as there are: it only waits for its model. */
+const free = (held: Held, { size }: Options): number =>
+  size - held.size + Math.min([...held.values()].filter((one) => one.thinks).length, size * 4);
 /** What may be taken beside what is at work. What nobody waits for leaves half of the places free, or thousands of it would keep everybody waiting. */
-function mayTake(held: Held, { size, patience, share }: Options): unknown[] {
+function mayTake(held: Held, options: Options): unknown[] {
+  const { size, patience, share } = options;
   const [names, mine] = share();
   const behind = [...held.values()].filter(({ ahead }) => !ahead).length;
   const most = names && mine ? size : Math.ceil(size / 2);
-  return [[...held.keys()], size - held.size, patience, names, mine, most - behind];
+  return [[...held.keys()], free(held, options), patience, names, mine, most - behind];
 }
 
 /** Takes what is due and runs it, until it is stopped. */
 export function work(options: Options): () => Promise<void> {
-  const { find, size, patience, pool, news, follow } = options;
+  const { find, patience, pool, news, follow } = options;
   const beat = Math.min(1000, patience / 4);
   const held: Held = new Map();
   const stopping = new AbortController();
@@ -82,7 +86,7 @@ export function work(options: Options): () => Promise<void> {
         if (held.get(call.id)?.done === done) held.delete(call.id);
         news.ring();
       });
-      held.set(call.id, { done, ahead: call.ahead });
+      held.set(call.id, { done, ahead: call.ahead, thinks: call.ahead && told.kind === "agent" });
     }
     return rows.length;
   };
@@ -91,7 +95,7 @@ export function work(options: Options): () => Promise<void> {
     while (!signal.aborted) {
       const rung = news.rung(beat);
       const taken = await take().catch(() => 0); // the database is away: ask again
-      if (taken === 0 || held.size >= size) await rung;
+      if (taken === 0 || free(held, options) <= 0) await rung;
     }
   })();
 

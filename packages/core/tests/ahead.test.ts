@@ -69,3 +69,27 @@ test("also where a program does only what somebody waits for, and another one do
   await vi.waitFor(() => expect(most).toBe(20), 5000);
   await Promise.all(stops.map((stop) => stop()));
 }, 30_000);
+
+test("agents that think keep nobody from a place", async () => {
+  let thinking = 0;
+  const { promise: answer, resolve: answered } = Promise.withResolvers<void>();
+  const thinks = {
+    ...action({ name: "thinks", execute: () => (thinking++, answer) }),
+    kind: "agent",
+  } as const;
+  const save = action({ name: "save", execute: () => "done" });
+  const machine = await createMachine({
+    database: "file:",
+    size: 2,
+    find: (name) => [thinks, save].find((one) => one.name === name),
+  });
+  const own = await machine.start(thinks, {}, { who: null });
+  for (const who of ["ana", "ben", "cleo", "dan", "eva"]) await machine.start(thinks, {}, { who });
+  machine.work();
+  await vi.waitFor(() => expect(thinking).toBeGreaterThan(4));
+  const { id } = await machine.start(save, {}, { who: "fay" });
+  expect(await machine.settled(id)).toMatchObject({ status: "done" });
+  answered();
+  await machine.settled(own.id);
+  await machine.close();
+});

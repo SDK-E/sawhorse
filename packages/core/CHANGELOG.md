@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.62.2
+
+- agents that wait for their model keep nobody from a place any more (#103)
+
 ## 0.62.1
 
 - A field that is a list of pairs, such as z.array(z.tuple([…])), stops nothing any more when a record is saved (#102)
