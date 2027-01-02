@@ -15,11 +15,18 @@ async function goOn(): Promise<void> {
   location.assign(before());
 }
 const leave = () => account("sign-out", {}).then(() => location.assign("/"));
-async function goTo(provider: string): Promise<void> {
+/** To a login elsewhere, and back from there. */
+async function goTo(path: string, whose: object): Promise<void> {
   const callbackURL = param("invitation") ? location.href : before();
   const ends = { callbackURL, errorCallbackURL: location.href };
-  location.assign((await account<{ url: string }>("sign-in/social", { provider, ...ends })).url);
+  location.assign((await account<{ url: string }>(`sign-in/${path}`, { ...whose, ...ends })).url);
 }
+/** Whether the company of this address has a login of its own. Most have none, and then a code is sent. */
+const goToCompany = (email: string): Promise<boolean> =>
+  goTo("sso", { email }).then(
+    () => true,
+    () => false,
+  );
 
 /** The page /sign-in. Somebody who is signed in already sees whose account it is. */
 export default function SignIn() {
@@ -57,7 +64,14 @@ interface SignInWaysProps extends Ways {
   done: () => Promise<void>;
 }
 /** All ways to sign in here: a code by mail, a passkey, other accounts. */
-export function SignInWays({ mail, providers, passkeys, known, done }: SignInWaysProps) {
+export function SignInWays({
+  mail,
+  providers,
+  passkeys,
+  companies = false,
+  known,
+  done,
+}: SignInWaysProps) {
   const say = useSay();
   const { error, loading, attempt } = useAttempt();
   const [can, setCan] = useState(false);
@@ -65,25 +79,31 @@ export function SignInWays({ mail, providers, passkeys, known, done }: SignInWay
   return (
     <>
       {!mail && error && <Text strong>{error}</Text>}
-      {mail && <ByMail {...{ known, done, error, loading, attempt }} />}
+      {mail && <ByMail {...{ known, done, companies, error, loading, attempt }} />}
       {can && (
         <Quiet says={say("Use a passkey")} does={attempt(() => signInByPasskey().then(done))} />
       )}
       {providers.map((one) => (
-        <Quiet key={one} says={say(`Go on with ${title(one)}`)} does={attempt(() => goTo(one))} />
+        <Quiet
+          key={one}
+          says={say(`Go on with ${title(one)}`)}
+          does={attempt(() => goTo("social", { provider: one }))}
+        />
       ))}
       {!mail && !providers.length && <Text>{say("Signing in isn't set up here yet.")}</Text>}
     </>
   );
 }
 
-type ByMailProps = Pick<SignInWaysProps, "known" | "done"> & ReturnType<typeof useAttempt>;
-function ByMail({ known = "", done, error, loading, attempt }: ByMailProps) {
+type ByMailProps = Pick<SignInWaysProps, "known" | "done" | "companies"> &
+  ReturnType<typeof useAttempt>;
+function ByMail({ known = "", done, companies, error, loading, attempt }: ByMailProps) {
   const say = useSay();
   const [typed, setTyped] = useState(known);
   const [email, setEmail] = useState("");
   const next = async () => {
     if (email) return account("sign-in/email-otp", { email, otp: typed.trim() }).then(done);
+    if (companies && (await goToCompany(typed))) return;
     await account("email-otp/send-verification-otp", { email: typed, type: "sign-in" });
     setEmail(typed);
     setTyped("");

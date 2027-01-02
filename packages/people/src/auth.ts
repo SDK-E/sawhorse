@@ -24,6 +24,8 @@ export interface PeopleOptions {
   say?: ((text: string, headers?: Headers) => string) | undefined;
   /** The plugins that add-ons bring. Called when the first person signs in. */
   plugins?: (() => Promise<Plugins>) | undefined;
+  /** What add-ons bring to signing in, for the pages: `{ companies: true }`. */
+  ways?: Readonly<Record<string, boolean>> | undefined;
   /** In development: no limits, and a missing key is no error. */
   dev?: boolean;
 }

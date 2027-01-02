@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.19.0
+
+- signing in asks the login of a company first, where an add-on brings one (#33)
+
 ## 0.18.2
 
 - sign-in no longer waits inside the database while another program sets it up (#32)

@@ -143,7 +143,7 @@ const sessionReader =
 export async function createPeople(options: PeopleOptions): Promise<People> {
   const { machine, auth: config = {}, mail, dev = false } = options;
   const providers = Object.keys({ ...providersOf(config, dev), ...config.more?.socialProviders });
-  const ways = { mail: Boolean(mail), providers, ...waysOf(config, dev) };
+  const ways = { mail: Boolean(mail), providers, ...waysOf(config, dev), ...options.ways };
   const authFor = await lazyAuth(options);
   const find = (whom: Whom) => machine.rows<Person>(WHO_IS, asValues(whom));
 

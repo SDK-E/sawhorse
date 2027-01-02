@@ -10,11 +10,13 @@ export interface Ways {
   mail: boolean;
   providers: string[];
   passkeys: boolean;
+  /** Companies may sign in with their own login. */
+  companies?: boolean;
 }
 
 /** Asks an address below /api/auth/. */
 export const account: Ask = (path, body) => ask(`/api/auth/${path}`, body);
-export const useWays = (): Ways | undefined => useAsk<Ways>("/api/auth/ways");
+export const useWays = (): Ways | undefined => useAsk<Ways>("/api/auth/ways") ?? undefined;
 /** Who is signed in: null for a guest, undefined while it isn't known yet. */
 export const useUser = (): User | null | undefined => useWays()?.user;
 /** A value from the address of the page, such as `back` in `/sign-in?back=/orders`. */

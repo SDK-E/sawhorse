@@ -205,8 +205,8 @@ importers:
         specifier: 0.51.3
         version: 0.51.3
       '@sdk-e/sawhorse-maker':
-        specifier: 0.16.1
-        version: 0.16.1(vite@8.4.5(@types/node@26.6.12))
+        specifier: 0.26.1
+        version: 0.26.1(vite@8.4.5(@types/node@26.6.12))
       '@sdk-e/sawhorse-screens':
         specifier: 0.32.3
         version: 0.32.3(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -778,8 +778,8 @@ packages:
   '@sdk-e/sawhorse-core@0.51.3':
     resolution: {integrity: sha512-MexEMXinXZ27I/L19EijPqKrWf9pPAO+qTvvFRwCgXBQfoWgTEQRD/KxaPRJFVCKnlEXt4KJFQ7UahlsvoEXAg==}
 
-  '@sdk-e/sawhorse-maker@0.16.1':
-    resolution: {integrity: sha512-7XRmKwoVpkd3TY56rRbDZf4JgPSmZuQl2FHtso8zQ4cDV2YTGkKfmRQSXORgf2qqB3kap48xnrCZnBoR87Eg5Q==}
+  '@sdk-e/sawhorse-maker@0.26.1':
+    resolution: {integrity: sha512-WqQKN7eP+a7tMGv05BIxNv9642PKfxqddUsTu86qeav+rvu0SlU0E+RCXi12mlWpftAhFlb3mTLOcqksgf2Z1Q==}
     hasBin: true
 
   '@sdk-e/sawhorse-screens@0.32.3':
@@ -1899,7 +1899,7 @@ snapshots:
     transitivePeerDependencies:
       - pg-native
 
-  '@sdk-e/sawhorse-maker@0.16.1(vite@8.4.5(@types/node@26.6.12))':
+  '@sdk-e/sawhorse-maker@0.26.1(vite@8.4.5(@types/node@26.6.12))':
     dependencies:
       '@types/node': 26.6.12
       oxfmt: 0.84.0
