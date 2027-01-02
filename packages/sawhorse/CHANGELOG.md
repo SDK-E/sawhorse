@@ -1,5 +1,10 @@
 # What changed in sawhorse
 
+## 0.85.2
+
+- **Important.** Files named inside a list or a group, such as field.list(field.image()), were not counted as used before 0.85.0: the nightly clean-up would remove an uploaded one 30 days after it first found it, and only the person who sent it could open it. Upgrade before 30 days have passed since the first upload there, and nothing is lost. An id kept as plain text still isn't counted: make it field.file() or field.image().
+- The warning about files in lists and groups stands in the list of changes (#148)
+
 ## 0.85.1
 
 - An upgrade says first what people have to know (#147)

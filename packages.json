@@ -25,7 +25,7 @@
   "@sdk-e/sawhorse-people": "0.20.1",
   "@sdk-e/sawhorse-qr-codes": "0.1.0",
   "@sdk-e/sawhorse-sandbox": "0.1.1",
-  "sawhorse": "0.85.1",
+  "sawhorse": "0.85.2",
   "@sdk-e/sawhorse-screens": "0.44.0",
   "@sdk-e/sawhorse-search": "0.8.0",
   "@sdk-e/sawhorse-seo": "0.1.0",
