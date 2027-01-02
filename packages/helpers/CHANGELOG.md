@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.8.0
+
+- helpers for what a model reads and a log keeps (#11)
+
 ## 0.7.0
 
 - working days take holidays as records too (#10)

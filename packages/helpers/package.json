@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-helpers",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Small functions for what everybody writes again and again: lists, dates, money, words.",
   "license": "MIT",
   "author": {
@@ -32,7 +32,7 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 1,
-    "lines": 2320,
+    "lines": 2540,
     "list": "HELPERS.md"
   },
   "scripts": {
@@ -53,7 +53,8 @@
     "es-toolkit": "^1.53.0",
     "ibantools": "^4.5.4",
     "libphonenumber-js": "^1.13.19",
-    "stdnum": "^1.17.5"
+    "stdnum": "^1.17.5",
+    "tokenx": "2.4.0"
   },
   "peerDependencies": {
     "react": "^19"

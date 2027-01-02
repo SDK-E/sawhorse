@@ -200,6 +200,9 @@ importers:
       stdnum:
         specifier: ^1.17.5
         version: 1.17.5
+      tokenx:
+        specifier: 2.4.0
+        version: 2.4.0
     devDependencies:
       '@sdk-e/sawhorse-maker':
         specifier: 0.24.0
@@ -995,6 +998,10 @@ packages:
     resolution: {integrity: sha512-jBrmx4lYmaC9k/mgPbylxs7kBUxHtD8256up+HjLaDFfXScKJQyil+SWXSvhAtT7XHo+yTVlpB81PGmHP8oLSQ==}
     engines: {node: ^20.0.0 || >=22.0.0}
 
+  tokenx@2.4.0:
+    resolution: {integrity: sha512-5Sb4cg+dCGBW4/BukSgVmj0cnygV4xRWtiO2jfKiQLEqgMZ8eINcXop38Zli8/BAKmvuBsrviC06vlkBnY/xuA==}
+    hasBin: true
+
   typescript@7.1.2:
     resolution: {integrity: sha512-cdQgy9zeZD9/O33DgeCRmRCC2Krndfwy28I/iE3smiIe94nXIxVHOHTWDa/uVFOXVjsUlc6IWAgtn7cGAVIEog==}
     engines: {node: '>=16.20.0'}
@@ -1601,6 +1608,8 @@ snapshots:
       picomatch: 4.0.7
 
   tinypool@2.2.0: {}
+
+  tokenx@2.4.0: {}
 
   typescript@7.1.2:
     optionalDependencies:

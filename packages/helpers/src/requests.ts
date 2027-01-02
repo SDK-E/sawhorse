@@ -1,6 +1,24 @@
 import * as kit from "es-toolkit";
 
 /**
+ * Does something and says in the log how long it took, also when it failed. It gives what the work gives.
+ * @example await measure("prices", () => fetchJson("https://example.com/prices"))
+ */
+export async function measure<T>(name: string, work: () => T): Promise<Awaited<T>> {
+  const began = performance.now();
+  const say = (how: string) =>
+    console.log(`${name} ${how} ${Math.round(performance.now() - began)} ms`);
+  try {
+    const given = await work();
+    say("took");
+    return given;
+  } catch (error) {
+    say("failed after");
+    throw error;
+  }
+}
+
+/**
  * Waits so many milliseconds.
  * @example await sleep(1) // undefined
  */

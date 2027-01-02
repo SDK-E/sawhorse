@@ -276,6 +276,21 @@ isVatNumber("FR 40 303 265 045") // true
 isVatNumber("FR 40 303 265 046") // false
     Whether it is a VAT number of a country in Europe: its form and its check digits. Whether a company has it, only the tax office says.
 
+## prompts
+
+estimateTokens("How many seats are left?") // 6
+    About how many tokens a text is for a model. A guess without its maker's own list, near enough to choose what fits: a few in a hundred off for English, French or code, more for a short text or another script.
+truncateTokens("one two three four five", 2) // "one two"
+    The beginning of a text, so that it has about this many tokens at most.
+chunkText("One is here. Two is there.", { tokens: 5 }) // ["One is here.", "Two is there."]
+    A long text in pieces for a model or a search by meaning. It is cut between paragraphs, else between sentences.
+toMarkdownTable([{ name: "Ada", born: 1815 }]) // "| name | born |\n| --- | --- |\n| Ada | 1815 |"
+toMarkdownTable([{ id: "x", name: "Ada" }], ["name"]) // "| name |\n| --- |\n| Ada |"
+    Records as a table in Markdown. For a model it is shorter than JSON, because the fields stand there once.
+redact("Mail ana@example.com or call +33 6 12 34 56 78") // "Mail [email] or call [phone]"
+redact("ana@example.com sent sk-abcdefghijklmnop1234", ["key"]) // "ana@example.com sent [key]"
+    A text without what a log, a model or another company shouldn't get: keys and passwords, cards, bank accounts, mail addresses and phone numbers with their country. It finds what has a known form, not names or streets.
+
 ## keys
 
 randomKey().length // 32
@@ -293,6 +308,8 @@ safeEqual("abc", "abd") // false
 
 ## requests
 
+await measure("prices", () => fetchJson("https://example.com/prices"))
+    Does something and says in the log how long it took, also when it failed. It gives what the work gives.
 await sleep(1) // undefined
     Waits so many milliseconds.
 await retry(async () => "here", { times: 3 }) // "here"

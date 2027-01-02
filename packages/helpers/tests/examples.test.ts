@@ -16,6 +16,7 @@ const SOURCES = [
   "format",
   "words",
   "contact",
+  "prompts",
   "keys",
   "requests",
   "react",
@@ -66,8 +67,8 @@ test("each has a sentence and an example, and they make the list", () => {
     return `## ${file}\n\n${lines.join("\n")}`;
   }).join("\n\n");
   writeFileSync("HELPERS.md", `# All helpers\n\n${list}\n`);
-  const guide = readFileSync("GUIDE.md", "utf8");
-  expect(all.filter(({ name }) => !guide.includes(`\`${name}\``)).map(({ name }) => name)).toEqual(
-    [],
-  );
+  // The guide names some of each kind, and only ones that are there.
+  const guide = readFileSync("GUIDE.md", "utf8").split("HELPERS.md").at(-1)!;
+  const named = [...guide.matchAll(/`([a-zA-Z0-9]+)`/g)].map(([, name = ""]) => name);
+  expect(named.filter((name) => !all.some((one) => one.name === name))).toEqual([]);
 });

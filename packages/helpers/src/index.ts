@@ -122,6 +122,14 @@ export { sha256 } from "./keys.ts"; // for: event, support desk
 export { sign } from "./keys.ts"; // for: event, support desk
 export { verify } from "./keys.ts"; // for: event, support desk
 export { safeEqual } from "./keys.ts"; // for: event, support desk
+export { estimateTokens } from "./prompts.ts"; // for: chatbot, notebook
+export { truncateTokens } from "./prompts.ts"; // for: chatbot, notebook
+export type { ChunkOptions } from "./prompts.ts"; // for: chatbot, notebook
+export { chunkText } from "./prompts.ts"; // for: chatbot, notebook
+export { toMarkdownTable } from "./prompts.ts"; // for: chatbot, notebook
+export type { Secret } from "./prompts.ts"; // for: chatbot, notebook
+export { redact } from "./prompts.ts"; // for: chatbot, notebook
+export { measure } from "./requests.ts"; // for: automation, internal tool
 export { sleep } from "./requests.ts"; // for: automation, internal tool
 export type { RetryOptions } from "./requests.ts"; // for: automation, internal tool
 export { retry } from "./requests.ts"; // for: automation, internal tool
