@@ -1,5 +1,9 @@
 # What changed in admin
 
+## 0.5.0
+
+- where no history is kept the pages say so, and offer no way back (#13)
+
 ## 0.4.1
 
 - the lists of records hold no link within a link, and sort and filter as every table (#12)

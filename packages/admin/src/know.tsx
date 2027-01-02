@@ -94,14 +94,14 @@ interface Entry {
   title: string;
   description?: string | undefined;
   urgent?: boolean;
-  href: string;
+  href?: string;
   /** When it was, or another short word at the end. */
   end?: string | undefined;
 }
 /** Lines that lead somewhere. */
-export const Lines = ({ label, of }: { label: string; of: readonly Entry[] }) => (
-  <List label={label} empty="Nothing.">
-    {of.map(({ end, description = "", ...line }) => (
+export const Lines = (said: { label: string; of: readonly Entry[]; empty?: string }) => (
+  <List label={said.label} empty={said.empty ?? "Nothing."}>
+    {said.of.map(({ end, description = "", ...line }) => (
       <ListItem key={line.id} {...{ description, ...line }} value={<small>{show(end)}</small>} />
     ))}
   </List>

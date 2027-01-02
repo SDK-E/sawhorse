@@ -120,6 +120,7 @@ function Writing({ model, row }: { model: Known; row: Row }) {
 
 type Change = Line & { call: string; made: boolean; before: Row | null; after: Row | null };
 /** Who changed it, when, and what it was before. */
+const NONE = "Nothing is written down. A model with history: false keeps none.";
 function History({ model, id }: { model: Known; id: string }) {
   const asked = useAsked<Change[]>(`/api/admin/history/${model.name}/${id}`);
   const lineOf = (change: Change) => ({
@@ -131,7 +132,9 @@ function History({ model, id }: { model: Known; id: string }) {
   });
   return (
     <Section title="History">
-      <Until asked={asked}>{(changes) => <Lines label="History" of={changes.map(lineOf)} />}</Until>
+      <Until asked={asked}>
+        {(changes) => <Lines label="History" empty={NONE} of={changes.map(lineOf)} />}
+      </Until>
     </Section>
   );
 }

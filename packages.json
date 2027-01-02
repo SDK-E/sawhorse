@@ -1,6 +1,6 @@
 {
   "@sdk-e/sawhorse-accounts": "0.4.1",
-  "@sdk-e/sawhorse-admin": "0.4.1",
+  "@sdk-e/sawhorse-admin": "0.5.0",
   "@sdk-e/sawhorse-agents": "0.22.0",
   "@sdk-e/sawhorse-browser": "0.1.1",
   "@sdk-e/sawhorse-calendar-feeds": "0.1.1",

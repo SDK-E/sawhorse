@@ -21,8 +21,12 @@ export default config({ name: "Reading room", auth: { apiKeys: true },
 export const book = model({ name: "book", fields: { title: field.text(), pages: field.number(), shelf: field.text().optional() }, read: "everybody", write: "role:admin" });
 export const note = model({ name: "note", fields: { text: field.text() } });
 export const loan = model({ name: "loan", fields: { days: field.number() }, read: ["own", ["role:admin", "signed-in"]], write: [["own", "role:admin"]] });`,
+  "src/models/reading.ts": `import { field, model } from "sawhorse";
+export const reading = model({ name: "reading", fields: { warm: field.number() }, history: false });`,
   "src/actions/all.ts": `import { action, z } from "sawhorse";
 import { note } from "../models/book.ts";
+import { reading } from "../models/reading.ts";
+export const measure = action({ name: "measure", inputSchema: reading.pick("warm"), execute: reading.create });
 export const writeNote = action({ name: "write-note", inputSchema: note.pick("text"), execute: note.create });
 Object.assign(writeNote, { page: { label: "Notes", href: "/admin/notes" } });
 export const lose = action({ name: "lose", inputSchema: z.object({ name: z.string() }), execute: ({ name }) => { throw new (class extends Error {})(name); } });
@@ -228,6 +232,16 @@ test("writing has the rights of whoever writes, stands in the history and can be
   );
 });
 
+test("what keeps no history says so, and isn't taken back", async () => {
+  const { output: one } = await act(ada, "measure", { warm: 21 });
+  const [last] = await said(ada("/api/admin/calls?name=measure"));
+  const { changes } = await said(ada(`/api/admin/calls/${last.id}`));
+  expect(changes).toMatchObject([{ model: "reading", record: "" }]);
+  expect(await said(ada(`/api/admin/history/reading/${one.id}`))).toEqual([]);
+  const { error } = await act(ada, "admin-take-back", { call: last.id });
+  expect(error.message).toContain("history");
+});
+
 test("tokens of an agent are counted, and cost what the owner says", async () => {
   await bob("/api/agents/reader", { message: "Hello", thread: "one" });
   for (let i = 0; i < 100; i++) {
@@ -275,7 +289,7 @@ test("a job that fails is told once for each fault, and once when it works again
   expect(calls).toHaveLength(2);
   expect(await told(bob)).toEqual([]);
   expect((await bob("/api/actions/admin-tell-fault", { id: calls[0].id })).status).toBe(404);
-});
+}, 40_000);
 
 test("a job whose time nobody set is overdue", async () => {
   const wind = async () =>

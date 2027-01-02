@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-admin",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Pages for whoever runs a project: every model, action, person, queue and agent of it, made from what the project already says",
   "license": "MIT",
   "author": {
@@ -30,19 +30,19 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 5,
-    "lines": 972
+    "lines": 980
   },
   "scripts": {
     "maker": "maker"
   },
   "devDependencies": {
-    "@sdk-e/sawhorse-core": "0.45.0",
-    "@sdk-e/sawhorse-maker": "0.13.0",
+    "@sdk-e/sawhorse-core": "0.65.0",
+    "@sdk-e/sawhorse-maker": "0.28.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sawhorse": "0.65.0"
+    "sawhorse": "0.92.0"
   },
   "dependencies": {
     "hono": "^5.0.5"

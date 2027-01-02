@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Approval, ask, Button, Card, DescriptionList, Page, Section } from "sawhorse/react";
-import { Table, useAction } from "sawhorse/react";
+import { Table, Text, useAction } from "sawhorse/react";
 import { factsOf, Lines, Until, useAsked, type About, type Line } from "./know.tsx";
 
 const SOON = 5000;
@@ -132,17 +132,23 @@ const TAKE_BACK = { name: "admin-take-back" } as never;
 function Changes({ id, changes }: { id: string; changes: Change[] }) {
   const { run, loading, status } = useAction<{ call: string }, number>(TAKE_BACK);
   const back = () => run({ call: id }).then((n) => n !== undefined && location.reload());
+  // A model with `history: false` leaves one line without a record: that something happened there.
+  const none = changes.filter(({ record }) => !record).map(({ model }) => model);
   const line = ({ id: at, model, record, made }: Change) => ({
     id: at,
-    title: `${made ? "Made" : "Changed"}: ${model}`,
-    href: `/admin/data/${model}/${record}`,
+    title: `${record ? (made ? "Made" : "Changed") : "Written, and no history kept"}: ${model}`,
+    ...(record && { href: `/admin/data/${model}/${record}` }),
   });
   return (
     <Section title="Records">
       <Lines label="Records" of={changes.map(line)} />
-      <Button variant="ghost" {...{ loading, status }} onPress={() => void back()}>
-        Take it back
-      </Button>
+      {none.length > 0 ? (
+        <Text muted>{`This can't be taken back: no history is kept of ${none.join(", ")}.`}</Text>
+      ) : (
+        <Button variant="ghost" {...{ loading, status }} onPress={() => void back()}>
+          Take it back
+        </Button>
+      )}
     </Section>
   );
 }
