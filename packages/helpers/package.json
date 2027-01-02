@@ -1,0 +1,60 @@
+{
+  "name": "@sdk-e/sawhorse-helpers",
+  "version": "0.1.0",
+  "description": "Small functions for what everybody writes again and again: lists, dates, money, words.",
+  "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/helpers"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./react": "./dist/react.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "GUIDE.md",
+    "HELPERS.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 1,
+    "lines": 900,
+    "list": "HELPERS.md"
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@sdk-e/sawhorse-maker": "0.24.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "sideEffects": false,
+  "dependencies": {
+    "@sindresorhus/slugify": "^4.0.1",
+    "es-toolkit": "^1.53.0"
+  },
+  "peerDependencies": {
+    "react": "^19"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
+  }
+}

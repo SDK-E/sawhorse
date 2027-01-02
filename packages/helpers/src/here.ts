@@ -1,0 +1,45 @@
+/** Who reads: their language, and where they are. */
+export interface Reader {
+  /** `"fr"`, `"pt-BR"`. */
+  language?: string | undefined;
+  /** `"Europe/Paris"`. */
+  zone?: string | undefined;
+  /** When the page was drawn on the server, so that the browser begins with the same. */
+  drawn?: string | undefined;
+  /** What the project's words say for a sentence, or its forms: `{ one: "{0} place", other: "{0} places" }`. */
+  words?: ((sentence: string) => string | Readonly<Record<string, string>> | undefined) | undefined;
+  /** The language that the sentences in the code are written in. Left out: English. */
+  written?: string | undefined;
+}
+
+const browser = (): Reader =>
+  typeof document === "undefined"
+    ? {}
+    : { language: document.documentElement.lang || navigator.language };
+let ask: () => Reader = browser;
+
+/**
+ * Says how the helpers find out who reads. The framework does it, so that nobody passes a language along.
+ * @example setReader(() => ({ language: "en", zone: "UTC" }))
+ */
+export const setReader = (reader: () => Reader): void => void (ask = reader);
+export const readerNow = (): Reader => ask();
+export const languageOf = (given?: Reader): string => given?.language ?? ask().language ?? "en";
+/** Left out: that of the browser, and on a server UTC. */
+export const zoneOf = (given?: Reader): string | undefined =>
+  given?.zone ?? ask().zone ?? (typeof document === "undefined" ? "UTC" : undefined);
+
+const made = new Map<string, unknown>();
+/** To make one takes a hundred times longer than to use it, so each is made once. */
+export function once<T>(
+  kind: new (language: string, how: never) => T,
+  language: string,
+  how: object,
+): T {
+  const key = `${kind.name} ${language} ${JSON.stringify(how)}`;
+  if (!made.has(key)) {
+    if (made.size > 500) made.clear();
+    made.set(key, new kind(language, how as never));
+  }
+  return made.get(key) as T;
+}

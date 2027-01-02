@@ -1,0 +1,93 @@
+// The door: what others may use. One line each, with two kinds of project that need it.
+export type { By } from "./lists.ts"; // for: online shop, report
+export { unique } from "./lists.ts"; // for: online shop, report
+export { uniqueBy } from "./lists.ts"; // for: online shop, report
+export { compact } from "./lists.ts"; // for: online shop, report
+export { keyBy } from "./lists.ts"; // for: online shop, report
+export { countBy } from "./lists.ts"; // for: online shop, report
+export { sum } from "./lists.ts"; // for: online shop, report
+export { sumBy } from "./lists.ts"; // for: online shop, report
+export { sortBy } from "./lists.ts"; // for: online shop, report
+export { maxBy } from "./lists.ts"; // for: online shop, report
+export { minBy } from "./lists.ts"; // for: online shop, report
+export { partition } from "./lists.ts"; // for: online shop, report
+export { chunk } from "./lists.ts"; // for: online shop, report
+export { range } from "./lists.ts"; // for: online shop, report
+export { shuffle } from "./lists.ts"; // for: online shop, report
+export { difference } from "./lists.ts"; // for: online shop, report
+export { intersection } from "./lists.ts"; // for: online shop, report
+export { pick } from "./lists.ts"; // for: online shop, report
+export { omit } from "./lists.ts"; // for: online shop, report
+export { mapValues } from "./lists.ts"; // for: online shop, report
+export { isEqual } from "./lists.ts"; // for: online shop, report
+export { move } from "./lists.ts"; // for: online shop, report
+export type { Branch } from "./lists.ts"; // for: online shop, report
+export { buildTree } from "./lists.ts"; // for: online shop, report
+export { diff } from "./lists.ts"; // for: online shop, report
+export { deepMerge } from "./lists.ts"; // for: online shop, report
+export { round } from "./numbers.ts"; // for: invoicing, quiz
+export { clamp } from "./numbers.ts"; // for: invoicing, quiz
+export { splitAmount } from "./numbers.ts"; // for: invoicing, quiz
+export { parseNumber } from "./numbers.ts"; // for: invoicing, quiz
+export { now } from "./dates.ts"; // for: booking site, habit tracker
+export { today } from "./dates.ts"; // for: booking site, habit tracker
+export { localDate } from "./dates.ts"; // for: booking site, habit tracker
+export { localTime } from "./dates.ts"; // for: booking site, habit tracker
+export { zonedTime } from "./dates.ts"; // for: booking site, habit tracker
+export { addMinutes } from "./dates.ts"; // for: booking site, habit tracker
+export { addHours } from "./dates.ts"; // for: booking site, habit tracker
+export { addDays } from "./dates.ts"; // for: booking site, habit tracker
+export { addMonths } from "./dates.ts"; // for: booking site, habit tracker
+export { addYears } from "./dates.ts"; // for: booking site, habit tracker
+export { daysBetween } from "./dates.ts"; // for: booking site, habit tracker
+export { minutesBetween } from "./dates.ts"; // for: booking site, habit tracker
+export { age } from "./dates.ts"; // for: booking site, habit tracker
+export { startOfWeek } from "./dates.ts"; // for: booking site, habit tracker
+export { endOfWeek } from "./dates.ts"; // for: booking site, habit tracker
+export { startOfMonth } from "./dates.ts"; // for: booking site, habit tracker
+export { endOfMonth } from "./dates.ts"; // for: booking site, habit tracker
+export { startOfQuarter } from "./dates.ts"; // for: booking site, habit tracker
+export { startOfYear } from "./dates.ts"; // for: booking site, habit tracker
+export { endOfYear } from "./dates.ts"; // for: booking site, habit tracker
+export { weekday } from "./dates.ts"; // for: booking site, habit tracker
+export { dateRange } from "./dates.ts"; // for: booking site, habit tracker
+export type { Look } from "./format.ts"; // for: website, invoicing
+export type { For } from "./format.ts"; // for: website, invoicing
+export { formatDate } from "./format.ts"; // for: website, invoicing
+export { formatTime } from "./format.ts"; // for: website, invoicing
+export { formatDateTime } from "./format.ts"; // for: website, invoicing
+export { formatDateRange } from "./format.ts"; // for: website, invoicing
+export { timeAgo } from "./format.ts"; // for: website, invoicing
+export { formatDuration } from "./format.ts"; // for: website, invoicing
+export { formatNumber } from "./format.ts"; // for: website, invoicing
+export { formatMoney } from "./format.ts"; // for: website, invoicing
+export { formatPercent } from "./format.ts"; // for: website, invoicing
+export { formatBytes } from "./format.ts"; // for: website, invoicing
+export { formatList } from "./format.ts"; // for: website, invoicing
+export { pluralize } from "./format.ts"; // for: website, invoicing
+export { capitalize } from "./words.ts"; // for: website, notebook
+export { slugify } from "./words.ts"; // for: website, notebook
+export { truncate } from "./words.ts"; // for: website, notebook
+export { collapseWhitespace } from "./words.ts"; // for: website, notebook
+export { removeAccents } from "./words.ts"; // for: website, notebook
+export { initials } from "./words.ts"; // for: website, notebook
+export { escapeHtml } from "./words.ts"; // for: website, notebook
+export { randomKey } from "./keys.ts"; // for: event, support desk
+export { randomCode } from "./keys.ts"; // for: event, support desk
+export { sha256 } from "./keys.ts"; // for: event, support desk
+export { sign } from "./keys.ts"; // for: event, support desk
+export { verify } from "./keys.ts"; // for: event, support desk
+export { safeEqual } from "./keys.ts"; // for: event, support desk
+export { sleep } from "./requests.ts"; // for: automation, internal tool
+export type { RetryOptions } from "./requests.ts"; // for: automation, internal tool
+export { retry } from "./requests.ts"; // for: automation, internal tool
+export { mapLimit } from "./requests.ts"; // for: automation, internal tool
+export type { MemoizeOptions } from "./requests.ts"; // for: automation, internal tool
+export { memoize } from "./requests.ts"; // for: automation, internal tool
+export { debounce } from "./requests.ts"; // for: automation, internal tool
+export { withQuery } from "./requests.ts"; // for: automation, internal tool
+export type { FetchJsonOptions } from "./requests.ts"; // for: automation, internal tool
+export { fetchJson } from "./requests.ts"; // for: automation, internal tool
+export { downloadText } from "./requests.ts"; // for: automation, internal tool
+export { setReader } from "./here.ts"; // for: website, chatbot
+export type { Reader } from "./here.ts"; // for: website, chatbot
