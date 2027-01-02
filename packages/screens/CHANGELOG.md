@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.46.2
+
+- DarkModePicker also changes styles of a project in a built project (#82)
+
 ## 0.46.1
 
 - Colors of a project that are written with light-dark() follow DarkModePicker too (#81)
