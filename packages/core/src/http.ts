@@ -518,6 +518,12 @@ const onlyHere = async (c: Here, next: () => Promise<void>): Promise<Response | 
   return next();
 };
 
+/** The newest calls. Those that failed stay longer, or a busy project pushes them out of sight. */
+const lately = (machine: Machine): Promise<Call[]> =>
+  machine.rows(`with own as (select id, status from sawhorse.every_call where parent is null order by id desc limit 2000)
+    select * from sawhorse.every_call where id in (select id from own order by id desc limit 50)
+      or id in (select id from own where status = 'failed' order by id desc limit 20) order by id desc`);
+
 /** The window. It shows everybody's calls, so it answers only on one's own computer. */
 function addWindow(app: Hono<Env>, machine: Machine, project: () => Project): void {
   app.get("/_dev/all", async (c) => {
@@ -525,7 +531,7 @@ function addWindow(app: Hono<Env>, machine: Machine, project: () => Project): vo
     return c.json({
       ...about,
       things: things.map(({ made: _made, ...told }) => told),
-      calls: (await machine.list({ limit: 50 })).map(shown),
+      calls: (await lately(machine)).map(shown),
     });
   });
   app.get("/_dev/calls/:id", async (c) =>

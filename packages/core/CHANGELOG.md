@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.64.1
+
+- the window at /_dev keeps calls that failed in sight, also when much happens after them (#106)
+
 ## 0.64.0
 
 - many records at once with createMany and putMany, all of them or none (#105)

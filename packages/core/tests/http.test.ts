@@ -160,6 +160,15 @@ test("another site can't start anything, a tool has no address and the window is
   );
 });
 
+test("the window keeps what failed in sight when much happens after it", async () => {
+  await send("/api/actions/lend", { to: "nobody" });
+  for (let n = 0; n < 51; n++) await send("/api/actions/double", { n });
+  const seen = await home.request("/_dev/all", { headers: { host: "localhost" } });
+  const { calls } = (await seen.json()) as { calls: Call[] };
+  expect(calls.filter(({ status }) => status === "done")).toHaveLength(50);
+  expect(calls.at(-1)).toMatchObject({ name: "lend", status: "failed" });
+});
+
 test("a page lists what is one's own, hears when it changes, and can't write by itself", async () => {
   const line = await live.request("/api/live?of=thought", { headers: ana });
   const reader = line.body!.pipeThrough(new TextDecoderStream()).getReader();
