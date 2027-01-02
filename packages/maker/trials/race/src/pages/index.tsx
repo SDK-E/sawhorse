@@ -1,17 +1,34 @@
-import { Button, Page, useAction, useList } from "sawhorse/react";
+import { Microphone, ReadAloud } from "@sdk-e/sawhorse-voice/react";
+import { useState } from "react";
+import { formatDateTime, pluralize, sortBy, sumBy, timeAgo } from "sawhorse/helpers";
+import { Button, Page, useAction, useCopy, useList, useLocalStorage, useRecord } from "sawhorse/react";
 import { begin, typed } from "../actions/race.ts";
-import { runner } from "../models/race.ts";
+import { race, runner } from "../models/race.ts";
 
-/** Changes for everybody who looks on, without signing in. */
+/** Changes for everybody who looks on, without signing in. Hours are those of whoever reads. */
 export default function Race() {
   const { rows } = useList(runner);
+  const last = useRecord(race, {});
   const start = useAction(begin);
   const type = useAction(typed);
+  const { copied, copy } = useCopy();
+  const [order, setOrder] = useLocalStorage<"name" | "-typed">("order", "-typed");
+  const [said, setSaid] = useState("Nobody has said anything yet.");
   return (
     <Page title="Race">
       <Button onPress={() => void start.run()}>Begin</Button>
       <Button href="/map">Where there is water</Button>
-      {rows.map((one) => (
+      <Button onPress={() => setOrder(order === "name" ? "-typed" : "name")}>Another order</Button>
+      <Button onPress={() => void copy(location.href)}>{copied ? "Copied" : "Copy the address"}</Button>
+      <Microphone onText={setSaid} />
+      <ReadAloud text={said} />
+      {last && (
+        <p>
+          {formatDateTime(last.created)}, {timeAgo(last.created)}:{" "}
+          {pluralize(sumBy(rows, "typed"), "{0} letter", "{0} letters")}
+        </p>
+      )}
+      {sortBy(rows, order).map((one) => (
         <p key={one.id}>
           {one.name} {one.typed}{" "}
           <Button onPress={() => void type.run({ runner: one.id, typed: one.typed + 1 })}>+</Button>

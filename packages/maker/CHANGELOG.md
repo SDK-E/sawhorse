@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.25.0
+
+- a trial with helpers and a voice (#37)
+
 ## 0.24.0
 
 - a part with very many names keeps a list of its own (#36)
