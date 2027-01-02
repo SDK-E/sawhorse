@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.67.0
+
+- secret: true on an action, whose input and answer are given once and not kept (#110)
+
 ## 0.66.0
 
 - a record may ask in its own name: by on an action, and the rule key: (#109)

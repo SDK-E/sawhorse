@@ -530,6 +530,14 @@ end $do$`,
 do $do$ begin
   execute replace(pg_get_functiondef('sawhorse.roles(text, text)'::regprocedure), 'select case when who is null', 'select case when who like ''record:%'' then sawhorse.key_roles(who, agent) when who is null');
 end $do$`,
+  // What goes into an action with "secret" and comes out of it, with all it did on the way: erased when it was given, or an hour after the last that may still need it.
+  `create table sawhorse.unkept (call bigint primary key);
+create function sawhorse.unkeep(which bigint default null) returns void language sql as $$
+  with recursive over as (delete from sawhorse.unkept u using sawhorse.every_call c where c.id = u.call and c.ended is not null and (u.call = which or which is null and not exists (
+      with recursive up as (select k.parent, k.ended from sawhorse.every_call k where k.id = u.call union all select k.parent, k.ended from sawhorse.every_call k join up on k.id = up.parent)
+      select from up where ended is null or ended > now() - interval '1 hour')) returning u.call as id),
+    tree as (select id from over union all select c.id from sawhorse.call c join tree on c.parent = tree.id)
+  update sawhorse.call set input = null, output = case when status = 'done' then '{"secret": true}'::jsonb else output end where id in (select id from tree) $$;`,
 ];
 
 /** The role the project's own code runs as. Roles belong to the whole server, so each database has one of its own; one that is there already keeps its first. */

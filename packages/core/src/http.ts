@@ -189,9 +189,17 @@ function addThings(app: Hono<Env>, options: ServerOptions): void {
     if (call.status !== "failed") return call;
     throw errorOf(call);
   };
-  app.post("/api/actions/:name", async (c) =>
-    c.json(shown(await ended((await start(c, find("action", c.req.param("name")))).id))),
-  );
+  app.post("/api/actions/:name", async (c) => {
+    const action = find("action", c.req.param("name"));
+    const call = await ended((await start(c, action)).id);
+    if (!action.secret || call.status !== "done") return c.json(shown(call));
+    if (!(await machine.rows("select from sawhorse.unkept where call = $1", [call.id])).length)
+      throw new SawhorseError("secret.given", "The answer was given once, and isn't kept.", {
+        status: 410,
+      });
+    await machine.rows("select sawhorse.unkeep($1)", [call.id]);
+    return c.json(shown(call));
+  });
   app.get("/api/actions/:name", async (c) => {
     const action = find("action", c.req.param("name"));
     if (action.effect !== "read")

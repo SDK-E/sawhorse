@@ -34,6 +34,7 @@ const GONE = `with gone as (delete from sawhorse.call_old where ended < now() - 
 /** Calls that ended a month ago go to a second table, so the first stays small. Those older than `keep` go for good. */
 async function tidy({ pool, keep }: Pick<Options, "pool" | "keep">): Promise<void> {
   while ((await pool.query("select sawhorse.tidy() as moved")).rows[0].moved > 0);
+  await pool.query("select sawhorse.unkeep()");
   if (keep) await pool.query(GONE, [keep]);
 }
 
@@ -131,6 +132,13 @@ function saveFor(call: Call, action: Action | undefined, find: Options["find"], 
   return new Save(around.pool, call, isWhole(call.agent, find), most);
 }
 
+/** What is put down before it runs: when it is due next, and that nothing of it is to be kept. */
+async function before(pool: Options["pool"], action: Action, { id, key }: Call): Promise<void> {
+  await plan(pool, action, key);
+  if (action.secret)
+    await pool.query("insert into sawhorse.unkept values ($1) on conflict do nothing", [id]);
+}
+
 /** The one road of everything that happens. */
 async function perform(
   call: Taken,
@@ -154,7 +162,7 @@ async function perform(
   };
   try {
     if (!action) throw new SawhorseError("not_found", `Nothing here is called ${call.name}.`);
-    await plan(around.pool, action, call.key);
+    await before(around.pool, action, call);
     if (await isAtWork(around.pool, call, action)) return void (await finish("done"));
     const no = await refusal(call, action, context, around.pool);
     save.whole ||= isBeyond(call, action);

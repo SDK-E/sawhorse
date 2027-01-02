@@ -44,6 +44,8 @@ export interface ActionOptions<I, O, G = unknown> {
   leaves?: (input: I, answer: string) => boolean;
   /** What it gives back was written by strangers: a mail, a page of the web. An agent that read it asks a person before anything leaves. */
   untrusted?: boolean;
+  /** What goes in and comes back isn't kept: whoever asked gets the answer once, and it is erased. That it ran, when and for whom stays written down. For a password, a key, a code. */
+  secret?: boolean;
   /** How often one person may ask for it, a guest: one address. Agents and other actions inside aren't counted. */
   limit?: Now<Limit | undefined>;
   /** How often it is tried again when it throws. */
