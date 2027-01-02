@@ -19,7 +19,14 @@ import { partFor } from "./nested.tsx";
 
 export interface ActionFormProps {
   /** What it does, and what it must know for that. A workflow goes on after the form is sent. */
-  action: { name: string; kind?: string; title?: string; fields?: readonly FieldInfo[] };
+  action: {
+    name: string;
+    kind?: string;
+    title?: string;
+    fields?: readonly FieldInfo[];
+    /** Of one that removes: what else goes, because it belongs to it. */
+    along?: readonly string[];
+  };
   /** What stands in the fields at first: a whole record will do. A name in `hidden` is not shown, and sent as the page knows it at the press. */
   values?: object;
   hidden?: readonly string[];
@@ -80,6 +87,13 @@ const emptied = (fields: readonly FieldInfo[], values: Filled, given: Filled) =>
       .map(({ name }) => [name, isEmpty(given[name]) ? undefined : null]),
   );
 
+/** Before something is removed, one reads what goes with it. */
+function Along({ along = [] }: ActionFormProps["action"]) {
+  const { alongGo } = useTheme().strings;
+  const names = along.map(useSay()).join(", ");
+  return names && <p>{`${alongGo} ${names}.`}</p>;
+}
+
 /** A form made from an action. It sends it, and says beside each field what the server refused. */
 export function ActionForm(props: ActionFormProps) {
   const { action, hidden = [], onDone, to } = props;
@@ -116,6 +130,7 @@ export function ActionForm(props: ActionFormProps) {
             onChange={(value) => setValues((before) => ({ ...before, [field.name]: value }))}
           />
         ))}
+        <Along {...action} />
         <Button
           type="submit"
           variant={props.variant}

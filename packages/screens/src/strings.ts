@@ -40,6 +40,7 @@ export const english = {
   line: (at: number): string => `Line ${at}`,
   addLine: "Add a line",
   takeOut: "Take out",
+  alongGo: "What belongs to it goes too:",
   moveUp: "Move up",
   mayBeDone: "It may have happened already. Do it again?",
   strangers:

@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.51.0
+
+- before something is removed the form says what goes along with it, and code in texts has a frame (#88)
+
 ## 0.50.0
 
 - dates and numbers are written as where the reader lives, and the menu of the window at /_dev stays in sight (#87)

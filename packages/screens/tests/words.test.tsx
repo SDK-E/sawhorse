@@ -461,3 +461,10 @@ test("what is refused stands at its field, and at the button when nobody sees th
   });
   expect(errorsOf(refused(), [name])).toEqual({ "": "Look again." });
 });
+
+const removal = (along: string[]) =>
+  read(<ActionForm action={{ name: "remove-garden", fields: [], along }} />);
+test("before something is removed, one reads what goes along with it", () => {
+  expect(removal(["Bed", "Plant"])).toBe("What belongs to it goes too: Bed, Plant. Remove garden");
+  expect(removal([])).toBe("Remove garden");
+});

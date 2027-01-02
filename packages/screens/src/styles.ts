@@ -243,10 +243,6 @@ export const styles = `
   padding-inline-start: 1.4em;
   list-style: revert;
 }
-.s-words :is(pre, table) {
-  display: block;
-  overflow-x: auto;
-}
 .s-words :is(td, th) {
   padding: 6px 16px 6px 0;
   text-align: start;
@@ -740,12 +736,12 @@ export const styles = `
   margin-bottom: -0.4em;
   font-size: 1em;
 }
-.s-answer :is(table, pre) {
+:is(.s-words, .s-answer) :is(table, pre) {
   display: block;
   border-collapse: collapse;
   overflow-x: auto;
 }
-.s-answer pre {
+:is(.s-words, .s-answer) pre {
   padding: 12px 14px;
   border-radius: var(--s-field-radius);
   background: color-mix(in srgb, var(--s-text-color) 10%, transparent);
