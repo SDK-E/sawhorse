@@ -1,3 +1,4 @@
+import { SawhorseError } from "@sdk-e/sawhorse-core";
 import type { Told } from "./models.ts";
 import { inner, wordsFor, type Words, type Here, type Mail, type Telling } from "./options.ts";
 
@@ -33,11 +34,18 @@ export function mailOf({ url }: Here, words: Words, told: Told, to: string, key:
   };
 }
 
+const NO_SERVER =
+  "No mail leaves, so nobody can sign in: smtp() got no address. Put SMTP_URL where the other settings are: smtps://user:password@mail.example.";
 /** Mails over any mail server: `smtp("smtps://user:password@mail.example")`. */
-export function smtp(address: string): (mail: Mail & { from: string }) => Promise<void> {
-  const open = async () => (await import("nodemailer")).createTransport(address);
+export function smtp(address: string) {
+  const open = async () => {
+    if (!address) throw new SawhorseError("not_configured", NO_SERVER);
+    return (await import("nodemailer")).createTransport(address);
+  };
   let post: ReturnType<typeof open> | undefined;
-  return async (mail) => void (await (await (post ??= open())).sendMail(mail));
+  const send = async (mail: Mail & { from: string }): Promise<void> =>
+    void (await (await (post ??= open())).sendMail(mail));
+  return Object.assign(send, { missing: address ? undefined : NO_SERVER });
 }
 
 const newKeys = async () => (await import("web-push")).generateVAPIDKeys();

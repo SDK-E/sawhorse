@@ -1,5 +1,9 @@
 # What changed in messages
 
+## 0.10.3
+
+- A mail server without an address says what is missing (#24)
+
 ## 0.10.2
 
 - the inbox writes its hours in the reader's own time zone, without an error in the browser (#23)

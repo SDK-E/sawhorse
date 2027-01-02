@@ -182,6 +182,13 @@ test("a real mail goes over SMTP with its keys", async () => {
   expect(got).toContain("List-Unsubscribe-Post: List-Unsubscribe=One-Click");
   expect(got!.split("\r\n\r\n")[0]).not.toMatch(/^Bcc:/m);
   server.close();
+  // Without an address it says so, and no mail is lost in silence.
+  const mail = { to: "ana@example.test", from: "a@example.test", subject: "Hi", text: "Hi" };
+  expect([post.missing, smtp("").missing]).toEqual([
+    undefined,
+    expect.stringContaining("SMTP_URL"),
+  ]);
+  await expect(smtp("")(mail)).rejects.toThrow("got no address");
 });
 
 test("while one builds, everything is shown and nothing leaves", async () => {
