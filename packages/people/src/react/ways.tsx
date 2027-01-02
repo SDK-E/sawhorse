@@ -10,6 +10,8 @@ export interface Ways {
   mail: boolean;
   providers: string[];
   passkeys: boolean;
+  /** Who has no name yet is asked for one. */
+  names?: boolean;
   /** Companies may sign in with their own login. */
   companies?: boolean;
 }
@@ -26,6 +28,7 @@ export const param = (name: string): string | null =>
 /** Why somebody came back here from another login without being signed in, by what its address says. */
 const WHY: Record<string, string> = {
   COMPANY_LOGIN_ONLY: "Your company wants you to sign in with its own login.",
+  NOT_IN: "This address may not come in here. Ask whoever runs it.",
   NOT_THEIR_ADDRESS: "This address doesn't belong to the company whose login was used.",
   access_denied: "You didn't go on there. Try it again, or another way.",
 };

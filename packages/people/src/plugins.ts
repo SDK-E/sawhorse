@@ -2,6 +2,7 @@ import { SawhorseError } from "@sdk-e/sawhorse-core";
 import { admin } from "better-auth/plugins/admin";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import type { PeopleOptions, Plugins } from "./auth.ts";
+import { mayCome } from "./only.ts";
 import { hasPasskeys, limitsOf, type AuthConfig } from "./config.ts";
 
 /** A name in a mail is a name, and not a letter of its own. */
@@ -13,6 +14,17 @@ const sizeOf = (auth: AuthConfig) => {
   return { membershipLimit: members, invitationLimit: invitations };
 };
 
+type Words = readonly [subject: string, text: string];
+const codeFor = (name: string, otp: string): Words => [
+  `${otp} is your code for ${name}`,
+  `Your code for ${name} is ${otp}. It works for 5 minutes. If you didn't ask for it, do nothing.`,
+];
+/** Who may not come in reads it in the mail. The page says the same to everybody, or strangers could find out who is in. */
+const notIn = (name: string): Words => [
+  `You can't sign in to ${name} with this address`,
+  `This address may not come in to ${name}. Take the one they know you by, or ask whoever runs it. If you didn't try to sign in, do nothing.`,
+];
+
 /** The plugins of Better Auth that this project uses. The others aren't even loaded. */
 export async function pluginsOf(given: PeopleOptions): Promise<Plugins> {
   const { name, auth = {}, mail, dev = false, say = (text) => text } = given;
@@ -23,13 +35,10 @@ export async function pluginsOf(given: PeopleOptions): Promise<Plugins> {
   const code = emailOTP({
     storeOTP: "hashed",
     rateLimit: { window: 60, max: 20 },
-    sendVerificationOTP: ({ email, otp }, asked) =>
-      send(
-        email,
-        `${otp} is your code for ${name}`,
-        `Your code for ${name} is ${otp}. It works for 5 minutes. If you didn't ask for it, do nothing.`,
-        asked?.request?.headers,
-      ),
+    sendVerificationOTP: async ({ email, otp }, asked) => {
+      const words = (await mayCome(given.machine, auth, email)) ? codeFor(name, otp) : notIn(name);
+      await send(email, ...words, asked?.request?.headers);
+    },
   });
   const found: Plugins = [
     code,

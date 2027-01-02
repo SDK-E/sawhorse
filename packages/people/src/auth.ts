@@ -7,6 +7,7 @@ import { getMigrations } from "better-auth/db/migration";
 import { PostgresDialect } from "kysely";
 import type { PoolClient } from "pg";
 import { limitsOf, providersOf, type AuthConfig, type SendMail } from "./config.ts";
+import { mayCome, mayStay, NOT_IN } from "./only.ts";
 import { pluginsOf } from "./plugins.ts";
 import { END_OLD_SESSION, SETUP, followText, LAST_ORGANIZATION, COUNT_MAIL } from "./tables.ts";
 
@@ -38,10 +39,16 @@ const withoutTokens = async <T extends object>(account: T) => ({
   data: { ...account, accessToken: null, refreshToken: null, idToken: null },
 });
 
+function mustBe(isIn: boolean): void {
+  if (!isIn) throw new APIError("FORBIDDEN", { message: NOT_IN, code: "NOT_IN" });
+}
+
 /** Changes or refuses rows of Better Auth before they are stored. */
-function hooksOf(machine: Machine, { roles = {}, organizations }: AuthConfig): Hooks {
+function hooksOf(machine: Machine, auth: AuthConfig): Hooks {
+  const { roles = {}, organizations } = auth;
   // Without a proved address there is no account: else somebody could open one with another person's address and wait for them in it.
   const newUser = async (user: { email: string; emailVerified: boolean }) => {
+    mustBe(await mayCome(machine, auth, user.email));
     const isTheirs = (role: string) => roles[role]!.some((one) => one.toLowerCase() === user.email);
     const role = ["user", ...Object.keys(roles).filter(isTheirs)].join(",");
     return user.emailVerified && { data: { role } };
@@ -51,6 +58,7 @@ function hooksOf(machine: Machine, { roles = {}, organizations }: AuthConfig): H
     { userId }: { userId: string },
     asked: GenericEndpointContext | null,
   ) => {
+    mustBe(await mayStay(machine, auth, userId));
     const { authCookies, secret } = asked?.context ?? {};
     const token =
       authCookies && (await asked!.getSignedCookie(authCookies.sessionToken.name, secret!));

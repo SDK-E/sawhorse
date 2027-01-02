@@ -62,8 +62,13 @@ function SignedIn({ name, email }: User) {
   );
 }
 
-const ADDRESS = { type: "email", autoComplete: "email" } as const;
-const CODE = { inputMode: "numeric", autoComplete: "one-time-code" } as const;
+/** What is asked, one after the other. */
+const STEPS = {
+  address: [{ type: "email", autoComplete: "email" }, "Your mail address", "Send me a code"],
+  code: [{ inputMode: "numeric", autoComplete: "one-time-code" }, "The code we sent to", "Sign in"],
+  /** Without it others read the mail address. It may be left empty. */
+  name: [{ autoComplete: "name" }, "What others call you", "Go on"],
+} as const;
 
 interface SignInWaysProps extends Ways {
   /** The address, when we know who has to sign in. */
@@ -75,6 +80,7 @@ export function SignInWays({
   mail,
   providers,
   passkeys,
+  names = false,
   companies = false,
   known,
   done,
@@ -86,7 +92,7 @@ export function SignInWays({
   return (
     <>
       {!mail && error && <Text strong>{error}</Text>}
-      {mail && <ByMail {...{ known, done, companies, error, loading, attempt }} />}
+      {mail && <ByMail {...{ known, done, names, companies, error, loading, attempt }} />}
       {can && (
         <Quiet says={say("Use a passkey")} does={attempt(() => signInByPasskey().then(done))} />
       )}
@@ -102,45 +108,51 @@ export function SignInWays({
   );
 }
 
-type ByMailProps = Pick<SignInWaysProps, "known" | "done" | "companies"> &
+type ByMailProps = Pick<SignInWaysProps, "known" | "done" | "names" | "companies"> &
   ReturnType<typeof useAttempt>;
-function ByMail({ known = "", done, companies, error, loading, attempt }: ByMailProps) {
+function ByMail({ known = "", done, names, companies, error, loading, attempt }: ByMailProps) {
   const say = useSay();
   const [typed, setTyped] = useState(known);
   const [email, setEmail] = useState("");
+  const [step, setStep] = useState<keyof typeof STEPS>("address");
+  const go = (to: keyof typeof STEPS) => {
+    setStep(to);
+    setTyped(to === "address" ? known : "");
+  };
   const next = async () => {
-    if (email) return account("sign-in/email-otp", { email, otp: typed.trim() }).then(done);
+    const said = typed.trim();
+    if (step === "name" && said) await account("update-user", { name: said });
+    if (step === "name") return done();
+    if (step === "code") {
+      const { user } = await account<{ user: User }>("sign-in/email-otp", { email, otp: said });
+      return names && !user.name ? go("name") : done();
+    }
     if (companies && (await goToCompany(typed))) return;
     await account("email-otp/send-verification-otp", { email: typed, type: "sign-in" });
     setEmail(typed);
-    setTyped("");
+    go("code");
   };
+  const [look, label, button] = STEPS[step];
   return (
     <form onSubmit={(event) => void attempt(next)(event)}>
       <Column>
-        {known && !email ? (
+        {known && step === "address" ? (
           <Text>{error ?? known}</Text>
         ) : (
           <TextField
-            key={email}
-            {...(email ? CODE : ADDRESS)}
-            label={say(email ? `The code we sent to ${email}` : "Your mail address")}
+            key={step}
+            {...look}
+            label={say(step === "code" ? `${label} ${email}` : label)}
             value={typed}
             onChange={setTyped}
             error={error ?? undefined}
           />
         )}
         <Button type="submit" loading={loading}>
-          {say(email ? "Sign in" : "Send me a code")}
+          {say(button)}
         </Button>
-        {email && (
-          <Quiet
-            says={say("Another address, or a new code")}
-            does={() => {
-              setEmail("");
-              setTyped(known);
-            }}
-          />
+        {step === "code" && (
+          <Quiet says={say("Another address, or a new code")} does={() => go("address")} />
         )}
       </Column>
     </form>

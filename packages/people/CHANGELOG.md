@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.21.0
+
+- auth.only says who may sign in, and auth.names asks newcomers for a name (#36)
+
 ## 0.20.1
 
 - The sign-in page is drawn once after a refusal (#35)

@@ -1,9 +1,10 @@
 import { createHash, randomUUID } from "node:crypto";
-import { SawhorseError, type Machine } from "@sdk-e/sawhorse-core";
+import { SawhorseError } from "@sdk-e/sawhorse-core";
 import { mustBeFresh, type Sender } from "@sdk-e/sawhorse-core/http";
 import type { Auth, PeopleOptions } from "./auth.ts";
 import { providersOf, waysOf } from "./config.ts";
 import { copyOf, forgetMe, FRESH_ONLY } from "./mine.ts";
+import { mayCome, mayStay, NOT_IN } from "./only.ts";
 import { WHO_IS, followText, whoText } from "./tables.ts";
 import { asValues, type Person, type Whom } from "./who.ts";
 
@@ -68,9 +69,11 @@ function guestCookie(request: Request, value: string, age: number): string {
   return `guest=${value}; Max-Age=${age}; Path=/; HttpOnly; SameSite=Lax${secure}`;
 }
 
-async function byKey(auth: Auth, given: string): Promise<Asked> {
+async function byKey(options: PeopleOptions, auth: Auth, given: string): Promise<Asked> {
   const { key } = await (auth.api as unknown as Keys).verifyApiKey({ body: { key: given } });
   if (!key) throw new SawhorseError("unauthenticated", "This key isn't good, or not any more.");
+  if (!(await mayStay(options.machine, options.auth ?? {}, key.referenceId)))
+    throw new SawhorseError("unauthenticated", NOT_IN);
   const { actions = [], organization } = key.metadata ?? {};
   const who = organization ? `${key.referenceId}@${organization}` : key.referenceId;
   return { who, agent: `key:${key.id}`, actions, cookies: [] };
@@ -123,13 +126,17 @@ const isClosed = ({ auth, dev }: PeopleOptions, { url }: Request): boolean =>
 
 /** Reads who is signed in with this browser. */
 const sessionReader =
-  (machine: Machine, authFor: (request: Request) => Promise<Auth>) =>
+  ({ machine, auth = {} }: PeopleOptions, authFor: (request: Request) => Promise<Auth>) =>
   async (request: Request): Promise<Found> => {
     if (!request.headers.get("cookie")?.includes("sawhorse.session_token=")) return { cookies: [] };
     const asked = { headers: request.headers, returnHeaders: true } as const;
-    const { headers, response } = await (await authFor(request)).api.getSession(asked);
+    const { api } = await authFor(request);
+    const { headers, response } = await api.getSession(asked);
     const cookies = headers.getSetCookie();
     if (!response) return { cookies };
+    // Whoever was taken off the list is signed out, or Better Auth itself would still answer them.
+    if (!(await mayCome(machine, auth, response.user.email)))
+      return { cookies: (await api.signOut(asked)).headers.getSetCookie() };
     const { id, createdAt, ...session }: Session = response.session;
     const { userId, activeOrganizationId, impersonatedBy } = session;
     const at = [`${userId}@${activeOrganizationId}`, impersonatedBy && `person:${impersonatedBy}`];
@@ -139,6 +146,23 @@ const sessionReader =
     return { ...me, user: { ...response.user, roles }, session: id, since, cookies };
   };
 
+/** Who sent this from a browser. A guest who signs in keeps what they did. */
+async function byCookie(options: PeopleOptions, found: Found, request: Request): Promise<Asked> {
+  const { cookies, who, agent, since } = found;
+  const cookie = GUEST.exec(request.headers.get("cookie") ?? "")?.[1];
+  if (!who) {
+    if (isClosed(options, request)) throw new SawhorseError("unauthenticated", "Sign in first.");
+    const mine = cookie ?? randomUUID();
+    if (!cookie) cookies.push(guestCookie(request, mine, 31_536_000));
+    return { who: guestOf(mine), cookies };
+  }
+  if (cookie) {
+    await options.machine.become(guestOf(cookie), who);
+    cookies.push(guestCookie(request, "", 0));
+  }
+  return { who, agent, since, cookies };
+}
+
 /** Signing in for one project. Its tables are in the machine's database. */
 export async function createPeople(options: PeopleOptions): Promise<People> {
   const { machine, auth: config = {}, mail, dev = false } = options;
@@ -147,24 +171,7 @@ export async function createPeople(options: PeopleOptions): Promise<People> {
   const authFor = await lazyAuth(options);
   const find = (whom: Whom) => machine.rows<Person>(WHO_IS, asValues(whom));
 
-  const sessionOf = sessionReader(machine, authFor);
-
-  async function byCookie(request: Request): Promise<Asked> {
-    const { cookies, who, agent, since } = await sessionOf(request);
-    const cookie = GUEST.exec(request.headers.get("cookie") ?? "")?.[1];
-    if (!who) {
-      if (isClosed(options, request)) throw new SawhorseError("unauthenticated", "Sign in first.");
-      const mine = cookie ?? randomUUID();
-      if (!cookie) cookies.push(guestCookie(request, mine, 31_536_000));
-      return { who: guestOf(mine), cookies };
-    }
-    if (cookie) {
-      await machine.become(guestOf(cookie), who);
-      cookies.push(guestCookie(request, "", 0));
-    }
-    return { who, agent, since, cookies };
-  }
-
+  const sessionOf = sessionReader(options, authFor);
   async function ours(request: Request, path: string): Promise<Response | undefined> {
     if (path !== "ways" && !FRESH_ONLY.test(path)) return undefined;
     const { user = null, session, who = "", since } = await sessionOf(request);
@@ -181,12 +188,15 @@ export async function createPeople(options: PeopleOptions): Promise<People> {
     having: async (role, of) => (await find({ role, of })).map(({ id }) => id),
     async handler(request) {
       const own = await ours(request, publicUrl(request).pathname.replace("/api/auth/", ""));
+      if (config.only && !own) await sessionOf(request);
       const inTheirs = (text: string) => options.say?.(text, request.headers) ?? text;
       return own ?? inOneForm(await (await authFor(request)).handler(asSent(request)), inTheirs);
     },
     async whoAsks(request) {
       const key = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
-      return key && config.apiKeys ? byKey(await authFor(request), key) : byCookie(request);
+      return key && config.apiKeys
+        ? byKey(options, await authFor(request), key)
+        : byCookie(options, await sessionOf(request), request);
     },
   };
 }
