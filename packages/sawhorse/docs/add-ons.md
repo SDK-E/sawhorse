@@ -74,10 +74,12 @@ What `begin` gives back, all of it optional:
 |                            |                                                                                                                                                                                                                                         |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `things`                   | models, actions, tools, jobs, listeners, workflows, webhooks: as they would lie in the folders. Give their names a beginning of yours, `map-place`, so that they don't meet those of a project                                          |
-| `answer(request, whoAsks)` | answers `/api/<name>` and all below it, for every method, with the body unread. Nothing was asked before: no cookie, no key. `await whoAsks()` gives `{ who }`, a guest as `"guest:…"`, and throws when guests may not come in. Give nothing back, and the project answers as if you weren't there: for an address of the project that you only look at first |
+| `answer(request, whoAsks)` | answers `/api/<name>` and all below it, for every method, with the body unread. Nothing was asked before: no cookie, no key. `await whoAsks()` gives `{ who }`, a guest as `"guest:…"`, and throws when guests may not come in. It refuses the key of a program, see below. Give nothing back, and the project answers as if you weren't there: for an address of the project that you only look at first |
 | `serves`                   | where it answers too, outside of `/api/<name>`: `["/robots.txt", "/maps/:place"]` |
 | `ready()`                  | runs when the tables are there                                                                                                                                                                                                          |
 | `end()`                    | runs before the program stops, to send what is left. It has three seconds |
+
+**Keys of programs.** A person makes a key for some things only, so your address is closed to keys until you say what one has to be for: `await whoAsks("list-place")` lets in a key that may read places. Take the name of a model with `list-` before it, or of an action: those are what a person can choose when they make a key. Several names: one of them is enough, and `actions` beside `who` says which the key has. People and guests come in as before.
 
 What it gets in `here`:
 

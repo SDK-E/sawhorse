@@ -12,6 +12,10 @@ export type FilesConfig = Partial<
   Pick<FilesOptions, "place" | "maxSize" | "maxPerPerson" | "limit">
 >;
 
+/** What the key of a program has to be for, to send a file or to read one. */
+const forKeys = ({ headers }: Request): string =>
+  headers.has("tus-resumable") ? "begin-upload" : "list-stored-file";
+
 /** Files are part of every project. They are added the way an add-on is. */
 export const storageOf = (root: string, { files = {} }: Config): AddOn => ({
   name: "files",
@@ -26,7 +30,7 @@ export const storageOf = (root: string, { files = {} }: Config): AddOn => ({
     });
     return {
       things: [...models, ...actions],
-      answer: async (request, whoAsks) => handler(request, await whoAsks()),
+      answer: async (request, whoAsks) => handler(request, await whoAsks(forKeys(request))),
       ready: guard,
     };
   },

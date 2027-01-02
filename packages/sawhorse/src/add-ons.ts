@@ -30,10 +30,10 @@ export interface Host extends Pick<People, "emailOf" | "having"> {
 export interface Addition {
   /** Models, actions, tools, jobs and so on, as they would lie in the folders. */
   things?: readonly (Action | Model)[];
-  /** Answers `/api/<name>` and all below it, before anything asks for a cookie or for JSON. `whoAsks` says who it is. Nothing: the project answers, as if it had not been asked. */
+  /** Answers `/api/<name>` and all below it, before anything asks for a cookie or for JSON. `whoAsks()` says who it is, and refuses the key of a program. One that may do what you name gets in: `whoAsks("list-note")`. Nothing: the project answers, as if it had not been asked. */
   answer?: (
     request: Request,
-    whoAsks: () => Promise<Sender>,
+    whoAsks: (...may: readonly string[]) => Promise<Sender>,
   ) => Promise<Response | undefined | void> | Response | undefined | void;
   /** Where it answers too, outside of `/api/<name>`: `["/robots.txt", "/maps/:place"]`. */
   serves?: readonly string[];
@@ -117,15 +117,26 @@ function safely({ frames = [], languages }: FullConfig): MiddlewareHandler {
   };
 }
 
+/** A key is made for some things only, and must not be the whole person at an address that says nothing of keys. It is told only of what the address names. */
+function within<A extends Sender>(asker: A, may: readonly string[]): A {
+  if (!asker.actions) return asker;
+  const actions = asker.actions.filter((one) => may.includes(one));
+  if (actions.length > 0) return { ...asker, actions };
+  const why = may.length > 0 ? `This key is not for ${may.join(" or ")}.` : NO_KEYS;
+  throw new SawhorseError("forbidden", why);
+}
+const NO_KEYS =
+  'No key of a program is taken here. Its address names what such a key has to be for: whoAsks("list-note").';
+
 /** Who asks is only looked up when the add-on wants to know, and a guest gets their cookie then. */
 const answering =
   (answer: NonNullable<Addition["answer"]>, people: People): Handler =>
   async ({ req }, next) => {
     let cookies: readonly string[] = [];
-    const said = await answer(req.raw, async () => {
+    const said = await answer(req.raw, async (...may) => {
       const asker = await people.whoAsks(req.raw);
       cookies = asker.cookies;
-      return asker;
+      return within(asker, may);
     });
     if (!said) return next(); // who asks is looked at again there
     const whole = new Response(said.body, said);
@@ -153,7 +164,8 @@ export async function withAddOns(
   let things = own;
   const url = urlOf(port);
   const about = { machine, name, url, show, shown: shownOf, things: () => things };
-  const here: Host = { ...people, ...about, pages: () => ownPages(paths(), config) };
+  const { emailOf, having } = people;
+  const here: Host = { emailOf, having, ...about, pages: () => ownPages(paths(), config) };
   const before = new Hono();
   const ready: Addition["ready"][] = [];
   const ends: Addition["end"][] = [];
