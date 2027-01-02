@@ -1,12 +1,34 @@
 import { subscribe, unsubscribe } from "node:diagnostics_channel";
-import { createStackParser, createTransport, Scope } from "@sentry/core";
+import {
+  createStackParser,
+  createTransport,
+  Scope,
+  type BaseTransportOptions,
+  type Event,
+} from "@sentry/core";
 import { nodeStackLineParser, ServerRuntimeClient } from "@sentry/core/server";
+import { hearPages } from "./in-browsers.ts";
+import { withoutWho } from "./private.ts";
 import type { Here } from "./telemetry.ts";
 
 const SOON = 2000;
 
-/** Sends every error nobody was meant to read, and the one that ends the program. Gives back how to stop. */
-export function sendErrors(dsn: string, { name, url }: Here): () => Promise<unknown> {
+const transport = (options: BaseTransportOptions) =>
+  createTransport(options, async ({ body }) => {
+    const answer = await fetch(options.url, { method: "POST", body: body as BodyInit });
+    await answer.body?.cancel();
+    const [later, limits] = ["retry-after", "x-sentry-rate-limits"].map((one) =>
+      answer.headers.get(one),
+    );
+    return {
+      statusCode: answer.status,
+      headers: { "retry-after": later ?? null, "x-sentry-rate-limits": limits ?? null },
+    };
+  });
+
+/** Sends every error nobody was meant to read, and the one that ends the program. Gives back how to stop, and what answers the pages that tell of theirs. */
+export function sendErrors(dsn: string, here: Here) {
+  const { name, url } = here;
   const { SENTRY_ENVIRONMENT: environment = "production", SENTRY_RELEASE: release } = process.env;
   const client = new ServerRuntimeClient({
     dsn,
@@ -17,26 +39,17 @@ export function sendErrors(dsn: string, { name, url }: Here): () => Promise<unkn
     runtime: { name: "node", version: process.version },
     serverName: new URL(url).host,
     stackParser: createStackParser(nodeStackLineParser()),
-    transport: (options) =>
-      createTransport(options, async ({ body }) => {
-        const answer = await fetch(options.url, { method: "POST", body: body as BodyInit });
-        await answer.body?.cancel();
-        const [later, limits] = ["retry-after", "x-sentry-rate-limits"].map((one) =>
-          answer.headers.get(one),
-        );
-        return {
-          statusCode: answer.status,
-          headers: { "retry-after": later ?? null, "x-sentry-rate-limits": limits ?? null },
-        };
-      }),
+    transport,
   });
   client.init();
-  const send = (error: unknown, where: string) => {
+  const scopeOf = (more: Event) => {
     const scope = new Scope();
     scope.setTag("project", name);
-    scope.addEventProcessor((event) => ({ ...event, transaction: where }));
-    client.captureException(error, {}, scope);
+    scope.addEventProcessor((event) => ({ ...withoutWho(event), ...more }));
+    return scope;
   };
+  const send = (error: unknown, where: string) =>
+    client.captureException(error, {}, scopeOf({ transaction: where }));
   const hear = (told: unknown) => {
     const { error, where } = told as { error: unknown; where: string };
     send(error, where);
@@ -49,9 +62,11 @@ export function sendErrors(dsn: string, { name, url }: Here): () => Promise<unkn
   };
   subscribe("sawhorse:error", hear);
   process.once("uncaughtException", last);
-  return () => {
+  const end = () => {
     unsubscribe("sawhorse:error", hear);
     process.off("uncaughtException", last);
     return Promise.resolve(client.close(SOON));
   };
+  const ofPage = scopeOf({ platform: "javascript", contexts: {} });
+  return { end, answer: hearPages(here, (event) => void client.captureEvent(event, {}, ofPage)) };
 }

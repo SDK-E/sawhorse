@@ -18,7 +18,7 @@ import { OTLPTraceExporter } from "@opentelemetry/exporter-trace-otlp-http";
 import { defaultResource, resourceFromAttributes } from "@opentelemetry/resources";
 import { MeterProvider, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { BatchSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
-import { routeOf } from "./routes.ts";
+import { routesOf } from "./routes.ts";
 import type { Here } from "./telemetry.ts";
 
 interface Asked {
@@ -87,15 +87,7 @@ export function sendMeasures({ name, url, pages }: Here): () => Promise<unknown>
 }
 
 const requestsOf = (pages: Here["pages"], scheme: string): Kind<Asked> => {
-  const routed = (path: string) => {
-    const all = pages();
-    const languages = [...new Set(all.flatMap((one) => one.languages))];
-    return routeOf(
-      path,
-      all.map((one) => one.path),
-      languages,
-    );
-  };
+  const routed = routesOf({ pages });
   return {
     channel: "sawhorse:request",
     measure: "http.server.request.duration",

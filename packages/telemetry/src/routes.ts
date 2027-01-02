@@ -1,9 +1,19 @@
+import type { Here } from "./telemetry.ts";
+
+/** Gives the name of an address by the pages the project has now. */
+export const routesOf =
+  ({ pages }: Pick<Here, "pages">) =>
+  (path: string): string => {
+    const all = pages();
+    const languages = [...new Set(all.flatMap((one) => one.languages))];
+    return routeOf(
+      path,
+      all.map((one) => one.path),
+      languages,
+    );
+  };
 /** Names that say nothing of anybody: `/orders/:id` instead of `/orders/4711`. What nobody knows is `other`. */
-export function routeOf(
-  path: string,
-  pages: readonly string[],
-  languages: readonly string[],
-): string {
+function routeOf(path: string, pages: readonly string[], languages: readonly string[]): string {
   const parts = path.split("/").slice(1);
   const plain = languages.includes(parts[0] ?? "") ? parts.slice(1) : parts;
   const page = pages.find((one) => fits(one.split("/").slice(1), plain));

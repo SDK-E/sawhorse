@@ -12,8 +12,9 @@ Errors come to where you look, and how long everything took. An add-on for `sawh
     OTEL_EXPORTER_OTLP_ENDPOINT=https://measures.example
 
 - Errors go to Sentry, or to a program that takes the same, such as GlitchTip. Also the one that ends the program, before it ends.
+- What breaks in the browser of a visitor comes too, with the file and the line you wrote, the page as `/orders/:id` and the browser. Nothing is loaded from elsewhere: the page tells your server, and that sends it on, at most 30 a minute. Without it: `telemetry({ browsers: false })`.
 - Requests and calls go to any service that speaks OpenTelemetry over HTTP, one by one and added up. Spans of your own stand where they happened.
-- Never sent: addresses as they were asked, inputs, answers, who it was. The words of an error are sent as they are.
+- Never sent: addresses as they were asked, inputs, answers, who it was. From the words of an error go: addresses, mail addresses, and long numbers and codes. The rest of them is passed on, also what somebody typed if the error repeats it.
 - In development and in tests nothing leaves.
 
 All of it: `pnpm sawhorse docs telemetry`.

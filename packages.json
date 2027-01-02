@@ -32,6 +32,6 @@
   "@sdk-e/sawhorse-settings": "0.4.3",
   "@sdk-e/sawhorse-spreadsheets": "0.2.0",
   "@sdk-e/sawhorse-stripe": "0.3.0",
-  "@sdk-e/sawhorse-telemetry": "0.1.0",
+  "@sdk-e/sawhorse-telemetry": "0.2.0",
   "@sdk-e/sawhorse-voice": "0.1.0"
 }

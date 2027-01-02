@@ -1,7 +1,7 @@
 {
   "name": "@sdk-e/sawhorse-telemetry",
-  "version": "0.1.0",
-  "description": "Sends errors to Sentry or a program like it, and how long everything takes to any service that speaks OpenTelemetry",
+  "version": "0.2.0",
+  "description": "Sends errors, also those in people's browsers, to Sentry or a program like it, and how long everything takes to any service that speaks OpenTelemetry",
   "license": "MIT",
   "author": {
     "name": "SDK Enterprises",
@@ -16,6 +16,7 @@
   "type": "module",
   "exports": {
     ".": "./dist/index.js",
+    "./react": "./dist/react.js",
     "./package.json": "./package.json"
   },
   "files": [
@@ -29,14 +30,14 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 5,
-    "lines": 260
+    "lines": 387
   },
   "scripts": {
     "maker": "maker"
   },
   "devDependencies": {
-    "@sdk-e/sawhorse-maker": "0.14.1",
-    "sawhorse": "0.67.0"
+    "@sdk-e/sawhorse-maker": "0.28.1",
+    "sawhorse": "0.89.0"
   },
   "dependencies": {
     "@opentelemetry/api": "^1.10.0",
@@ -48,9 +49,12 @@
     "@sentry/core": "^11.29.0"
   },
   "peerDependencies": {
-    "sawhorse": ">=0.67.0"
+    "sawhorse": ">=0.89.0"
   },
   "keywords": [
     "sawhorse-add-on"
-  ]
+  ],
+  "important": {
+    "0.2.0": "Errors in the browsers of visitors are sent too, where SENTRY_DSN is set. Say so where you tell people what you do with their data, or leave it out: telemetry({ browsers: false })."
+  }
 }

@@ -2,6 +2,9 @@ import { channel, tracingChannel } from "node:diagnostics_channel";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { text } from "node:stream/consumers";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { trace } from "@opentelemetry/api";
@@ -139,6 +142,130 @@ test("what ends the program is sent before it ends, and still ends it", async ()
   expect(came.find(({ path }) => path.startsWith("/api/7"))?.body).toContain("the roof fell in");
 });
 
+/** What a page sends, as Chrome does. */
+const told = (stack: string, more: object = {}, headers: Record<string, string> = {}) => {
+  const body = JSON.stringify({
+    name: "TypeError",
+    message: "x is not a function",
+    path: "/fr/orders/4711",
+    ...more,
+    stack,
+  });
+  return new Request("https://shop.example/api/telemetry", {
+    method: "POST",
+    headers: {
+      "sec-fetch-site": "same-origin",
+      "content-length": String(body.length),
+      "user-agent": "Mozilla/5.0 (X11; Linux) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36",
+      ...headers,
+    },
+    body,
+  });
+};
+const STACK = `TypeError: x is not a function
+    at a (https://shop.example/assets/page-1a.js?who=ann:1:20)
+    at https://shop.example/assets/react-2b.js:1:5`;
+const answered = (...asked: Request[]) =>
+  sentOf(async (answer) => {
+    for (const one of asked) expect((await answer(one)).status).toBe(204);
+  });
+async function sentOf(work: (answer: (asked: Request) => Promise<Response>) => Promise<void>) {
+  const begun = await telemetry().begin(here);
+  await work(begun.answer as (asked: Request) => Promise<Response>);
+  await begun.end?.();
+  return came
+    .filter(({ path }) => path.includes("/envelope/"))
+    .map(({ body }) => JSON.parse(body.split("\n")[2]!) as Record<string, any>);
+}
+
+test("what breaks in a browser comes with the file and the line somebody wrote", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "built-"));
+  mkdirSync(join(folder, "maps"));
+  // The 20th letter of the one long line was line 3 of the page.
+  const map = {
+    version: 3,
+    sources: ["../../../src/pages/index.tsx"],
+    sourcesContent: ["one\ntwo\n  order.pay();\n"],
+    names: ["pay"],
+    mappings: "mBAEQA",
+  };
+  writeFileSync(join(folder, "maps/page-1a.js.map"), JSON.stringify(map));
+  const program = process.argv[1]!;
+  process.argv[1] = join(folder, "server.js");
+  const [event] = await answered(told(STACK));
+  process.argv[1] = program;
+  expect(event).toMatchObject({
+    platform: "javascript",
+    level: "error",
+    transaction: "/orders/:id",
+    tags: { project: "shop", browser: "Chrome/143" },
+  });
+  const { type, value, stacktrace } = event!["exception"].values[0];
+  expect([type, value]).toEqual(["TypeError", "x is not a function"]);
+  expect(stacktrace.frames).toEqual([
+    { function: "?", filename: "/assets/react-2b.js", lineno: 1, colno: 5, in_app: true },
+    {
+      function: "pay",
+      filename: "src/pages/index.tsx",
+      lineno: 3,
+      colno: 9,
+      in_app: true,
+      context_line: "  order.pay();",
+    },
+  ]);
+  expect(JSON.stringify(event)).not.toMatch(/4711|ann|Linux/);
+});
+
+test("Firefox and Safari write their places another way", async () => {
+  const [event] = await answered(told("pay@https://shop.example/assets/page-1a.js:1:20\n"));
+  const [frame] = event!["exception"].values[0].stacktrace.frames;
+  expect(frame).toMatchObject({ function: "pay", filename: "/assets/page-1a.js", colno: 20 });
+});
+
+test("nothing is sent for what isn't ours, and never more than 30 in a minute", async () => {
+  const strange = [
+    told("at x (chrome-extension://abc/inject.js:1:2)"),
+    told(STACK, {}, { "sec-fetch-site": "cross-site" }),
+    told(STACK, {}, { "content-length": "20001" }),
+    told(STACK, { message: 7 }),
+    new Request("https://shop.example/api/telemetry"),
+  ];
+  expect(await answered(...strange)).toEqual([]);
+  const many = Array.from({ length: 40 }, (_, at) => told(STACK, { message: `no ${at}` }));
+  expect(await answered(...many)).toHaveLength(30);
+});
+
+test("the words of an error don't say who it was, from a browser and from the server", async () => {
+  const message =
+    "No ann.b+c@mail.example at https://x.example/a?key=s3cret, /invite/abcDefGhiJkl/yes or ./go?token=abc " +
+    "for +33 6 12 34 56 78, card 4242424242424242, id dAg6qyBWh3eZ. Cannot open /app/src/soup.json of 12 in 3.35.3";
+  const clean =
+    "No (mail address) at (address) (address) or ./go?(left out) " +
+    "for (number), card (number), id (code). Cannot open /app/src/soup.json of 12 in 3.35.3";
+  const [event] = await answered(told(STACK, { message }));
+  expect(event!["exception"].values[0].value).toBe(clean);
+  came.length = 0;
+  const sent = await sentBy(async () =>
+    channel("sawhorse:error").publish({
+      error: new Error(message, { cause: new Error("ben@mail.example") }),
+      where: "brew",
+    }),
+  );
+  const { body } = sent.find(({ path }) => path.includes("/envelope/"))!;
+  expect(body).toContain(clean);
+  expect(body).not.toMatch(/mail\.example|4242|s3cret/);
+});
+
+test("a project can leave the browsers out", async () => {
+  expect(telemetry().react).toBe("@sdk-e/sawhorse-telemetry/react");
+  const without = telemetry({ browsers: false });
+  expect(without.react).toBeUndefined();
+  const { answer, end } = await without.begin(here);
+  await answer!(told(STACK), async () => ({ who: "guest:1" }));
+  await end?.();
+  expect(came.filter(({ path }) => path.includes("/envelope/"))).toEqual([]);
+});
+
 const everything = async () => {
   await ask("/orders/1");
   channel("sawhorse:error").publish({ error: new Error("no"), where: "here" });
@@ -148,4 +275,5 @@ test("nothing leaves in development and in tests, nor without an address", async
   vi.stubEnv("SENTRY_DSN", "");
   vi.stubEnv("OTEL_EXPORTER_OTLP_ENDPOINT", "");
   expect(await sentBy(everything)).toEqual([]);
+  expect(await answered(told(STACK))).toEqual([]);
 });
