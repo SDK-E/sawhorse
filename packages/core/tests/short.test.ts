@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, expect, test, vi } from "vitest";
+import { afterAll, beforeAll, expect, expectTypeOf, test, vi } from "vitest";
+import { z } from "zod";
 import {
   action,
   asProject,
@@ -130,4 +131,17 @@ test("who is signed in, and nobody else", async () => {
   expect(await run(async () => requireUser())).toBe("ana");
   await expect(run(async () => requireUser(), "guest:1")).rejects.toThrow("Sign in first.");
   await expect(run(() => asProject(async () => requireUser()))).rejects.toThrow("asProject");
+});
+
+test("an action begins with the fields of another, and the types know them", () => {
+  const name = "book";
+  const inputSchema = z.object({ room: z.string(), day: z.string().default("today") });
+  const book = action({ name, inputSchema, execute: ({ day }) => day });
+  const move = action({
+    name: "move",
+    inputSchema: book.inputSchema.extend({ id: z.string() }),
+    execute: ({ id, room, day }) => [id, room, day],
+  });
+  expectTypeOf(move.execute).parameter(0).toEqualTypeOf<Record<"id" | "room" | "day", string>>();
+  expect(Object.keys(move.inputSchema.shape)).toEqual(["room", "day", "id"]);
 });

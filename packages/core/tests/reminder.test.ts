@@ -148,6 +148,8 @@ test("another hour in the next release counts at once, also for what was put dow
   const shift = new Date().getUTCHours() - 12;
   const zone = `Etc/GMT${shift < 0 ? "" : "+"}${shift}`;
   const noon = Temporal.Now.zonedDateTimeISO(zone);
+  // Yesterday where the day begins first may be today here.
+  for (const one of await run(() => visit.list())) await run(() => visit.remove(one.id));
   const at = (minutes: number) => noon.add({ minutes }).toPlainTime().toString().slice(0, 5);
   const made = (clock: string) =>
     reminder({

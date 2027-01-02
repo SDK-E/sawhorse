@@ -29,7 +29,7 @@ export interface ActionOptions<I, O, G = unknown> {
   title?: string;
   /** For people and for agents: what it does and when to use it. */
   description?: string;
-  inputSchema?: Schema<I, G>;
+  inputSchema?: Schema<I, G> | undefined;
   /** Who may: `["user"]` is everybody who signed in. Left out: guests too. An agent that needs more than that asks its person. */
   roles?: Now<readonly string[] | undefined>;
   /** A person has to say yes first: whoever asked, or somebody with the role you name. */
@@ -62,7 +62,7 @@ export interface Action<I = any, O = any, G = I> extends Omit<
 }
 
 /** Makes one of its kind. What is a function here is asked whenever somebody looks. */
-export function make<A extends Action>(kind: string, options: object): A {
+export function make<A>(kind: string, options: object): A {
   const made: Record<string, unknown> = { kind, ...options };
   for (const key of ["roles", "limit", "schedule", "instructions", "model", "budget"]) {
     const get = made[key];
@@ -72,13 +72,16 @@ export function make<A extends Action>(kind: string, options: object): A {
   return made as unknown as A;
 }
 
+/** Its schema keeps its own type, so that another can begin with it: `bookRoom.inputSchema.extend(…)`. */
+type Make = <I, O, G, S extends Schema<I, G> | undefined>(
+  options: ActionOptions<I, O, G> & { inputSchema?: S },
+) => Action<I, O, G> & { readonly inputSchema: S };
+
 /** What can be done: by a button, an address, an agent. */
-export const action = <I, O, G>(options: ActionOptions<I, O, G>): Action<I, O, G> =>
-  make("action", options);
+export const action: Make = (options) => make("action", options);
 
 /** What only an agent can do. */
-export const tool = <I, O, G>(options: ActionOptions<I, O, G>): Action<I, O, G> =>
-  make("tool", options);
+export const tool: Make = (options) => make("tool", options);
 
 /** The input as its schema returns it, or an error that says what is wrong with it. */
 export async function checked(made: Action, input: unknown): Promise<unknown> {

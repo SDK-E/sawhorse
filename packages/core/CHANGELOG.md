@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.62.0
+
+- The fields of an action can be the beginning of another's, with their types: bookRoom.inputSchema.extend({ … }) (#101)
+
 ## 0.61.1
 
 - A file that a formatted text shows counts as a file of that record, and nobody puts one there that they can't open (#100)
