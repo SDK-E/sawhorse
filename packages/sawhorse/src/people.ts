@@ -18,6 +18,7 @@ export const peopleOf = async (
     dev: Boolean(show),
     plugins: async () =>
       (await Promise.all(addOns.map((one) => one.auth?.({ url: urlOf(port) }) ?? []))).flat(),
+    ways: Object.assign({}, ...addOns.map(({ ways }) => ways)),
     say: (text, headers) => translatorFor(headers && languageOf({ headers }, languages))(text),
     mail: show
       ? ({ to, subject }) => show(`Mail to ${to}: ${subject}`)

@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.80.0
+
+- An add-on can bring a way to sign in, and three new ones are in the docs (#136)
+
 ## 0.79.0
 
 - upgrade names the places where useAsk gives null since 0.78 instead of undefined; reminders, limits and locks (#135)

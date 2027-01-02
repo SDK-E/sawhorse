@@ -63,6 +63,8 @@ export interface AddOn {
   auth?: (
     here: Pick<Host, "url">,
   ) => Promise<NonNullable<NonNullable<AuthConfig["more"]>["plugins"]>>;
+  /** What the pages for signing in and for accounts learn of it: `{ companies: true }`. */
+  ways?: Readonly<Record<string, boolean>>;
   /** Runs each time the project starts, and in development after each change. */
   begin: (here: Host) => Promise<Addition> | Addition;
 }

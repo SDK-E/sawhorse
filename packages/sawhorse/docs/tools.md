@@ -53,7 +53,17 @@ export const readMail = tool({
 });
 ```
 
-From the moment an agent has read it, every tool that says `effect: "send"`, or doesn't say what it does, asks a person first, with what it was given. That holds for the rest of the conversation, and in every other agent this one asks. Tools with `"read"` and `"write"` go on without a question. A tool that opens an address the model chose is `"send"`: a secret can leave in an address.
+From the moment an agent has read it, every tool that says `effect: "send"`, or doesn't say what it does, asks a person first, with what it was given. That holds for the rest of the conversation, and in every other agent this one asks. Tools with `"read"` and `"write"` go on without a question. A tool that opens an address the model chose is `"send"`: a secret can leave in an address. Where it hangs on the input, `leaves` decides:
+
+```ts
+export const lookUp = tool({
+  name: "look-up",
+  effect: "read",
+  untrusted: true,
+  leaves: ({ word }) => word.length > 30, // a word is no secret, a long text may hold one
+  // …
+});
+```
 
 - When you pass such a text yourself: `context.call(clerk, { message: letter, untrusted: true })`.
 - `list-` and `get-` of a model are marked by themselves when anybody can make a record and others read it. `untrusted: false` or `true` in the model says otherwise.
