@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-browser",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A browser for agents: they open pages, read them, press and type, and a person is asked before anything of yours leaves",
   "license": "MIT",
   "author": {
@@ -35,7 +35,7 @@
   },
   "devDependencies": {
     "@sdk-e/sawhorse-core": "0.57.0",
-    "@sdk-e/sawhorse-maker": "0.26.1",
+    "@sdk-e/sawhorse-maker": "0.28.0",
     "@types/react": "^19.3.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
