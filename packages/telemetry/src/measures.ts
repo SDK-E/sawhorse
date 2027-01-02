@@ -20,6 +20,7 @@ import { MeterProvider, PeriodicExportingMetricReader } from "@opentelemetry/sdk
 import { BatchSpanProcessor, TracerProvider } from "@opentelemetry/sdk-trace";
 import { routesOf } from "./routes.ts";
 import type { Here } from "./telemetry.ts";
+import { thoughtsOf } from "./thoughts.ts";
 
 interface Asked {
   method: string;
@@ -35,18 +36,19 @@ interface Performed {
   how?: string;
   error?: unknown;
 }
-/** What begins, and what is known of it at the end. */
-interface Kind<Told> {
+type Ended = { attributes: Attributes; failed: boolean; only?: Attributes };
+/** What begins, and what is known of it at the end. `only` is for the one span: added up it would make a row for each number. */
+export interface Kind<Told> {
   channel: string;
   measure: string;
   begin: (told: Told) => { name: string; kind: SpanKind; within: Context; attributes: Attributes };
-  end: (told: Told) => { attributes: Attributes; failed: boolean };
+  end: (told: Told, about: Attributes) => Ended;
   began?: (told: Told, span: SpanContext) => void;
 }
 
 /** What is under way. Node keeps it for each road by itself, and hands it on to all that happens there. */
 const ways = new AsyncLocalStorage<Context>();
-const manager: ContextManager = {
+export const manager: ContextManager = {
   active: () => ways.getStore() ?? ROOT_CONTEXT,
   with: (way, work, self, ...given) => ways.run(way, () => work.apply(self as never, given)),
   bind: (way, work) =>
@@ -78,6 +80,7 @@ export function sendMeasures({ name, url, pages }: Here): () => Promise<unknown>
   const stops = [
     listen(requestsOf(pages, new URL(url).protocol.slice(0, -1)), spans, sums),
     listen(callsOf(), spans, sums),
+    listen(thoughtsOf(sums), spans, sums),
   ];
   return async () => {
     for (const stop of stops) stop();
@@ -159,8 +162,8 @@ function listen<Told extends object>(
     asyncEnd: (told: Told) => {
       const one = open.get(told);
       if (!one) return;
-      const { attributes, failed } = end(told);
-      one.span.setAttributes(attributes);
+      const { attributes, failed, only } = end(told, one.attributes);
+      one.span.setAttributes({ ...attributes, ...only });
       if (failed) one.span.setStatus({ code: SpanStatusCode.ERROR });
       one.span.end();
       lasted.record((performance.now() - one.at) / 1000, { ...one.attributes, ...attributes });

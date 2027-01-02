@@ -8,7 +8,7 @@ import {
 } from "@sentry/core";
 import { nodeStackLineParser, ServerRuntimeClient } from "@sentry/core/server";
 import { hearPages } from "./in-browsers.ts";
-import { withoutWho } from "./private.ts";
+import { isOfMaker, withoutWho } from "./private.ts";
 import type { Here } from "./telemetry.ts";
 
 const SOON = 2000;
@@ -42,14 +42,14 @@ export function sendErrors(dsn: string, here: Here) {
     transport,
   });
   client.init();
-  const scopeOf = (more: Event) => {
+  const scopeOf = (more: Event, ofMaker = false) => {
     const scope = new Scope();
     scope.setTag("project", name);
-    scope.addEventProcessor((event) => ({ ...withoutWho(event), ...more }));
+    scope.addEventProcessor((event) => ({ ...withoutWho(event, ofMaker), ...more }));
     return scope;
   };
   const send = (error: unknown, where: string) =>
-    client.captureException(error, {}, scopeOf({ transaction: where }));
+    client.captureException(error, {}, scopeOf({ transaction: where }, isOfMaker(error)));
   const hear = (told: unknown) => {
     const { error, where } = told as { error: unknown; where: string };
     send(error, where);

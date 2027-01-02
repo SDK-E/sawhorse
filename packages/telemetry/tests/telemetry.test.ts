@@ -117,6 +117,68 @@ test("how long things take is added up too", async () => {
   expect(measures).toContain("/orders/:id");
 });
 
+const thoughts = tracingChannel("sawhorse:thought");
+const reply = async () => "It is blue";
+const attributesOf = (one: Sent | undefined) =>
+  Object.fromEntries(
+    (one?.attributes ?? []).map(({ key, value }) => [key, Object.values(value)[0]]),
+  );
+test("a model that was asked says which, how long, how many tokens and what it cost, and no word more", async () => {
+  const think = {
+    model: "anthropic/claude-x",
+    agent: "helper",
+    read: 900,
+    written: 40,
+    again: 800,
+  };
+  const sent = await sentBy(() =>
+    call({ id: "9", parent: null, name: "helper", how: "done" }, async () => {
+      await thoughts.tracePromise(reply, { ...think, cost: 0.25 });
+      await thoughts.tracePromise(reply, { ...think, model: "stand-in" });
+    }),
+  );
+  const [one, free, above] = spansIn(sent);
+  expect(one).toMatchObject({ name: "chat claude-x", kind: 3, parentSpanId: above?.spanId });
+  expect(attributesOf(one)).toMatchObject({
+    "gen_ai.provider.name": "anthropic",
+    "gen_ai.request.model": "claude-x",
+    "gen_ai.agent.name": "helper",
+    "gen_ai.usage.input_tokens": 900,
+    "gen_ai.usage.cache_read.input_tokens": 800,
+    "sawhorse.model.cost": 0.25,
+  });
+  // Nobody knows its price: no cost is not the same as nothing to pay.
+  expect(Object.keys(attributesOf(free))).not.toContain("sawhorse.model.cost");
+  const sums = sent.find(({ path }) => path === "/otel/v1/metrics")!.body;
+  const { metrics } = JSON.parse(sums).resourceMetrics[0].scopeMetrics[0];
+  const pointsOf = (name: string) =>
+    metrics.find((it: { name: string }) => it.name === name)[
+      name.endsWith("cost") ? "sum" : "histogram"
+    ].dataPoints;
+  expect(pointsOf("sawhorse.model.cost")).toMatchObject([{ asDouble: 0.25 }]);
+  expect(pointsOf("gen_ai.client.token.usage")).toHaveLength(4);
+  expect(pointsOf("gen_ai.client.operation.duration")).toHaveLength(2);
+  expect(JSON.stringify(sent)).not.toContain("blue");
+});
+
+test("when its maker fails, what it says stays here: it may repeat what was asked", async () => {
+  const error = Object.assign(new Error("Too long: my secret is blue"), {
+    statusCode: 400,
+    [Symbol.for("sawhorse.private")]: true,
+  });
+  const sent = await sentBy(async () => {
+    const fails = () => Promise.reject(error);
+    await thoughts.tracePromise(fails, { model: "openai/gpt-x" }).catch(() => {});
+    channel("sawhorse:error").publish({ error, where: "helper, call 9" });
+  });
+  const [one] = spansIn(sent);
+  expect(one?.status).toEqual({ code: 2 });
+  expect(attributesOf(one)).toMatchObject({ "error.type": "400" });
+  expect(sent.some(({ path }) => path.startsWith("/api/7/"))).toBe(true);
+  expect(JSON.stringify(sent)).toContain("what the maker of the model said");
+  expect(JSON.stringify(sent)).not.toMatch(/secret|Too long/);
+});
+
 test("an error arrives with its words, its lines and where it was", async () => {
   const broke = { error: new TypeError("no such cup"), where: "brew, call 3" };
   const sent = await sentBy(async () => channel("sawhorse:error").publish(broke));
