@@ -104,6 +104,10 @@ export interface Model<F extends z.ZodRawShape = any> extends Described {
   create(values: Given<F>): Promise<RecordOf<F>>;
   /** Makes it, or changes the one that is the same by `unique`. What isn't given stays as it was. */
   put(values: Given<F>): Promise<RecordOf<F>>;
+  /** All of them or none, 500 at a time, and how many there were. For the lines of a file, or what was measured. */
+  createMany(all: readonly Given<F>[]): Promise<number>;
+  /** As `put`, for many. */
+  putMany(all: readonly Given<F>[]): Promise<number>;
   /** Throws `not_found`, for one that isn't there and for one this person may not see. */
   get<const W extends With = {}>(id: string, options?: { with?: W }): Promise<Joined<F, W>>;
   list<const W extends With = {}>(
@@ -221,28 +225,46 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     return Object.assign(some(whole), { partial }) as unknown as z.ZodObject<Pick<F, K>>;
   };
 
-  create = (values: Given<F>): Promise<RecordOf<F>> => this.#insert(values, () => "");
+  create = async (values: Given<F>): Promise<RecordOf<F>> =>
+    (await this.#insert([values], () => ""))[0]!;
+  put = async (values: Given<F>): Promise<RecordOf<F>> =>
+    (await this.#insert([values], this.#orChange))[0]!;
+  createMany = (all: readonly Given<F>[]): Promise<number> => this.#many(all, () => "");
+  putMany = (all: readonly Given<F>[]): Promise<number> => this.#many(all, this.#orChange);
 
-  put = (values: Given<F>): Promise<RecordOf<F>> =>
-    this.#insert(values, (good) => {
-      const same = this.unique.find((one) => one.every((name) => name === "owner" || name in good));
-      if (!same)
-        throw new SawhorseError("not_configured", `Say in unique when a ${this.name} is the same.`);
-      const rest = Object.keys(values).filter((name) => name in good && !same.includes(name));
-      const news = (rest.length > 0 ? rest : same)
-        .map(quoted)
-        .map((one) => `${one} = excluded.${one}`);
-      return `on conflict (${same.map(quoted).join(", ")}) do update set ${news.join(", ")}`;
-    });
+  #orChange = (good: object, given: object): string => {
+    const same = this.unique.find((one) => one.every((name) => name === "owner" || name in good));
+    if (!same)
+      throw new SawhorseError("not_configured", `Say in unique when a ${this.name} is the same.`);
+    const rest = Object.keys(given).filter((name) => name in good && !same.includes(name));
+    const news = (rest.length > 0 ? rest : same)
+      .map(quoted)
+      .map((one) => `${one} = excluded.${one}`);
+    return `on conflict (${same.map(quoted).join(", ")}) do update set ${news.join(", ")}`;
+  };
 
-  async #insert(values: Given<F>, orElse: (good: object) => string): Promise<RecordOf<F>> {
-    const good = await this.#checked(values, true);
-    const what =
-      Object.keys(good).length > 0
-        ? `(${columns(good)}) ${this.#from(good)}`
-        : "select from (select $1::jsonb) nothing";
-    const text = `insert into ${this.#table} as t ${what} ${orElse(good)} returning to_jsonb(t) as row`;
-    return (await this.#rows(text, [JSON.stringify(good)]))[0]!;
+  async #many(all: readonly Given<F>[], orElse: OrElse): Promise<number> {
+    for (let at = 0; at < all.length; at += PIECE)
+      await this.#insert(all.slice(at, at + PIECE), orElse, at);
+    return all.length;
+  }
+
+  /** Those with the same fields go to the database together. */
+  async #insert(all: readonly Given<F>[], orElse: OrElse, from?: number): Promise<RecordOf<F>[]> {
+    const goods = await this.#checked(all, true, { from });
+    const both = goods.map((good, at) => ({ good, given: all[at]! }));
+    const made: RecordOf<F>[] = [];
+    const alike = Map.groupBy(both, (one) => `${columns(one.good)}; ${columns(one.given)}`);
+    for (const some of alike.values()) {
+      const [{ good, given }] = some as [(typeof some)[number]];
+      const isEmpty = Object.keys(good).length === 0;
+      const what = isEmpty
+        ? "select from jsonb_array_elements($1)"
+        : `(${columns(good)}) ${this.#from(good)}`;
+      const text = `insert into ${this.#table} as t ${what} ${orElse(good, given)} returning to_jsonb(t) as row`;
+      made.push(...(await this.#rows(text, [JSON.stringify(some.map((one) => one.good))])));
+    }
+    return made;
   }
 
   get = async <const W extends With = {}>(id: string, options: { with?: W } = {}) => {
@@ -351,10 +373,10 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
   };
 
   change = async (id: string, values: Changes<F>, where?: WhereOf<F>): Promise<RecordOf<F>> => {
-    const good = await this.#checked(values, false, id);
+    const [good = {}] = await this.#checked([values], false, { id });
     if (Object.keys(good).length === 0) return this.get(id);
     const question = new Question(find);
-    question.values.push(JSON.stringify(good), id);
+    question.values.push(JSON.stringify([good]), id);
     const text = `update ${this.#table} t set (${columns(good)}) = (${this.#from(good)})
       where id = $2 and ${whereText(this, where, question)} returning to_jsonb(t) as row`;
     const [changed] = await this.#rows(text, question.values);
@@ -386,7 +408,7 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
 
   /** The empty row says its type itself: `null::"text"` would be PostgreSQL's own type. */
   #from = (values: object): string =>
-    `select ${columns(values)} from jsonb_populate_record((select e from ${this.#table} e where false), $1)`;
+    `select ${columns(values)} from jsonb_populate_recordset((select e from ${this.#table} e where false), $1)`;
 
   async #rows<W extends With>(
     text: string,
@@ -403,37 +425,55 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     );
   }
 
-  /** What is given, as its schema returns it. For a change: nothing that wasn't given. */
-  async #checked(values: object, whole: boolean, id = ""): Promise<Record<string, unknown>> {
-    const { owner, ...rest } = values as Record<string, unknown>;
+  /** What is given, as its schema returns it, and nothing in it that this person may not see. */
+  async #checked(
+    all: readonly object[],
+    whole: boolean,
+    of: { id?: string; from?: number | undefined },
+  ) {
+    const { id = "", from } = of;
+    // Of many it says which one: "reading 37: …".
+    const called = (at: number) => (from === undefined ? "" : ` ${from + at + 1}`);
+    const goods = all.map((values, at) => this.#read(values, whole, this.name + called(at)));
+    await this.#mustSeeLinks(goods);
+    await this.#mustSeeFiles(goods, id);
+    return goods.map((good, at) => {
+      const { owner } = all[at] as { owner?: unknown };
+      return owner === undefined ? good : { ...good, owner: String(owner) };
+    });
+  }
+
+  /** For a change: nothing that wasn't given. */
+  #read(values: object, whole: boolean, name: string): Record<string, unknown> {
+    const { owner: _, ...rest } = values as Record<string, unknown>;
     const full = Object.fromEntries(Object.entries(rest).filter(([, value]) => value !== null));
     const result = (whole ? this.schema : this.schema.partial()).safeParse(full);
-    if (!result.success) throw wrong(this.name, result.error.issues);
+    if (!result.success) throw wrong(name, result.error.issues);
     const good: Record<string, unknown> = {};
     for (const [key, value] of Object.entries(result.data))
       if (whole || key in full) good[key] = value;
     for (const key of Object.keys(rest)) if (rest[key] === null) good[key] = null;
-    await this.#mustSeeLinks(good);
-    await this.#mustSeeFiles(good, id);
-    return owner === undefined ? good : { ...good, owner: String(owner) };
+    return good;
   }
 
   /** A link to something this person may not see is a link to nothing. */
-  async #mustSeeLinks(values: Record<string, unknown>): Promise<void> {
+  async #mustSeeLinks(goods: readonly Record<string, unknown>[]): Promise<void> {
     for (const { name, link } of this.fields) {
-      if (!link || values[name] == null) continue;
-      const text = `select 1 from ${tableOf(link)} where id = $1`;
-      if ((await sql(text, [values[name]])).length === 0)
+      if (!link) continue;
+      const ids = [...new Set(goods.flatMap((good) => good[name] ?? []))];
+      if (ids.length === 0) continue;
+      const text = `select id from ${tableOf(link)} where id = any ($1)`;
+      if ((await sql(text, [ids])).length < ids.length)
         throw new SawhorseError("not_found", `There is no such ${link}.`);
     }
   }
 
   /** Whoever reads the record may have the files in its lists, so nobody puts one there that they can't open. What was there already may stay. */
-  async #mustSeeFiles(values: Record<string, unknown>, id: string): Promise<void> {
+  async #mustSeeFiles(goods: readonly Record<string, unknown>[], id: string): Promise<void> {
     const lists = this.fields.filter(({ link }) => !link);
     const filesOf = (row: Record<string, unknown>) =>
       lists.flatMap((one) => filesIn(one, row[one.name]));
-    const files = new Set(filesOf(values));
+    const files = new Set(goods.flatMap(filesOf));
     if (files.size === 0) return;
     for (const one of await sql<{ id: string }>("select id from stored_file where id = any ($1)", [
       [...files],
@@ -448,7 +488,9 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
 const firstOf = (name: string, field: string): string =>
   `${name}.first was asked without a value for "${field}", so any record would fit. Look first whether you have one.`;
 
-/** What `each` brings at once. */
+/** What an insert does where there is such a record already. */
+type OrElse = (good: object, given: object) => string;
+/** What `each` brings at once, and `createMany` writes. */
 const PIECE = 500;
 
 const columns = (values: object): string => Object.keys(values).map(quoted).join(", ");
@@ -574,6 +616,8 @@ async function asked<R>(name: string, text: string, values: unknown[]): Promise<
   } catch (error) {
     const { code } = error as { code?: string };
     if (code === "23505") throw new SawhorseError("conflict", `There is such a ${name} already.`);
+    if (code === "21000")
+      throw new SawhorseError("conflict", `The same ${name} is in there twice.`);
     if (code === "23P01") throw new SawhorseError("conflict", "That time is taken.");
     if (code === "SH001")
       throw new SawhorseError("conflict", "What is written for good stays as it is.");

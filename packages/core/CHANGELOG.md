@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.64.0
+
+- many records at once with createMany and putMany, all of them or none (#105)
+
 ## 0.63.0
 
 - groups by the hour and the minute, with the lowest, the average and the highest; a workflow that fails is told in the terminal (#104)
