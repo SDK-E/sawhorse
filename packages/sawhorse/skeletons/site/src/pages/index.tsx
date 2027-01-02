@@ -4,7 +4,7 @@ import { Notes } from "../parts/note-list.tsx";
 export default function Home() {
   return (
     <Page description="Say here in one sentence what this is, for search engines and links">
-      <title>{{name}}</title>
+      <title>{{title}}</title>
       <Heading size="display">Say in one sentence what you do, and for whom.</Heading>
       <Text size="large">
         Then say what somebody gets from it. This text is in src/pages/index.tsx, and the page changes

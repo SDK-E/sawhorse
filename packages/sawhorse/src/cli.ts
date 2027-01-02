@@ -144,6 +144,11 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     does: "puts it on a server of yours; the first time say which one and the address, --back takes the version before",
     run: async (words, options) => (await import("./commands/ship.ts")).ship(root, words, options),
   },
+  live: {
+    use: "live [run <name> '<json>']",
+    does: "what your live project does next and what went wrong there; run does one job or action there, now",
+    run: async (words) => (await import("./commands/ship.ts")).askLive(root, words),
+  },
   upgrade: {
     use: "upgrade [version]",
     does: "takes the project to the newest version, says what changed for it, and changes what it can",

@@ -1,5 +1,7 @@
 import { parseSync } from "vite";
 
+export const lineAt = (text: string, at: number): number => text.slice(0, at).split("\n").length;
+
 /** Where a page may still take the null of `useAsk` for something else. */
 export interface NullPlace {
   file: string;
@@ -140,11 +142,7 @@ export function nullPlaces(texts: ReadonlyMap<string, string>): NullPlace[] {
       )
         say(node, '"as" hides from the types that it may be null');
     });
-    return [...found].map(([start, says]) => ({
-      file,
-      line: text.slice(0, start).split("\n").length,
-      says,
-    }));
+    return [...found].map(([start, says]) => ({ file, line: lineAt(text, start), says }));
   });
 }
 

@@ -15,7 +15,7 @@ export default function Home() {
   return (
     <Page
       title="What shall we make next?"
-      description="Ideas of everybody who uses {{name}}"
+      description="Ideas of everybody who uses {{title}}"
       intro={<Text muted>Suggest something, and vote for what you want too.</Text>}
     >
       <Column gap="sm">

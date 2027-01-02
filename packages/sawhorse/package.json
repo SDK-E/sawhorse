@@ -1,6 +1,6 @@
 {
   "name": "sawhorse",
-  "version": "0.89.1",
+  "version": "0.90.0",
   "description": "The full-stack TypeScript framework with AI agents built in",
   "license": "MIT",
   "author": {
@@ -52,6 +52,7 @@
   },
   "packageManager": "pnpm@12.31.0",
   "important": {
+    "0.90.0": "On a phone, the name you give to AppShell now stands above each page. Until now it was only seen on a wide screen.",
     "0.87.0": "A picture that a formatted text shows is now kept with its record. Until now it was seen as unused: readers could not open it, and it was deleted after 30 days. Upgrade soon if your texts show pictures that were sent to your own project.",
     "0.86.0": "A time of a record is now written 2027-01-05T18:00:00.000Z, as JavaScript writes it. Before, a model gave 2027-01-05T18:00:00+00:00. What you show and count with stays the same. Look at places that keep or compare the text itself: a time you put into another text, into a list or a group, into a key, or into a saved filter of your own still has the old form and is no longer equal to the new one. Compare such times with new Date(time).getTime(), or write the kept ones again once. Reminders that wait are not touched.",
     "0.85.2": "Files named inside a list or a group, such as field.list(field.image()), were not counted as used before 0.85.0: the nightly clean-up would remove an uploaded one 30 days after it first found it, and only the person who sent it could open it. Upgrade before 30 days have passed since the first upload there, and nothing is lost. An id kept as plain text still isn't counted: make it field.file() or field.image()."
@@ -64,7 +65,7 @@
   },
   "maker": {
     "floor": 4,
-    "lines": 4860
+    "lines": 4910
   },
   "scripts": {
     "maker": "maker"
@@ -72,7 +73,7 @@
   "devDependencies": {
     "@ai-sdk/anthropic": "^4.0.128",
     "@embedded-postgres/linux-x64": "18.7.0-beta.19",
-    "@sdk-e/sawhorse-maker": "0.28.1",
+    "@sdk-e/sawhorse-maker": "0.28.2",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
@@ -81,13 +82,13 @@
   },
   "dependencies": {
     "@hono/node-server": "^2.1.13",
-    "@sdk-e/sawhorse-agents": "0.21.0",
-    "@sdk-e/sawhorse-core": "0.61.1",
+    "@sdk-e/sawhorse-agents": "0.22.0",
+    "@sdk-e/sawhorse-core": "0.62.1",
     "@sdk-e/sawhorse-files": "0.11.0",
-    "@sdk-e/sawhorse-helpers": "0.10.1",
+    "@sdk-e/sawhorse-helpers": "0.11.0",
     "@sdk-e/sawhorse-messages": "0.10.3",
-    "@sdk-e/sawhorse-people": "0.20.1",
-    "@sdk-e/sawhorse-screens": "0.46.3",
+    "@sdk-e/sawhorse-people": "0.21.0",
+    "@sdk-e/sawhorse-screens": "0.47.0",
     "@vitejs/plugin-react": "^6.4.0",
     "hono": "^5.0.5",
     "marked": "^18.4.4",

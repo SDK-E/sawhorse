@@ -6,7 +6,7 @@ import { theme } from "../parts/theme.ts";
 
 export default function Home() {
   return (
-    <Page title="{{name}}" theme={theme} aside={<Tasks />}>
+    <Page title="{{title}}" theme={theme} aside={<Tasks />}>
       <Chat agent={planner} label="What is on your mind?" />
     </Page>
   );

@@ -53,6 +53,14 @@ it("asks side by side for what doesn't depend on each other, four at a time", as
   expect(seen.most).toBe(4);
 });
 
+it("says what to do when a page asks with the moment it is drawn at, and doesn't go on for ever", async () => {
+  let moment = 0;
+  const draw = drawingOf(() => useAsk(`/api/trips?from=${++moment}`));
+  const { seen, ask } = slowly();
+  await expect(draw(here, "en", ask, "ann", CLOCK)).rejects.toThrow("take useNow() or useToday()");
+  expect(seen.asked.length).toBeLessThan(50);
+});
+
 it("waits with what is made from an answer, and never asks with half of it", async () => {
   const draw = drawingOf(() => {
     const ann = useAsk<{ team: string }>("/api/ann");
@@ -270,7 +278,9 @@ it("stops a page that never comes to an end, and says why", async () => {
     words: [],
   });
   const drawn = draw(new URL("http://here/"), "en", later, "ann", CLOCK);
-  await expect(drawn).rejects.toThrow(/more than 300 things, the last was \/api\/folder\//);
+  await expect(drawn).rejects.toThrow(
+    /more and more while it is drawn, the last was \/api\/folder\//,
+  );
 });
 
 it("does not draw a page inside a page", async () => {

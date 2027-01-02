@@ -39,15 +39,19 @@ export interface Built {
   files: Pick<PageRequest, "script" | "more">;
 }
 
-/** `node server.js migrate` */
-async function runMigrate({ folder, modules }: Built): Promise<void> {
-  const yes = process.argv.includes("--yes");
-  process.exit(await migrate(databaseOf(folder, false), thingsIn(modules), { yes }));
-}
-
+/** What the program does instead of serving: `node server.js migrate`, `node server.js live`. Each gives its exit code. */
+const ELSE: Readonly<Record<string, (built: Built) => Promise<number>>> = {
+  migrate: ({ folder, modules }) =>
+    migrate(databaseOf(folder, false), thingsIn(modules), { yes: process.argv.includes("--yes") }),
+  live: async ({ folder, modules, configs: [own] }) => {
+    const { live } = await import("./live.ts");
+    const zone = own?.timeZone ?? "UTC";
+    return live(databaseOf(folder, false), thingsIn(modules), zone, process.argv.slice(3));
+  },
+};
 /** Starts a built project: the last line of `dist/server.js` calls this. What is missing is said in one line. */
 export const serve = (built: Built): Promise<void> =>
-  (process.argv[2] === "migrate" ? runMigrate(built) : run(built)).catch((error: Error) => {
+  (ELSE[process.argv[2] ?? ""]?.(built).then(process.exit) ?? run(built)).catch((error: Error) => {
     const repair = repairOf(error);
     console.error(repair ? `✗ ${repair}` : error);
     process.exit(1);

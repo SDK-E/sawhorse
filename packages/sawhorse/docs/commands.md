@@ -18,6 +18,7 @@ Everything can be done from a terminal, so an AI can check its own work.
 | `sawhorse tidy [helper] [--write] [--json]` | code that a helper does in one call. See `sawhorse docs helpers` |
 | `sawhorse doctor` | what is missing before it can go live |
 | `sawhorse ship [<user@server> <address>] [--back] [--yes]` | puts it on a server of yours, or its new version. See `sawhorse docs live` |
+| `sawhorse live [run <job or action> '<json>']` | what your live project does next by itself and what went wrong there, or does one thing there now. See `sawhorse docs live` |
 | `sawhorse upgrade [version]` | takes the project to the newest version. See `sawhorse docs upgrades` |
 | `sawhorse migrate [--yes]` | what your models change in the tables of a live project, before it happens. See `sawhorse docs models` |
 | `sawhorse build`, `sawhorse start` | see `sawhorse docs live` |

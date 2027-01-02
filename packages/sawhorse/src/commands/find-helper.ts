@@ -56,8 +56,6 @@ export function findHelpers<T extends Helper>(all: readonly T[], asked: string) 
     return { ...one, isSure: has > 0.5, points: sum(each) * has };
   });
   const best = Math.max(...found.map(({ points }) => points));
-  return sortBy(
-    found.filter(({ points }) => points > 0 && points * 2 >= best),
-    "-points",
-  );
+  const good = found.filter(({ points }) => points > 0 && points * 2 >= best);
+  return sortBy(good, "-points");
 }

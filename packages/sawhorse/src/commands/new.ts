@@ -62,11 +62,18 @@ async function templateOf(asked: string | undefined): Promise<Template> {
   throw new SawhorseError("invalid_input", `There is no template "${name}". Take one of ${all}.`);
 }
 
+/** As people read it: of the folder `music-room`, "Music room". */
+export function titleOf(folder: string): string {
+  const words = folder.replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return words.charAt(0).toUpperCase() + words.slice(1) || "My project";
+}
+
 /** Copies what all projects have in common, and the template over it. Gives the name of the project. */
 function write(folder: string, template: Template): string {
   const name = basename(folder)
     .toLowerCase()
     .replace(/[^a-z\d-]+/g, "-");
+  const title = titleOf(basename(folder));
   const { version } = JSON.parse(readFileSync(join(SKELETONS, "../package.json"), "utf8"));
   for (const from of ["all", template].map((one) => join(SKELETONS, one)))
     for (const file of globSync("**/*", { cwd: from })) {
@@ -74,7 +81,7 @@ function write(folder: string, template: Template): string {
       // A package leaves out files that begin with a dot, so they wait under another name.
       const to = join(folder, dirname(file), basename(file).replace(/^_/, "."));
       mkdirSync(dirname(to), { recursive: true });
-      const text = readFileSync(join(from, file), "utf8");
+      const text = readFileSync(join(from, file), "utf8").replaceAll("{{title}}", title);
       writeFileSync(to, text.replaceAll("{{name}}", name).replaceAll("{{version}}", version));
     }
   mkdirSync(join(folder, "src/pages"), { recursive: true });

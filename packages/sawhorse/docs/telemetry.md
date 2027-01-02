@@ -42,8 +42,13 @@ export default config({ addOns: [telemetry({ browsers: false })] });
 |---|---|
 | a request | `GET /orders/:id`, with how long it took and how it was answered |
 | a call | each action, job, listener, workflow and agent, under the call that made it, with how it ended |
+| a model that was asked | `chat claude-sonnet-5-6`, under the step of its agent: how long it took, the tokens it read and wrote, how many of them its maker had kept, and what it cost in dollars |
 | `http.server.request.duration` | the same requests added up, for a chart or an alarm |
 | `sawhorse.call.duration` | the same calls added up |
+| `gen_ai.client.operation.duration`, `gen_ai.client.token.usage` | models added up, by model and by agent. Tokens stand apart as `input` and `output` |
+| `sawhorse.model.cost` | dollars added up, by model and by agent: for an alarm before the bill comes |
+
+The cost is the number a [budget](agents.md#what-it-may-cost) counts with. Where nobody knows the price of a model there is none, which isn't the same as zero: say it in `prices` of the configuration. What was asked and what was answered is never sent. Of an error of its maker only the kind goes out, such as `429`, because its words may repeat what was asked.
 
 What you measure yourself with `@opentelemetry/api`, and what a library measures, goes the same way and stands where it happened:
 

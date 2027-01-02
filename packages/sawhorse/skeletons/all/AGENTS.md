@@ -1,4 +1,4 @@
-# {{name}}
+# {{title}}
 
 Made with Sawhorse. Put a file in its folder and it works; nothing is registered.
 

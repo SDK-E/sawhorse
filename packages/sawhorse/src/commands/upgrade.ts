@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { SawhorseError } from "@sdk-e/sawhorse-core";
 import { MOVES, type Move } from "../develop/moves.ts";
+import { lineAt } from "../develop/nulls.ts";
 import { loadOnce } from "../load.ts";
 import { bold, dim, problemLines, NO, YES } from "../terminal.ts";
 import { installWith, managerOf } from "./new.ts";
@@ -91,10 +92,9 @@ async function foldersOf(root: string): Promise<string[]> {
 }
 
 function versionIn(folder: string): string {
-  const said = manifestOf(folder);
-  return (
-    /@?(\d[^@]*)$/.exec({ ...said.devDependencies, ...said.dependencies }[US] ?? "")?.[1] ?? "0.0.0"
-  );
+  const { devDependencies, dependencies } = manifestOf(folder);
+  const said = { ...devDependencies, ...dependencies }[US] ?? "";
+  return /@?(\d[^@]*)$/.exec(said)?.[1] ?? "0.0.0";
 }
 
 /** Writes the new versions down. What leads to a folder stays. */
@@ -142,9 +142,7 @@ function release(folder: string, brings: Record<string, string>): string[] {
 function moved(root: string, { find, to, look }: Move, texts: Map<string, string>): string[] {
   const seen = look?.(texts).map((one) => `${one.file}:${one.line} ${dim(one.says)}`) ?? [];
   const at = [...(find ? texts : [])].flatMap(([file, text]) => {
-    const lines = [...text.matchAll(find!)].map(
-      ({ index }) => text.slice(0, index).split("\n").length,
-    );
+    const lines = [...text.matchAll(find!)].map(({ index }) => lineAt(text, index));
     if (to !== undefined && lines.length > 0) {
       texts.set(file, text.replace(find!, to));
       writeFileSync(join(root, file), texts.get(file)!);
@@ -167,10 +165,8 @@ export function arrive(root: string, from: string, moves = MOVES): number {
   }
   const compiler = join(root, "node_modules/typescript/bin/tsc");
   if (existsSync(compiler)) {
-    const { stdout, status } = spawnSync(process.execPath, [compiler, "--noEmit"], {
-      cwd: root,
-      encoding: "utf8",
-    });
+    const here = { cwd: root, encoding: "utf8" } as const;
+    const { stdout, status } = spawnSync(process.execPath, [compiler, "--noEmit"], here);
     if (status !== 0) {
       const wrong = stdout.split("\n").filter((line) => /^\S/.test(line));
       console.log(`\n  ${NO} The types no longer fit. pnpm check says more:`);

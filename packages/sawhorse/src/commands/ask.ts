@@ -7,6 +7,7 @@ import { SawhorseError, type Call } from "@sdk-e/sawhorse-core";
 import type { Options } from "../cli.ts";
 import { dev, ADDRESS_FILE } from "./dev.ts";
 import { guestOf } from "./guest.ts";
+import { jsonOf } from "../live.ts";
 import { dim, NO, YES } from "../terminal.ts";
 
 type Ask = <T>(path: string, body?: unknown) => Promise<T>;
@@ -21,23 +22,14 @@ export const chat = (
   options: Options,
 ): Promise<number> =>
   withProject(root, async (ask) => {
-    const call = await ask<Call>(`/api/agents/${name}`, {
-      message,
-      threadId: options.thread ?? randomUUID(),
-    });
-    return follow(ask, call, options);
+    const said = { message, threadId: options.thread ?? randomUUID() };
+    return follow(ask, await ask<Call>(`/api/agents/${name}`, said), options);
   });
 
 /** `sawhorse run`: does one tool or action. */
 export const run = (root: string, name: string, input: string, options: Options): Promise<number> =>
   withProject(root, async (ask) => {
-    let given: unknown;
-    try {
-      given = JSON.parse(input);
-    } catch {
-      throw new SawhorseError("invalid_input", `The input is JSON: '{"count": 2}', not ${input}.`);
-    }
-    return follow(ask, await ask<Call>(`/_dev/run/${name}`, given), options);
+    return follow(ask, await ask<Call>(`/_dev/run/${name}`, jsonOf(input)), options);
   });
 
 /** Uses the project that runs in `sawhorse dev`, or starts it for a moment: only one program can have the data open. */

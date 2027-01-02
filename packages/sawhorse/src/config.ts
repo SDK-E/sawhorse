@@ -6,7 +6,7 @@ import type { FilesConfig } from "./files.ts";
 
 /** The one configuration. All of it can be left out. */
 export interface Config extends Models {
-  /** What the project is called. */
+  /** What the project is called, as people read it in its mails and on its pages: `"Music room"`. */
   name?: string;
   port?: number;
   /** The languages, the usual one first: `["en", "fr", "ar"]`. Without it: English, and those in `src/words`. */

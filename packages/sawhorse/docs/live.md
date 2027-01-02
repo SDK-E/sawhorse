@@ -71,6 +71,22 @@ Several projects can stand on one PostgreSQL, each with a database and an accoun
 
 Run it as often as you like on one PostgreSQL: the programs share the work. When one dies, the others take over what it was doing after about four seconds, or eleven when its whole machine went silent, and nothing that was written down is done again. Should it come back, what it still says counts for nothing.
 
+## What it does next
+
+```
+$ pnpm sawhorse live
+  What comes next, Europe/Paris
+    3 Jan 2027, 03:00  tidy-photos
+    4 Jan 2027, 09:00  tell-the-member and 12 more
+
+  What went wrong in the last 7 days, Europe/Paris
+    2 Jan 2027, 08:00  send-report: The mail server didn't answer (call 0198…)
+```
+
+What a person was refused, such as a time that is taken, isn't among what went wrong.
+
+`pnpm sawhorse live run tidy-photos` does a job or an action there now, and prints what it gave. What an action takes comes behind it: `live run greet '{ "name": "Ana" }'`. It runs as the project itself, which may see and change everything, so read twice what you begin. Both look at the project of `.env.live`, over `ssh`. Without `ship` it is the same on the server, beside the program that runs: `node server.js live`.
+
 ## See what goes wrong
 
 Errors stand in the log of the program, `docker logs` or `journalctl`. To have them come to you, with how long each page and action takes, take the add-on `telemetry`: `sawhorse docs telemetry`.

@@ -10,7 +10,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   ];
   return (
     <ThemeProvider theme={theme}>
-      <AppShell name="{{name}}" items={items} user={<Me />}>
+      <AppShell name="{{title}}" items={items} user={<Me />}>
         {children}
       </AppShell>
     </ThemeProvider>

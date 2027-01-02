@@ -146,5 +146,9 @@
   "All": "الكل",
   "Filter": "تصفية",
   "from": "من",
-  "to": "إلى"
+  "to": "إلى",
+  "What others call you": "الاسم الذي يناديك به الآخرون",
+  "This address may not come in here. Ask whoever runs it.": "هذا العنوان غير مسموح له بالدخول هنا. اسأل من يدير الموقع.",
+  "You can't sign in to {0} with this address": "لا يمكنك تسجيل الدخول إلى {0} بهذا العنوان",
+  "This address may not come in to {0}. Take the one they know you by, or ask whoever runs it. If you didn't try to sign in, do nothing.": "هذا العنوان غير مسموح له بالدخول إلى {0}. استخدم العنوان الذي يعرفونك به، أو اسأل من يدير الموقع. إذا لم تحاول تسجيل الدخول فلا تفعل شيئًا."
 }

@@ -146,5 +146,9 @@
   "All": "Alle",
   "Filter": "Filtern",
   "from": "von",
-  "to": "bis"
+  "to": "bis",
+  "What others call you": "Wie andere Sie nennen",
+  "This address may not come in here. Ask whoever runs it.": "Mit dieser Adresse kommen Sie hier nicht hinein. Fragen Sie, wer die Seite betreibt.",
+  "You can't sign in to {0} with this address": "Mit dieser Adresse können Sie sich bei {0} nicht anmelden",
+  "This address may not come in to {0}. Take the one they know you by, or ask whoever runs it. If you didn't try to sign in, do nothing.": "Diese Adresse hat keinen Zugang zu {0}. Nehmen Sie die, unter der man Sie dort kennt, oder fragen Sie, wer die Seite betreibt. Wenn Sie sich nicht anmelden wollten, brauchen Sie nichts zu tun."
 }

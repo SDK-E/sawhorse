@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { lookup } from "node:dns/promises";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { parseEnv } from "node:util";
 import { SawhorseError } from "@sdk-e/sawhorse-core";
@@ -15,6 +15,31 @@ const LIVE = ".env.live";
 
 const read = (file: string) => (existsSync(file) ? parseEnv(readFileSync(file, "utf8")) : {});
 
+function where(root: string) {
+  const { SERVER, APP_URL, PORT, ...settings } = read(join(root, LIVE)) as Record<string, string>;
+  if (SERVER && APP_URL) return { SERVER, APP_URL, PORT, settings };
+  throw new SawhorseError("not_configured", `${LIVE} needs SERVER=root@… and APP_URL=https://….`);
+}
+
+/** The name of its folder there: of "Music room", `music-room`. Docker takes no name that ends with a line, or is empty. */
+export const slugOf = (root: string, name: string): string =>
+  [name, basename(root), "project"]
+    .map((one) =>
+      one
+        .toLowerCase()
+        .match(/[a-z\d]+/g)
+        ?.join("-"),
+    )
+    .find(Boolean)!;
+
+/** Has the live project say what it does, or do one thing. */
+export async function askLive(root: string, words: string[]): Promise<number> {
+  const { SERVER } = where(root);
+  const { config } = await loadOnce(root);
+  const said = words.map((word) => `'${word.replaceAll("'", `'\\''`)}'`).join(" ");
+  return over(SERVER, `docker exec ${slugOf(root, config.name)} node server.js live ${said}`);
+}
+
 /** Puts the project on a server of yours, or its newest version in place of the one there. */
 export async function ship(
   root: string,
@@ -23,12 +48,10 @@ export async function ship(
 ): Promise<number> {
   const began = performance.now();
   if (server || !existsSync(join(root, LIVE))) begin(root, server, address);
-  const { SERVER, APP_URL, PORT, ...settings } = read(join(root, LIVE));
-  if (!SERVER || !APP_URL)
-    throw new SawhorseError("not_configured", `${LIVE} needs SERVER=root@… and APP_URL=https://….`);
+  const { SERVER, APP_URL, PORT, settings } = where(root);
   envFile.name = LIVE;
   const { things, config } = await loadOnce(root);
-  const name = config.name.toLowerCase().replace(/[^a-z\d]+/g, "-");
+  const name = slugOf(root, config.name);
   const there = `sawhorse/${name}`;
   if (back) return tell(await over(SERVER, `sh ${there}/up.sh back`), APP_URL, began);
   const missing = await missingBefore(root, things, config);
@@ -44,7 +67,7 @@ export async function ship(
     name,
     address: APP_URL.replace(/\/$/, ""),
     port: PORT,
-    settings: Object.fromEntries(Object.entries(settings).map(([key, value = ""]) => [key, value])),
+    settings,
     files: typeof place === "string" ? place : undefined,
   });
   const version = new Date().toISOString().replace(/\D/g, "").slice(0, 14);
@@ -112,10 +135,7 @@ async function over(server: string, command: string, packed?: string[]): Promise
   });
   if (code === 127) throw new SawhorseError("not_configured", "ssh is missing on this computer.");
   if (code === 255)
-    throw new SawhorseError(
-      "provider_unavailable",
-      `${server} can't be reached. Try: ssh ${server}`,
-    );
+    throw new SawhorseError("provider_unavailable", `${server} isn't reached. Try: ssh ${server}`);
   return code;
 }
 

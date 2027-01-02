@@ -25,6 +25,8 @@ export type Draw = (
 
 /** What one page may ask for while it is drawn. One that never comes to an end, such as two folders each inside the other, would keep the server busy for good. */
 const MOST = 300;
+/** How often a page is drawn until all is there. Each time is for what is made from the answers before. */
+const DEEPEST = 40;
 /** How many of a page's questions are on their way at once. More would leave fewer lines to the database for everybody else. */
 const AT_ONCE = 4;
 /** Made from something that isn't there yet, such as `/api/orders/undefined`. */
@@ -77,16 +79,16 @@ async function inRounds(
     await Promise.all(Array.from({ length: AT_ONCE }, askNext));
   };
   await askAll(ahead);
-  for (;;) {
+  for (let round = 1; ; round++) {
     const known: Record<string, unknown> = {};
     const wanted = new Set<string>();
-    const isTooMuch = () => wanted.size + said.size > MOST;
+    const isTooMuch = () => round > DEEPEST || wanted.size + said.size > MOST;
     const html = await drawOnce((address) => {
       if (said.has(address)) return (known[address] = said.get(address));
       wanted.add(address);
       if (isTooMuch())
         throw new Error(
-          `while it was drawn it asked for more than ${MOST} things, the last was ${address}`,
+          `it asks for more and more while it is drawn, the last was ${address}. If that is the time, take useNow() or useToday(), which stand still`,
         );
       return undefined;
     }).catch((error: Error) => {

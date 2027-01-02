@@ -200,19 +200,16 @@ function serverText(root: string, { things, config }: Loaded, its: Files): strin
   const makers = new Map(
     ownAgents(things).flatMap(({ model }) => Object.entries(packagesOf(model))),
   );
-  const has = config.parts
-    .map(({ dir }) => join(root, dir, CONFIG))
-    .filter((file) => existsSync(file));
-  const own = has[0] === join(root, CONFIG);
+  const all = config.parts.map(({ dir }) => join(root, dir, CONFIG));
+  const has = all.filter((file) => existsSync(file));
+  // The project comes first, also when it has no configuration.
+  const [own, ...others] = [...(has[0] === all[0] ? [] : ["{}"]), ...has.map((_, i) => `c${i}`)];
   return [
     'import { serve } from "sawhorse/run";',
     ...files.map((file, i) => `import * as m${i} from ${JSON.stringify(join(root, file))};`),
     ...has.map((file, i) => `import c${i} from ${JSON.stringify(file)};`),
     `await serve({ folder: import.meta.dirname, built: "${new Date().toISOString()}", files: ${JSON.stringify(its)},`,
-    `  configs: [{ name: ${JSON.stringify(config.name)}, ...${own ? "c0" : "{}"} }, ${has
-      .map((_, i) => `c${i}`)
-      .slice(own ? 1 : 0)
-      .join(", ")}],`,
+    `  configs: [{ name: ${JSON.stringify(config.name)}, ...${own} }, ${others.join(", ")}],`,
     `  modules: { ${list(files, "m")} }, makers: { ${later(makers)} },`,
     `  pages: ${JSON.stringify(pagesOf(root, config).map(({ path }) => path))},`,
     `  words: [${wordsText(config.words)}],`,
@@ -319,9 +316,6 @@ function noSecretsIn(root: string, folder: string): void {
     const text = readFileSync(join(folder, page), "utf8");
     const found = secrets.find(([, value]) => text.includes(value!));
     if (found)
-      throw new SawhorseError(
-        "not_configured",
-        `The value of ${found[0]} would go to every browser. A page uses it.`,
-      );
+      throw new SawhorseError("not_configured", `A page gives the value of ${found[0]} away.`);
   }
 }

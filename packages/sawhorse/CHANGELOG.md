@@ -1,5 +1,10 @@
 # What changed in sawhorse
 
+## 0.90.0
+
+- **Important.** On a phone, the name you give to AppShell now stands above each page. Until now it was only seen on a wide screen.
+- pnpm sawhorse live shows what runs on your server and what went wrong there (#155)
+
 ## 0.89.1
 
 - A choice whose value is empty is marked as chosen, such as As the device in DarkModePicker (#154)

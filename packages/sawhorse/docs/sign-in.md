@@ -26,6 +26,8 @@ export default config({
     organizations: true,                          // people open companies, clubs, teams, and invite others
     apiKeys: true,                                // people make keys for other programs
     guests: false,                                // nobody gets in without signing in
+    only: ["@school.example", "bo@home.example"], // who may sign in. Left out: everybody
+    names: true,                                  // who has no name yet is asked for one after the code
   },
 });
 ```
@@ -35,6 +37,8 @@ With a mail server it is one line: `provider: smtp(process.env.SMTP_URL ?? "")`,
 An organization may have 10,000 members and as many open invitations, and one person sends 50 invitations an hour. Yours are other numbers? `organizations: { members: 500, invitesPerHour: 300 }`.
 
 Whoever runs the project may set the roles: `admin: (process.env.ADMINS ?? "").split(",")`.
+
+**Members only.** `only` takes addresses, or everybody of a place with `"@school.example"`. Where the members are records of yours, it is a question, and it sees every record: `only: async (email) => Boolean(await member.first({ email }))`, so whoever may add a member lets somebody in. It is asked at every visit: who is taken off is signed out, and their keys stop. The page tells a stranger the same as a member, or anybody could find out who is in; the mail they get says it, in place of a code. Whoever has the role `admin` from the beginning must be on it too.
 
 Take only what you need. Google, GitHub, Microsoft and thirty more work by their name; the way back you write there is `https://your-address/api/auth/callback/google`. `more: { … }` takes anything else that [Better Auth](https://better-auth.com/docs) can do. Set `APP_URL=https://your-address` when the project stands behind another server.
 

@@ -4,7 +4,7 @@
 
 | Package | Version | What it does |
 | --- | --- | --- |
-| [sawhorse](sawhorse) | 0.89.1 | The full-stack TypeScript framework with AI agents built in |
+| [sawhorse](sawhorse) | 0.90.0 | The full-stack TypeScript framework with AI agents built in |
 | [accounts](accounts) | 0.4.1 | Pages for one's account: name, devices, passkeys, keys for programs, organizations, a copy of one's data and closing it |
 | [admin](admin) | 0.4.1 | Pages for whoever runs a project: every model, action, person, queue and agent of it, made from what the project already says |
 | [agents](agents) | 0.22.0 | An agent is an action whose steps are thought up while it runs: tools, a yes from a person, a thread that is remembered |

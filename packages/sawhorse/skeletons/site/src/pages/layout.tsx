@@ -8,7 +8,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider theme={theme}>
       <header className="site">
-        <a href="/">{{name}}</a>
+        <a href="/">{{title}}</a>
         <nav aria-label="Pages">
           <a href="/notes">Notes</a>
           <a href="/about">About</a>

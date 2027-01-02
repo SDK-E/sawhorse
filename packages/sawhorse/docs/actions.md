@@ -19,6 +19,8 @@ It has an address at once: `POST /api/actions/quote-delivery` with the input as 
 
 **An address one only reads.** With `effect: "read"` it answers a plain GET as well, with nothing around what it gave: `GET /api/actions/quote-delivery?kilometres=12&express=true` gives `{ "cents": 1680 }`.
 
+**The same fields and some more.** Another action may begin with them: `inputSchema: quoteDelivery.inputSchema.extend({ name: z.string() })`, also with those of an action made from a model, `createBooking.inputSchema`.
+
 From a page: `useAction(quoteDelivery)` for a button, `<ActionForm>` for a whole form. See `sawhorse docs pages`.
 
 `needsApproval`, `retries` and `effect` are those of a tool: `sawhorse docs tools`.

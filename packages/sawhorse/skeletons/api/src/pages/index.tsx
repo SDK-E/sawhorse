@@ -11,7 +11,7 @@ export default function Home() {
   );
   return (
     <Page
-      title="{{name}} for your programs"
+      title="{{title}} for your programs"
       description="Every address, what it takes and how to call it"
       theme={theme}
       wide
