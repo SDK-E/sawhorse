@@ -26,7 +26,7 @@ test("nobody books a bed that is taken", async () => {
 });
 ```
 
-`person(email, ...roles)` signs somebody in as a browser does: the same address is the same person, without one it is a guest, who may do nothing when the project says `guests: false`. What they do is done with their rights, as in the project.
+`person(email, ...roles)` signs somebody in as a browser does: the same address is the same person, without one it is a guest, and when the project says `guests: false`, `person()` without an address is refused at once: `await expect(person()).rejects.toThrow("Sign in first.")`. What they do is done with their rights, as in the project.
 
 | | |
 |---|---|

@@ -1,11 +1,13 @@
 import { expect, test } from "vitest";
 import { agent, smtp } from "../src/index.ts";
-import { missingMail, missingModel } from "../src/project.ts";
+import { missingBefore, missingMail, missingModel } from "../src/project.ts";
 
-test("a mail server without an address is missing, as no mail server is", () => {
+test("a mail server without an address stops a release, and none at all is only said", async () => {
   const from = "Workshop <hello@workshop.example>";
-  const said = ["", "smtp://mail:1025"].map((at) =>
-    missingMail({ mail: { from, provider: smtp(at) } }),
+  const said = await Promise.all(
+    ["", "smtp://mail:1025"].map((at) =>
+      missingBefore(import.meta.dirname, [], { mail: { from, provider: smtp(at) } }),
+    ),
   );
   expect(said).toEqual([[expect.stringContaining("SMTP_URL")], []]);
   expect(missingMail({})).toEqual([expect.stringContaining("nobody can sign in")]);

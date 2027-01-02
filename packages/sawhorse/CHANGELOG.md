@@ -1,5 +1,10 @@
 # What changed in sawhorse
 
+## 0.86.0
+
+- **Important.** A time of a record is now written 2027-01-05T18:00:00.000Z, as JavaScript writes it. Before, a model gave 2027-01-05T18:00:00+00:00. What you show and count with stays the same. Look at places that keep or compare the text itself: a time you put into another text, into a list or a group, into a key, or into a saved filter of your own still has the old form and is no longer equal to the new one. Compare such times with new Date(time).getTime(), or write the kept ones again once. Reminders that wait are not touched.
+- Times of a record have one form everywhere, a job knows the moment it runs for, and nothing is shipped whose mail can't leave (#149)
+
 ## 0.85.2
 
 - **Important.** Files named inside a list or a group, such as field.list(field.image()), were not counted as used before 0.85.0: the nightly clean-up would remove an uploaded one 30 days after it first found it, and only the person who sent it could open it. Upgrade before 30 days have passed since the first upload there, and nothing is lost. An id kept as plain text still isn't counted: make it field.file() or field.image().

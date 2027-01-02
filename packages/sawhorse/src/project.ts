@@ -101,7 +101,7 @@ export function databaseOf(root: string, dev: boolean): string | undefined {
 const NO_MAIL =
   "No mail leaves yet, so nobody can sign in once it is live. Put mail: { from, provider } in sawhorse.config.ts.";
 export const missingMail = ({ mail, auth }: Config): string[] =>
-  mail?.provider.missing ? [mail.provider.missing] : mail || auth?.providers ? [] : [NO_MAIL];
+  mail || auth?.providers ? [] : [NO_MAIL];
 const lines = (keys: readonly (string | undefined)[], who: string): string[] =>
   [...new Set(keys)]
     .filter((key) => key && !process.env[key])
@@ -142,6 +142,7 @@ export const notesOn = (things: Thing[], config: Config): string[] => [
 export const missingBefore = async (root: string, things: Thing[], config: Config) => [
   ...missingFor(things, config),
   ...missingForAuth(config.auth),
+  ...(config.mail?.provider.missing ? [config.mail.provider.missing] : []),
   ...missingPackages(root, things, config),
   ...(await pricesFor(things)),
 ];

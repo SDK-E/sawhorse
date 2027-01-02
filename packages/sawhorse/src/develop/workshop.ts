@@ -139,7 +139,7 @@ async function evaluate(shop: Workshop, { line, colors }: Line, keep: Record<str
         .replace(/^(?:const|let|var)\s+(?=[\w$]+\s*=)/, ""),
     );
     const me = await whoAsks(
-      new Request("http://localhost/", { headers: { cookie: `guest=${key}` } }),
+      new Request("http://localhost/_dev/console", { headers: { cookie: `guest=${key}` } }),
     );
     let value: unknown;
     await did(me, async ({ call }: Context) => {

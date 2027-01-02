@@ -65,7 +65,7 @@ export const lendTool = action({
 
 ## Fields
 
-`text` `longText` `number` `money` `boolean` `date` ("2026-12-31") `time` ("2026-12-31T18:00:00Z") `clock` ("17:30") `color` ("#0a7d4f") `position` (`{ latitude: 48.8584, longitude: 2.2945 }`) `choice("a", "b")` `list(field.text())` `person` `file` `image` `link(gardenTool)`. Files: `sawhorse docs files`.
+`text` `longText` `number` `money` `boolean` `date` ("2026-12-31") `time` ("2026-12-31T18:00:00.000Z": any form with a zone is taken, and always this one comes back, so two equal times are equal texts) `clock` ("17:30") `color` ("#0a7d4f") `position` (`{ latitude: 48.8584, longitude: 2.2945 }`) `choice("a", "b")` `list(field.text())` `person` `file` `image` `link(gardenTool)`. Files: `sawhorse docs files`.
 
 A group is `z.object({ opens: field.clock() })`, and `list` takes one too: a form draws both, with lines to add, move and take out.
 

@@ -71,8 +71,11 @@ export async function person(email?: string, ...roles: string[]): Promise<Person
   const here = await stage();
   const { machine, answer, codeFor, whoAsks } = here;
   const { ask, headers } = browser("http://localhost", answer);
-  if (email) await enter(ask, email, async () => codeFor(email));
-  else await ask("/api/calls");
+  if (email) {
+    await enter(ask, email, async () => codeFor(email));
+    // A test signs in more people within a minute than one address may.
+    await machine.rows('delete from people."rateLimit"');
+  } else await ask("/api/calls");
   if (roles.length > 0)
     await machine.rows(`update people."user" set role = $2 where email = $1`, [
       email,

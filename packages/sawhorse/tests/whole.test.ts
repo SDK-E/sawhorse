@@ -594,6 +594,7 @@ test("what a person does", async () => {
   await travel("3 days");
   expect(await bo.run(() => pot.count({ kind: "tree" }))).toBe(2);
   expect(mails()).toEqual([]);
+  for (let i = 0; i < 24; i++) await person(\`many\${i}@workshop.example\`);
 });
 `;
 const EVALS = `import { evaluate } from "sawhorse/test";
@@ -631,6 +632,12 @@ test("a project is tested, filled and looked at from the terminal, and by nobody
     expect(now!.trim()).toBe(then!.trim());
     expect(sawhorse("console", "n = 2; n * (await pot.count())").stdout).toBe("10\n");
     expect(sawhorse("console", "pot.create({ name: 'x', kind: 'y' })").status).toBe(1);
+    const config = join(project, "sawhorse.config.ts");
+    const open = readFileSync(config, "utf8");
+    writeFileSync(config, open.replace("config({", "config({ auth: { guests: false },"));
+    await expect.poll(async () => (await fetch(`${url}/api/calls`)).status).toBe(401);
+    expect(sawhorse("console", "1 + 1").stdout).toBe("2\n");
+    writeFileSync(config, open);
     const headers = { "content-type": "application/json", origin: url, cookie: "guest=somebody" };
     const line = { method: "POST", headers, body: '{"line":"1"}' };
     expect((await fetch(`${url}/_dev/workshop/console`, line)).status).toBe(403);
@@ -955,6 +962,15 @@ function anAddOn(modules: string) {
   aDrawing(modules);
 }
 
+/** A build writes the colors for light and dark with a name for each, and the theme gives those two their values. */
+function shadesIn(built: string): string[] {
+  const styles = globSync("**/*.css", { cwd: built }).map((one) =>
+    readFileSync(join(built, one), "utf8"),
+  );
+  const names = styles.join("").matchAll(/--lightningcss-([a-z]+)/g);
+  return [...new Set([...names].map(([, name]) => name!))].toSorted();
+}
+
 test.concurrent.each(Object.keys(TEMPLATES))(
   "a new %s is sound, its tests pass and it can be built",
   async (template) => {
@@ -992,6 +1008,7 @@ test.concurrent.each(Object.keys(TEMPLATES))(
     const [mistakes, built] = await Promise.all(both);
     expect([mistakes, built.went || built.said]).toEqual(["", true]);
     expect(built.said.includes("src/parts/shape.ts is used by a page")).toBe(template === "site");
+    expect(shadesIn(join(at, "dist"))).toEqual(template === "web" ? ["dark", "light"] : []);
     const loads = ["-e", `import("sharp").then((it) => it.default.versions)`];
     if (template === "web") {
       expect(await complaint({ cwd: join(at, "dist") }, ...loads)).toBe("");
