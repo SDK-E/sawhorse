@@ -20,6 +20,8 @@ const SOURCES = [
   "keys",
   "requests",
   "react",
+  "react-forms",
+  "react-page",
 ];
 const DOC = /\/\*\*\n((?: \*[^\n]*\n)+?) \*\/\nexport (?:async )?(?:const|function) (\w+)/g;
 const isExample = (line: string) => line.startsWith("@example ");
@@ -39,7 +41,7 @@ const all = SOURCES.flatMap((file) =>
 );
 
 const tried = all
-  .filter(({ file }) => file !== "react")
+  .filter(({ file }) => !file.startsWith("react"))
   .flatMap(({ examples }) => examples)
   .filter((one) => one.includes(" // "))
   .map((one) => {

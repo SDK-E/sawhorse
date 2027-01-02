@@ -166,8 +166,15 @@ export async function fetchJson<T = unknown>(
  * Gives somebody a text as a file, in the browser.
  * @example downloadText("guests.csv", "name,seat")
  */
-export function downloadText(name: string, text: string, type = "text/plain"): void {
-  const address = URL.createObjectURL(new Blob([text], { type: `${type};charset=utf-8` }));
+export const downloadText = (name: string, text: string, type = "text/plain"): void =>
+  downloadFile(name, new Blob([text], { type: `${type};charset=utf-8` }));
+
+/**
+ * Gives somebody a file that the page made, such as a drawing, in the browser.
+ * @example downloadFile("plan.png", picture)
+ */
+export function downloadFile(name: string, file: Blob): void {
+  const address = URL.createObjectURL(file);
   Object.assign(document.createElement("a"), { href: address, download: name }).click();
   setTimeout(() => URL.revokeObjectURL(address), 60_000);
 }

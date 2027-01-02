@@ -140,6 +140,6 @@ export { debounce } from "./requests.ts"; // for: automation, internal tool
 export { withQuery } from "./requests.ts"; // for: automation, internal tool
 export type { FetchJsonOptions } from "./requests.ts"; // for: automation, internal tool
 export { fetchJson } from "./requests.ts"; // for: automation, internal tool
-export { downloadText } from "./requests.ts"; // for: automation, internal tool
+export { downloadFile, downloadText } from "./requests.ts"; // for: automation, internal tool
 export { setReader } from "./here.ts"; // for: website, chatbot
 export type { Reader } from "./here.ts"; // for: website, chatbot

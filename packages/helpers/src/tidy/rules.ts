@@ -322,10 +322,55 @@ export const rules: readonly Rule[] = [
     from: ["localStorage.getItem($A)"],
     says: 'const [side, setSide] = useLocalStorage("side", "left");',
   },
+  {
+    name: "useSessionStorage",
+    door: "sawhorse/react",
+    from: ["sessionStorage.getItem($A)"],
+    says: 'const [answer, setAnswer] = useSessionStorage("answer", "");',
+  },
+  {
+    name: "useVisible",
+    door: "sawhorse/react",
+    from: ["new IntersectionObserver($A)", "new IntersectionObserver($A, $B)"],
+    says: "const [ref, isVisible] = useVisible(); for the end of a list there is useInfiniteScroll.",
+  },
+  {
+    name: "useSize",
+    door: "sawhorse/react",
+    from: ["new ResizeObserver($A)"],
+    says: "const [ref, { width }] = useSize();",
+  },
+  {
+    name: "useMediaQuery",
+    door: "sawhorse/react",
+    from: ["matchMedia($A).matches", "window.matchMedia($A).matches"],
+    says: "It hears when that changes, and the server can draw the page.",
+  },
+  {
+    name: "useLeaveWarning",
+    door: "sawhorse/react",
+    from: ['addEventListener("beforeunload", $A)', 'window.addEventListener("beforeunload", $A)'],
+    says: "It asks for links too, which change the page without a load.",
+  },
+  {
+    name: "shareLink",
+    door: "sawhorse/react",
+    from: ["navigator.share($A)"],
+    says: "Where a device has nothing to share with, it copies the address.",
+  },
 ];
 
 /** Names people give to helpers of their own, and what we call them. */
 export const alike: Readonly<Record<string, string>> = {
+  useInView: "useVisible",
+  useElementSize: "useSize",
+  useStepper: "useSteps",
+  useUndoRedo: "useUndo",
+  useUnsavedChanges: "useLeaveWarning",
+  useAutoSave: "useAutosave",
+  useMedia: "useMediaQuery",
+  download: "downloadFile",
+  saveFile: "downloadFile",
   uniq: "unique",
   uniqBy: "uniqueBy",
   slug: "slugify",

@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.9.0
+
+- hooks for saving, steps, undo, what is in sight and more (#12)
+
 ## 0.8.0
 
 - helpers for what a model reads and a log keeps (#11)

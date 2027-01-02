@@ -26,4 +26,4 @@ All of them, each with an example: [HELPERS.md](HELPERS.md), or in a project `pn
 - **For models and logs**: `estimateTokens` `chunkText` `toMarkdownTable` `redact` `measure`
 - **Keys**: `randomKey` `sha256` `sign` `verify` `safeEqual`
 - **Work and requests**: `retry` `mapLimit` `memoize` `debounce` `withQuery` `fetchJson`
-- **On a page**, from `@sdk-e/sawhorse-helpers/react`: `useForm` `useCopy` `useNow` `useDebounce` `useLocalStorage` `useShortcut` `useInfiniteScroll` `useSelection`
+- **On a page**, from `@sdk-e/sawhorse-helpers/react`: `useForm` `useAutosave` `useLeaveWarning` `useSteps` `useUndo` `useCopy` `useNow` `useDebounce` `useLocalStorage` `useShortcut` `useInfiniteScroll` `useSelection` `useVisible` `useSize` `shareLink`

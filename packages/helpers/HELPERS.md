@@ -326,6 +326,8 @@ fetchJson<{ name: string }>("https://api.example/people/7", { timeout: 5000 })
     Asks another service and gives its answer. One that isn't good is an error that says which and why.
 downloadText("guests.csv", "name,seat")
     Gives somebody a text as a file, in the browser.
+downloadFile("plan.png", picture)
+    Gives somebody a file that the page made, such as a drawing, in the browser.
 
 ## react
 
@@ -339,8 +341,8 @@ useToday()
     Today where the reader is. It changes at midnight by itself.
 useDebounce(text, 300)
     A value that follows once it has been still for so long. For a search while somebody types.
-useLocalStorage("side", "left")
-    A value that this browser keeps, the same in all its tabs. Where nothing can be kept, it lasts as long as the page.
+useMediaQuery("(prefers-reduced-motion: reduce)")
+    Whether what you ask in CSS is so, and it hears when that changes. The server doesn't know, and says no.
 useIsMobile()
     Whether the screen is as narrow as a phone. What CSS can do alone is better done there.
 useOnline()
@@ -351,3 +353,29 @@ useInfiniteScroll(messages.more)
     Brings more once the end of a list comes near. Give the result to an element behind the last one as its `ref`.
 useSelection(guests.map((guest) => guest.id))
     Which ones of a list somebody has chosen. Those that leave the list are no longer chosen.
+
+## react-forms
+
+useAutosave(draft, (draft) => ask("/api/actions/save-draft", draft))
+    Saves what somebody writes once they pause, and what is left when they go. What is wrong has to be thrown, as `ask` does.
+useLeaveWarning(form.isChanged, "Leave without saving?")
+    Asks before somebody leaves a page with something unsaved, by a link or by closing it.
+const { value, set, undo, canUndo } = useUndo(drawing)
+    A value whose changes can be taken back, a hundred steps far.
+useSteps(["who", "when", "pay"])
+    A form in several steps. When one leaves the list, such as the address of somebody who picks it up, the next one takes its place.
+
+## react-page
+
+useLocalStorage("side", "left")
+    A value that this browser keeps, the same in all its tabs. Where nothing can be kept, it lasts as long as the page.
+useSessionStorage("answer", "")
+    A value that this tab keeps until it is closed, such as an answer half written. It is there again after a reload.
+useInterval(() => next(), isPlaying ? 5000 : undefined)
+    Calls something again and again, and stops with the page. Without a number of milliseconds it rests.
+const [end, isVisible] = useVisible()
+    Whether something is in sight. Give the first to an element as its `ref`. `margin` counts it in sight a little before.
+const [box, { width }] = useSize()
+    How large an element is, also when that changes. Both are 0 until the browser has laid it out. What CSS can do alone is better done there.
+await shareLink({ title: "Summer party", url: "/party" })
+    Opens what the device offers to send a page on. Where it has nothing, the address is copied. It says which of the two it was, and `false` when somebody changed their mind.

@@ -1,5 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { begun, now as rightNow, today } from "./dates.ts";
+
+export * from "./react-forms.ts";
+export * from "./react-page.ts";
 
 type Typed = { target: { value: string; checked?: boolean; type?: string } };
 const typed = (given: unknown): unknown => {
@@ -123,63 +126,11 @@ export function useDebounce<T>(value: T, ms = 300): T {
   return late;
 }
 
-const KEPT = "sawhorse:kept";
-const hear = (key: string) => (tell: () => void) => {
-  const told = (event: Event) => {
-    const which = event instanceof StorageEvent ? event.key : (event as CustomEvent<string>).detail;
-    if (which === key || which === null) tell();
-  };
-  addEventListener("storage", told);
-  addEventListener(KEPT, told);
-  return () => {
-    removeEventListener("storage", told);
-    removeEventListener(KEPT, told);
-  };
-};
-
 /**
- * A value that this browser keeps, the same in all its tabs. Where nothing can be kept, it lasts as long as the page.
- * @example useLocalStorage("side", "left")
+ * Whether what you ask in CSS is so, and it hears when that changes. The server doesn't know, and says no.
+ * @example useMediaQuery("(prefers-reduced-motion: reduce)")
  */
-export function useLocalStorage<T>(key: string, first: T): [T, (value: T) => void] {
-  const own = useRef<string>(undefined);
-  const read = () => {
-    try {
-      return localStorage.getItem(key) ?? undefined;
-    } catch {
-      return own.current;
-    }
-  };
-  const kept = useSyncExternalStore(
-    useMemo(() => hear(key), [key]),
-    read,
-    () => undefined,
-  );
-  const begin = useRef(first).current;
-  const value = useMemo(() => {
-    try {
-      return kept === undefined ? begin : (JSON.parse(kept) as T);
-    } catch {
-      return begin; // somebody else wrote it
-    }
-  }, [kept, begin]);
-  const set = useCallback(
-    (next: T) => {
-      own.current = JSON.stringify(next);
-      try {
-        localStorage.setItem(key, own.current);
-      } catch {
-        // A full or a closed store: it stays in `own`.
-      }
-      dispatchEvent(new CustomEvent(KEPT, { detail: key }));
-    },
-    [key],
-  );
-  return [value, set];
-}
-
-/** What the browser says about a question of CSS, and hears when it changes. */
-const useMedia = (query: string): boolean =>
+export const useMediaQuery = (query: string): boolean =>
   useSyncExternalStore(
     useCallback(
       (tell) => {
@@ -197,7 +148,7 @@ const useMedia = (query: string): boolean =>
  * Whether the screen is as narrow as a phone. What CSS can do alone is better done there.
  * @example useIsMobile()
  */
-export const useIsMobile = (): boolean => useMedia("(max-width: 640px)");
+export const useIsMobile = (): boolean => useMediaQuery("(max-width: 640px)");
 
 const online = (tell: () => void) => {
   addEventListener("online", tell);
