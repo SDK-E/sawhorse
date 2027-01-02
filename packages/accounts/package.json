@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-accounts",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Pages for one's account: name, devices, passkeys, keys for programs, organizations, a copy of one's data and closing it",
   "license": "MIT",
   "author": {

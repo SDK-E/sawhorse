@@ -1,5 +1,9 @@
 # What changed in accounts
 
+## 0.4.1
+
+- French texts have real apostrophes, and no line begins with a question mark (#10)
+
 ## 0.4.0
 
 - Owners find the login of their company on the organization page (#9)
