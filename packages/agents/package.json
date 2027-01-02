@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-agents",
-  "version": "0.21.0",
+  "version": "0.22.0",
   "description": "An agent is an action whose steps are thought up while it runs: tools, a yes from a person, a thread that is remembered",
   "license": "MIT",
   "author": {
@@ -33,7 +33,7 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 2,
-    "lines": 1626
+    "lines": 1645
   },
   "scripts": {
     "maker": "maker"

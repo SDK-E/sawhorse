@@ -7,7 +7,7 @@ import { chosen, hasRecords, stricter, type Chosen } from "./choice.ts";
 import { judge, type Judged } from "./judge.ts";
 import { isMarked, marked, WARNING } from "./mark.ts";
 import { MEMORY, remembered } from "./memory.ts";
-import { costOf, Purse, type Budget } from "./money.ts";
+import { Purse, type Budget } from "./money.ts";
 import { bring, withFiles, type Papers } from "./papers.ts";
 import type { Loaded } from "./outside.ts";
 import { clipped, roomOf, SHORTEN, shortOf, sinceShort, split } from "./short.ts";
@@ -206,7 +206,7 @@ export class Run {
     const { maxTokens, settle } = allowed;
     try {
       const thought = await think({ ...question, maxTokens }, this.#context, n);
-      await settle(await costOf(thought.model, thought));
+      await settle(thought.cost ?? 0);
       return thought;
     } catch (error) {
       // One that was stopped has cost something, and nobody says how much: all that was put aside counts.

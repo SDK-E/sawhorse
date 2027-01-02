@@ -1,5 +1,9 @@
 # What changed in agents
 
+## 0.22.0
+
+- whoever measures hears of each call of a model: which one, its tokens and its cost (#33)
+
 ## 0.21.0
 
 - after strangers' words a tool can say itself whether something leaves (#32)

@@ -5,6 +5,8 @@ import { z } from "zod";
 import type { Chosen } from "./choice.ts";
 import { readsOfPapers, shownTo, type Papers } from "./papers.ts";
 import { plainFor } from "./plain.ts";
+import { costOf } from "./money.ts";
+import { asking, ofMaker, type Told } from "./told.ts";
 import { readyModels, type Asked, type Model, type Ready } from "./model.ts";
 
 /** How a model is asked, as the AI SDK names it: `{ reasoning: "high", temperature: 0 }`. What only one maker knows goes in `providerOptions`. */
@@ -26,6 +28,8 @@ export type MakerTools = Readonly<Record<string, readonly Tool[]>>;
 
 /** What a model is given for one thought. */
 export interface Question {
+  /** The agent it is for. */
+  name?: string;
   messages: ModelMessage[];
   instructions?: string | undefined;
   model?: Model | undefined;
@@ -54,6 +58,8 @@ export interface Thought {
   text: string;
   /** Who thought it. */
   model: string;
+  /** In dollars, when its price is known. */
+  cost?: number | undefined;
   read: number;
   written: number;
   /** Of what it read: what the maker had kept from before, and what it keeps from now on. */
@@ -93,22 +99,31 @@ export async function think(
     tell({ thought }); // a page forgets the half sentence of the one before
     try {
       const messages = await shownTo(name, question.messages, question.papers);
-      const said = await hear(
-        await bring(),
-        { ...question, messages },
-        {
-          signal,
-          hasNext: row.length > 0,
-          say: (text) => tell({ thought, text }),
-        },
+      const say = (text: string) => tell({ thought, text });
+      const hearing = { signal, hasNext: row.length > 0, say };
+      const said = await told({ model: name, agent: question.name }, async () =>
+        hear(await bring(), { ...question, messages }, hearing),
       );
       return { ...said, model: name, ...(failed.length > 0 && { failed }) };
     } catch (error) {
-      if (signal.aborted || row.length === 0) throw error;
+      if (signal.aborted) throw error;
+      if (row.length === 0) throw ofMaker(error);
       down.set(name, Date.now() + REST);
       failed.push(`${name}: ${(error as Error).message}`);
     }
   }
+}
+
+/** Lets whoever measures hear of it. The answer isn't handed on: only what it took. */
+async function told(one: Told, work: () => Promise<Said>): Promise<Said> {
+  let said!: Said;
+  await asking.tracePromise(async () => {
+    said = await work();
+    const { read, written, again, kept } = said;
+    said.cost = await costOf(one.model, said);
+    Object.assign(one, { read, written, again, kept, cost: said.cost });
+  }, one);
+  return said;
 }
 
 interface Hearing {

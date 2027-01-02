@@ -46,8 +46,10 @@ export interface Tokens {
 export async function costOf(
   model: string,
   { read, written, again = 0, kept = 0 }: Tokens,
-): Promise<number> {
-  const [r, w, a, k] = (await rowOf(model)) ?? FREE;
+): Promise<number | undefined> {
+  const row = await rowOf(model);
+  if (!row) return undefined;
+  const [r, w, a, k] = row;
   return ((read - again - kept) * r + written * w + again * a + kept * k) / 1e6;
 }
 
