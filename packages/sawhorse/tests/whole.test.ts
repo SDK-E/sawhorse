@@ -888,8 +888,9 @@ function anAddOn(modules: string) {
   );
   writeFileSync(
     join(accounts, "../package.json"),
-    `{ "type": "module", "sawhorse": { "whole": ["drawing"] } }`,
+    `{ "type": "module", "sawhorse": { "whole": ["drawing"], "beside": ["hand.js"], "system": ["fonts-inter"] } }`,
   );
+  writeFileSync(join(accounts, "../hand.js"), `import "drawing";`);
   aDrawing(modules);
 }
 
@@ -935,6 +936,9 @@ test.concurrent.each(Object.keys(TEMPLATES))(
       expect(await complaint({ cwd: join(at, "dist") }, ...loads)).toBe("");
       const draws = `import("drawing").then((it) => { if (it.read() !== "ink") throw it; })`;
       expect(await complaint({ cwd: join(at, "dist") }, "-e", draws)).toBe("");
+      expect(await complaint({ cwd: join(at, "dist") }, "hand.js")).toBe("");
+      const image = readFileSync(join(at, "dist/Dockerfile"), "utf8");
+      expect(image).toMatch(/^RUN apt-get update && .* fonts-inter && /m);
     }
     if (existsSync(join(at, "tests"))) expect(await complaint(here, cli, "test")).toBe("");
     if (existsSync(join(at, "src/seed.ts"))) expect(await complaint(here, cli, "seed")).toBe("");

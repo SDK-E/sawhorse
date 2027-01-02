@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import { parseEnv } from "node:util";
 import { packagesOf } from "@sdk-e/sawhorse-agents";
 import { SawhorseError } from "@sdk-e/sawhorse-core";
@@ -41,44 +41,29 @@ export async function build(root: string): Promise<void> {
   const files = await bundlePages(root, { things, config, configs }, dist);
   noSecretsIn(root, join(dist, "public"));
   const text = serverText(root, { things, config, configs }, files);
-  const whole = wholeIn(config.parts.map(({ dir }) => join(root, dir)));
+  const carried = carriedBy(config.parts.map(({ dir }) => join(root, dir)));
+  const whole: Whole = new Map(
+    carried.flatMap((one) => (one.whole ?? []).map((name) => [name, one.asked])),
+  );
   if (config.files)
     whole.set(
       "sharp",
       createRequire(createRequire(import.meta.url).resolve("@sdk-e/sawhorse-files")),
     );
-  await bundle({
-    ...viteConfig({ root, dev: false, things: () => things, server: () => text }),
-    ssr: { noExternal: true, external: ["@electric-sql/pglite", "sharp", ...whole.keys()] },
-    publicDir: false,
-    build: {
-      ssr: true,
-      outDir: dist,
-      emptyOutDir: false,
-      target: "node26",
-      rolldownOptions: {
-        input: SERVER,
-        // The S3 library is a fifth of a server, and only a project with `files` can use it.
-        external: config.files ? [] : ["@tus/s3-store"],
-        output: {
-          entryFileNames: "server.js",
-          chunkFileNames: "server-[name].js",
-          minify: { compress: true, mangle: false },
-        },
-      },
-    },
-  });
-  for (const file of globSync(join(dist, "server*.js")))
-    writeFileSync(file, onlyAscii(readFileSync(file, "utf8")));
+  const whose = { root, dev: false, things: () => things, server: () => text };
+  await bundleServer(whose, { dist, whole, hasFiles: Boolean(config.files) });
   addPglite(dist);
   addWhole(dist, whole);
+  for (const { beside = [], folder } of carried)
+    for (const file of beside) cpSync(join(folder, file), join(dist, basename(file)));
   for (const { made, file } of things) {
     const { folder, home = "" } = made as WithFolder;
     if (folder)
       cpSync(join(home, folder), join(dist, builtDirOf(file), folder), { recursive: true });
   }
   writeFileSync(join(dist, "package.json"), '{ "type": "module" }\n');
-  writeFileSync(join(dist, "Dockerfile"), DOCKERFILE);
+  const needs = carried.flatMap(({ system = [] }) => system);
+  writeFileSync(join(dist, "Dockerfile"), dockerfile(needs));
 }
 
 /** Bundles the pages twice: for browsers, and for the server that draws them first. */
@@ -137,9 +122,10 @@ function sayWhatBringsTheServer(root: string, made: Output, { parts }: FullConfi
 const onlyAscii = (text: string): string =>
   text.replace(/[^\0-\x7f]/g, (one) => `\\u${one.charCodeAt(0).toString(16).padStart(4, "0")}`);
 
-const DOCKERFILE = `FROM node:26-slim
+/** `system`: packages of Debian that an add-on can't do without. */
+const dockerfile = (system: string[]): string => `FROM node:26-slim
 WORKDIR /app
-RUN chown node:node /app
+${system.length ? `RUN apt-get update && apt-get install -y --no-install-recommends ${[...new Set(system)].join(" ")} && rm -rf /var/lib/apt/lists/*\n` : ""}RUN chown node:node /app
 COPY --chown=node:node . .
 ENV NODE_ENV=production
 USER node
@@ -227,6 +213,36 @@ function serverText(root: string, { things, config }: Loaded, its: Files): strin
   ].join("\n");
 }
 
+/** The server, in several files that lie beside each other. */
+async function bundleServer(
+  whose: Parameters<typeof viteConfig>[0],
+  { dist, whole, hasFiles }: { dist: string; whole: Whole; hasFiles: boolean },
+): Promise<void> {
+  await bundle({
+    ...viteConfig(whose),
+    ssr: { noExternal: true, external: ["@electric-sql/pglite", "sharp", ...whole.keys()] },
+    publicDir: false,
+    build: {
+      ssr: true,
+      outDir: dist,
+      emptyOutDir: false,
+      target: "node26",
+      rolldownOptions: {
+        input: SERVER,
+        // The S3 library is a fifth of a server, and only a project with `files` can use it.
+        external: hasFiles ? [] : ["@tus/s3-store"],
+        output: {
+          entryFileNames: "server.js",
+          chunkFileNames: "server-[name].js",
+          minify: { compress: true, mangle: false },
+        },
+      },
+    },
+  });
+  for (const file of globSync(join(dist, "server*.js")))
+    writeFileSync(file, onlyAscii(readFileSync(file, "utf8")));
+}
+
 /** PGlite stays a package of its own, because it reads files that lie beside it. */
 function addPglite(dist: string): void {
   const core = createRequire(createRequire(import.meta.url).resolve("@sdk-e/sawhorse-core"));
@@ -238,25 +254,38 @@ function addPglite(dist: string): void {
 /** Packages that can't become a part of one file, each with who asks for it. */
 type Whole = Map<string, NodeJS.Require>;
 
-/** Those that a project or one of its add-ons names in its package.json: `"sawhorse": { "whole": ["canvas"] }`. */
-function wholeIn(projects: string[]): Whole {
-  const all: Whole = new Map();
-  for (const project of projects) {
+interface Carried {
+  whole?: string[];
+  beside?: string[];
+  system?: string[];
+  /** Where the package lies that says so, and who asks in its name. */
+  folder: string;
+  asked: NodeJS.Require;
+}
+/**
+ * What a project or one of its add-ons names in its package.json, because it can't become a part of the server: whole packages,
+ * programs of its own that stand beside the server, and packages of the system it runs on:
+ * `"sawhorse": { "whole": ["canvas"], "beside": ["dist/map-worker.js"], "system": ["chromium"] }`.
+ */
+function carriedBy(projects: string[]): Carried[] {
+  const files = projects.flatMap((project) => {
     const own = join(project, "package.json");
-    if (!existsSync(own)) continue;
+    if (!existsSync(own)) return [];
     const packages = Object.keys(readJson(own).dependencies ?? {});
-    const files = packages.map((one) => join(project, "node_modules", one, "package.json"));
-    for (const file of [own, ...files].filter((one) => existsSync(one)))
-      for (const name of readJson(file).sawhorse?.whole ?? [])
-        all.set(name, createRequire(realpathSync(file)));
-  }
-  return all;
+    return [own, ...packages.map((one) => join(project, "node_modules", one, "package.json"))];
+  });
+  return [...new Set(files.filter((one) => existsSync(one)).map((one) => realpathSync(one)))].map(
+    (file) => ({ ...readJson(file).sawhorse, folder: dirname(file), asked: createRequire(file) }),
+  );
 }
 
 /** Copies them with all they depend on: a package that is partly a native program, such as sharp, or that reads files of its own. */
 function addWhole(dist: string, whole: Whole): void {
   const add = (name: string, asked: NodeJS.Require): void => {
-    const from = asked.resolve.paths(name)!.find((path) => existsSync(join(path, name)));
+    // With a file behind it, or a package called `buffer` would be taken for the part of Node with this name.
+    const from = asked.resolve
+      .paths(`${name}/package.json`)!
+      .find((path) => existsSync(join(path, name)));
     const to = join(dist, "node_modules", name);
     if (!from || existsSync(to)) return;
     cpSync(join(from, name), to, { recursive: true, dereference: true });

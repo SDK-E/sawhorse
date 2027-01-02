@@ -261,4 +261,6 @@ A built server is a few files without `node_modules`. A package that is partly a
 "sawhorse": { "whole": ["canvas"] }
 ```
 
+Does your add-on start a program of its own, or a thread? Build it as a file of its own, with a name nobody else has, and name that too: `"beside": ["dist/map-worker.js"]`. It lies beside the server then, where `new URL("./map-worker.js", import.meta.url)` finds it, as it does in development. And what has to be installed on the computer itself, as a package of Debian, comes into the Dockerfile with `"system": ["chromium"]`.
+
 The same line in the `package.json` of a project does it for a package that only this project uses.

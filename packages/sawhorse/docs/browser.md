@@ -20,7 +20,7 @@ export const scout = agent({
 
 - The tools: `open-page`, `read-page` for long pages, and `use-page`, which presses, types and chooses in several steps. The agent reads what a screen reader would say, which costs a model far less than pictures.
 - Each answer has a page of its own, with its own cookies. It is never signed in, and half an hour after its last use nothing of it is left.
-- It takes the Chrome or Chromium of the computer. Where there is none: `pnpm dlx playwright-core install --with-deps chromium`, or `program: "/where/it/lies"`.
+- It takes the Chrome or Chromium of the computer. Where there is none: `pnpm dlx playwright-core install --with-deps chromium`, or `program: "/where/it/lies"`. The Dockerfile that `sawhorse build` writes installs Chromium by itself.
 - `pages: 4` at once, more answers wait. `language: "fr"` is what sites are asked for.
 
 ## When a person is asked

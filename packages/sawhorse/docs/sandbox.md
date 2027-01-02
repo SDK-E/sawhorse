@@ -6,6 +6,8 @@ An agent that calculates in its head gets sums wrong. With this tool it writes a
 pnpm add @sdk-e/sawhorse-sandbox
 ```
 
+pnpm asks about the scripts of two packages for rare archives. Say no, in `pnpm-workspace.yaml`: `allowBuilds: { "@mongodb-js/zstd": false, node-liblzma: false }`. A new project says so already.
+
 ```ts
 // src/agents/analyst.ts
 import { sandbox } from "@sdk-e/sawhorse-sandbox";

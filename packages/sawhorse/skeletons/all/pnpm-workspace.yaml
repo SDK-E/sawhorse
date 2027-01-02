@@ -3,3 +3,8 @@ minimumReleaseAgeExclude:
   - "sawhorse"
   - "create-sawhorse"
   - "@sdk-e/sawhorse-*"
+# Packages of add-ons that want to run a script while they are installed. They work without it.
+allowBuilds:
+  "@mongodb-js/zstd": false
+  node-liblzma: false
+  onnxruntime-node: false

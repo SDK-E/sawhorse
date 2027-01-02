@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.80.1
+
+- What an add-on needs beside the server comes along into a built project (#137)
+
 ## 0.80.0
 
 - An add-on can bring a way to sign in, and three new ones are in the docs (#136)
