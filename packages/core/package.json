@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-core",
-  "version": "0.62.0",
+  "version": "0.62.1",
   "description": "One table of calls and the machine that works on it: queue, steps, waiting, approvals and the record, after a crash too",
   "license": "MIT",
   "author": {

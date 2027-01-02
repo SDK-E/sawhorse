@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.62.1
+
+- A field that is a list of pairs, such as z.array(z.tuple([…])), stops nothing any more when a record is saved (#102)
+
 ## 0.62.0
 
 - The fields of an action can be the beginning of another's, with their types: bookRoom.inputSchema.extend({ … }) (#101)

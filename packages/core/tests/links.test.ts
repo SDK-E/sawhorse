@@ -45,6 +45,7 @@ const album = model({
       .list(z.object({ text: field.text(), picture: field.image().optional() }))
       .optional(),
     words: z.string().meta({ kind: "formatted" }).optional(),
+    corners: z.array(z.tuple([z.number(), z.number()])).optional(),
   },
 });
 const change = model({
@@ -210,7 +211,10 @@ test("rules in a list of their own only count together", async () => {
 test("nobody puts a file they can't see into a list, however deep, or into a formatted text, and what was there may stay", async () => {
   const hers = await as("ana", () => stored.create({ name: "hers" }));
   const his = await as("bo", () => stored.create({ name: "his" }));
-  const made = await as("ana", () => album.create({ pictures: [hers.id, hers.id] }));
+  const made = await as("ana", () =>
+    album.create({ pictures: [hers.id, hers.id], corners: [[0, 1]] }),
+  );
+  expect(made.corners).toEqual([[0, 1]]);
   await expect(as("bo", () => album.create({ pictures: [his.id, hers.id] }))).rejects.toThrow(
     "There is no such stored-file.",
   );

@@ -170,7 +170,8 @@ export const filesIn = ({ type, link, fields = [] }: Field, value: any): string[
   if (link) return link === "stored-file" ? [value] : [];
   if (/^(formatted|illustrated)$/.test(type))
     return [...value.matchAll(/\/api\/files\/([\w-]+)/g)].map(([, id]) => id!);
-  if (type === "list") return value.flatMap((one: unknown) => filesIn(fields[0]!, one));
+  // A list of pairs says nothing of what is in it, and no file can be in one.
+  if (type === "list") return value.flatMap((it: any) => fields.flatMap((of) => filesIn(of, it)));
   return fields.flatMap((one) => filesIn(one, value[one.name]));
 };
 
