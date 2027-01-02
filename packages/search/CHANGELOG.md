@@ -1,5 +1,9 @@
 # What changed in search
 
+## 0.9.1
+
+- an address names which key of a program it takes (#13)
+
 ## 0.9.0
 
 - formatted texts are searched, and files in the lists of a record (#12)

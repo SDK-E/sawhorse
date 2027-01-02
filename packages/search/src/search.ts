@@ -31,13 +31,12 @@ export const search = ({ pages = {}, ...helpers }: SearchOptions = {}): AddOn =>
         ...jobsFor(machine, () => searchedIn(things, pages).values(), helpers),
       ],
       /** `/api/search?text=…&in=note,post&limit=10` */
-      async answer(request, whoAsks) {
-        const by = await whoAsks();
+      async answer(request, whoAsks: WhoAsks) {
+        const names = [...searchedIn(things, pages).keys()];
+        const by = await whoAsks(...names.map((name) => `list-${name}`));
         const given = Object.fromEntries(new URL(request.url).searchParams);
         // The key of a program reads only the lists its person named.
-        const may = [...searchedIn(things, pages).keys()].filter(
-          (name) => !by.actions || by.actions.includes(`list-${name}`),
-        );
+        const may = names.filter((name) => !by.actions || by.actions.includes(`list-${name}`));
         const wanted = given["in"]?.split(",") ?? may;
         const inside = { in: wanted.filter((name) => may.includes(name)) };
         const limit = Number(given["limit"]) || 20;
@@ -84,6 +83,10 @@ function jobsFor(machine: Machine, all: () => Iterable<Searched>, { engine, mean
   return [tidy, ...(engine ? [tell(engine)] : []), ...(meaning ? [understand(meaning)] : [])];
 }
 
+/** Who asks. The key of a program gets in only with one of these names. */
+type WhoAsks = (
+  ...may: string[]
+) => ReturnType<Parameters<NonNullable<Awaited<ReturnType<AddOn["begin"]>>["answer"]>>[1]>;
 type Known = { name: string; kind: string; made: unknown };
 function searchedIn(things: () => readonly Known[], pages: Readonly<Record<string, string>>) {
   const all = new Map<string, Searched>();

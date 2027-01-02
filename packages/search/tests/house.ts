@@ -1,3 +1,4 @@
+import { SawhorseError } from "sawhorse";
 import { mkdtempSync } from "node:fs";
 import { createMachine, type Action, type Asker, type Model } from "@sdk-e/sawhorse-core";
 import { createFiles } from "@sdk-e/sawhorse-files";
@@ -48,7 +49,7 @@ export async function build(models: Model[], options: SearchOptions = {}, databa
     by: Partial<Omit<Asker, "agent">> & { agent?: string } & { actions?: string[] },
   ): Promise<any> => {
     const request = new Request(`https://house.example/api/search?${query}`);
-    return (await added.answer!(request, async () => ({ roles: [], who: null, ...by })))!.json();
+    return (await added.answer!(request, whoAsks(by)))!.json();
   };
   /** Runs one of its jobs now. */
   const run = async (name: string): Promise<void> => {
@@ -57,3 +58,11 @@ export async function build(models: Model[], options: SearchOptions = {}, databa
   };
   return { machine, as, visit, run };
 }
+
+/** As the framework does it: the key of a program gets in only with a name that the address says. */
+const whoAsks = (by: { actions?: string[] }) =>
+  (async (...may: string[]) => {
+    if (by.actions && !by.actions.some((one) => may.includes(one)))
+      throw new SawhorseError("forbidden", `This key is not for ${may.join(", ") || "this"}.`);
+    return { roles: [], who: null, ...by };
+  }) as never;

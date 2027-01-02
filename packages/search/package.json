@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-search",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "One search over everything a person may read, from all models of a project",
   "license": "MIT",
   "author": {
