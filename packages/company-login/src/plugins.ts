@@ -9,6 +9,7 @@ import {
 } from "@better-auth/sso";
 import type { BetterAuthPlugin, HookEndpointContext } from "better-auth";
 import { APIError, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+import { required } from "./required.ts";
 
 type Resolve = NonNullable<SSOOptions["resolveUser"]>;
 
@@ -125,4 +126,5 @@ export const plugins = (): BetterAuthPlugin[] => [
   }) as BetterAuthPlugin,
   sameBrowser,
   askTheirLogin,
+  required,
 ];

@@ -30,5 +30,12 @@
   "This address doesn't belong to the company whose login was used.": "Esta dirección no pertenece a la empresa cuyo acceso se usó.",
   "This browser didn't ask for it. Begin again at the sign-in page.": "Este navegador no lo pidió. Empiece de nuevo en la página de acceso.",
   "An owner or an admin of your organization looks after this.": "De esto se ocupa un propietario o un administrador de su organización.",
-  "No login answers at this address. Copy it once more, or try it again later.": "Ningún acceso responde en esta dirección. Cópiela de nuevo o inténtelo más tarde."
+  "No login answers at this address. Copy it once more, or try it again later.": "Ningún acceso responde en esta dirección. Cópiela de nuevo o inténtelo más tarde.",
+  "Allow only this login": "Permitir solo este acceso",
+  "Allow other ways again": "Volver a permitir otras formas",
+  "There is no other way in for them. Owners can still sign in with a code, in case the login breaks.": "No hay otra forma de entrar para ellos. Los propietarios aún pueden entrar con un código, por si el acceso falla.",
+  "Codes by mail, passkeys and other accounts then stop working for your people, and everybody but the owners signs in once more. Try the login yourself first.": "Los códigos por correo, las llaves de acceso y otras cuentas dejan entonces de funcionar para su gente, y todos menos los propietarios vuelven a entrar. Pruebe antes el acceso usted mismo.",
+  "Your company wants you to sign in with its own login.": "Su empresa quiere que entre con su propio acceso.",
+  "Your address belongs to your company, and its login goes by it.": "Su dirección pertenece a su empresa, y su acceso depende de ella.",
+  "Show first that the domain is yours.": "Demuestre antes que el dominio es suyo."
 }

@@ -94,14 +94,63 @@ function Of({ place }: { place: string }) {
   return (
     <>
       {mine.domainVerified ? (
-        <Text strong>
-          {say(`Everybody with an address at ${mine.domain} signs in with your company's login.`)}
-        </Text>
+        <>
+          <Text strong>
+            {say(`Everybody with an address at ${mine.domain} signs in with your company's login.`)}
+          </Text>
+          <Only {...mine} />
+        </>
       ) : (
         <Prove {...mine} onDone={again} />
       )}
       <Remove {...mine} onDone={again} />
     </>
+  );
+}
+
+/** Whether the company's login is the only way in for its people. */
+function Only({ providerId }: Provider) {
+  const say = useSay();
+  const [turn, setTurn] = useState(0);
+  const [asks, setAsks] = useState(false);
+  const said = useAsk<{ required: boolean }>(
+    `/api/auth/sso/required?${new URLSearchParams({ providerId, turn: `${turn}` })}`,
+  );
+  const { error, loading, run } = useWork(() => {
+    setAsks(false);
+    setTurn(turn + 1);
+  });
+  const set = (required: boolean) =>
+    void run(() => account("sso/require", { providerId, required }))();
+  if (!said) return null;
+  if (said.required)
+    return (
+      <>
+        <Text>
+          {say(
+            "There is no other way in for them. Owners can still sign in with a code, in case the login breaks.",
+          )}
+        </Text>
+        {error && <Text strong>{error}</Text>}
+        <Button variant="ghost" loading={loading} onPress={() => set(false)}>
+          {say("Allow other ways again")}
+        </Button>
+      </>
+    );
+  if (!asks) return <Button onPress={() => setAsks(true)}>{say("Allow only this login")}</Button>;
+  return (
+    <Column>
+      <Text>
+        {say(
+          "Codes by mail, passkeys and other accounts then stop working for your people, and everybody but the owners signs in once more. Try the login yourself first.",
+        )}
+      </Text>
+      <ConfirmButtons
+        confirm={{ label: say("Allow only this login"), loading, onPress: () => set(true) }}
+        cancel={{ label: say("Cancel"), onPress: () => setAsks(false) }}
+        status={error ? { text: error, urgent: true } : undefined}
+      />
+    </Column>
   );
 }
 

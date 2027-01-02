@@ -12,7 +12,7 @@
 | [calendar-feeds](calendar-feeds) | 0.1.0 | Calendars people follow in their own calendar app, kept up to date by themselves |
 | [charts](charts) | 0.1.0 | Charts of what a model counts and adds up: over time, by kind, drawn with the page and readable by everybody |
 | [chats](chats) | 0.2.1 | People write to the agents of a project in Slack, Telegram and other chats, and are told things there |
-| [company-login](company-login) | 0.1.1 | Companies sign in with their own login: SAML and OpenID Connect, set up by themselves |
+| [company-login](company-login) | 0.2.0 | Companies sign in with their own login: SAML and OpenID Connect, set up by themselves |
 | [core](core) | 0.59.0 | One table of calls and the machine that works on it: queue, steps, waiting, approvals and the record, after a crash too |
 | [editor](editor) | 0.2.0 | A field for formatted text, kept as Markdown |
 | [files](files) | 0.9.1 | Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3 |

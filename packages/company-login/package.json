@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-company-login",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Companies sign in with their own login: SAML and OpenID Connect, set up by themselves",
   "license": "MIT",
   "author": {

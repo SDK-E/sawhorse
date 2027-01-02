@@ -309,3 +309,41 @@ test("only who runs the organization sets its login up, and nobody reads its sec
   ).toBeGreaterThanOrEqual(403);
   expect((await visitor().api("sso/register", given)).status).toBe(401);
 });
+
+test("a company may ask that its people come in by its login only, and its owners are never shut out", async () => {
+  const secret = { password: "a long password", name: "x" };
+  const byPassword = async (email: string) => {
+    const who = visitor();
+    const { status, said } = await who.api("sign-in/email", { email, ...secret });
+    return { who, status, code: said?.code };
+  };
+  const [cleo, dan] = [visitor(), visitor()];
+  await cleo.api("sign-up/email", { email: "Cleo@acme.test", ...secret });
+  await dan.api("sign-up/email", { email: "dan@mill.test", ...secret });
+  const on = { providerId: "acme", required: true };
+  expect((await cleo.api("sso/require", on)).status).toBe(403);
+  expect((await visitor().api("sso/require", on)).status).toBe(401);
+  expect(await isIn(cleo)).toBe("cleo@acme.test");
+
+  expect((await ann.api("sso/require", on)).said).toEqual({ required: true });
+  expect((await ann.api("sso/required?providerId=acme")).said).toEqual({ required: true });
+  // Who was in by another way signs in once more; the owner and other companies stay.
+  expect(await isIn(cleo)).toBeUndefined();
+  expect([await isIn(ann), await isIn(dan)]).toEqual(["ann@acme.test", "dan@mill.test"]);
+  expect(await byPassword("cleo@acme.test")).toMatchObject({
+    status: 403,
+    code: "COMPANY_LOGIN_ONLY",
+  });
+  expect((await byPassword("ann@acme.test")).status).toBe(200);
+  expect((await byPassword("dan@mill.test")).status).toBe(200);
+
+  const ben = visitor();
+  const { id, state } = await ask(ben);
+  await hand(ben, await answerOf({ id, state }), state);
+  expect(await isIn(ben)).toBe("ben@acme.test");
+  const away = await ben.api("change-email", { newEmail: "ben@home.test" });
+  expect(away).toMatchObject({ status: 403, said: { code: "COMPANY_LOGIN_ONLY" } });
+
+  await ann.api("sso/require", { ...on, required: false });
+  expect((await byPassword("cleo@acme.test")).status).toBe(200);
+});
