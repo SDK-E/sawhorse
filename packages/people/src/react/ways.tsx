@@ -1,5 +1,5 @@
 import { Button } from "@sdk-e/sawhorse-screens";
-import { ask, useAsk, useSay, type Ask } from "@sdk-e/sawhorse-screens/live";
+import { ask, useAsk, useSay, useSearchParams, type Ask } from "@sdk-e/sawhorse-screens/live";
 import { type FormEvent, useState } from "react";
 
 /** Somebody who signed in. `roles` is for what a page shows: what they may do is decided by the action. */
@@ -19,7 +19,7 @@ export const account: Ask = (path, body) => ask(`/api/auth/${path}`, body);
 export const useWays = (): Ways | undefined => useAsk<Ways>("/api/auth/ways") ?? undefined;
 /** Who is signed in: null for a guest, undefined while it isn't known yet. */
 export const useUser = (): User | null | undefined => useWays()?.user;
-/** A value from the address of the page, such as `back` in `/sign-in?back=/orders`. */
+/** A value from the address of the page, such as `back` in `/sign-in?back=/orders`. For a press: what is drawn takes `useSearchParams`, which the server knows too. */
 export const param = (name: string): string | null =>
   new URLSearchParams(globalThis.location?.search).get(name);
 
@@ -33,7 +33,7 @@ const WHY: Record<string, string> = {
 /** For buttons: `attempt(work)` runs it on a press, and `error` says what went wrong. */
 export function useAttempt() {
   const say = useSay();
-  const why = param("error");
+  const why = useSearchParams().get("error");
   const [error, setError] = useState(why && say(WHY[why] ?? "It failed. Try it again."));
   const [loading, setLoading] = useState(false);
   const attempt = (work: () => Promise<unknown>) => async (event?: FormEvent) => {

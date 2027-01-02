@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.20.1
+
+- The sign-in page is drawn once after a refusal (#35)
+
 ## 0.20.0
 
 - The sign-in page says why somebody was refused, in their language (#34)

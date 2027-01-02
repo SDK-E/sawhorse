@@ -1,5 +1,5 @@
 import { Button, Column, Page, Text, TextField } from "@sdk-e/sawhorse-screens";
-import { useSay } from "@sdk-e/sawhorse-screens/live";
+import { useSay, useSearchParams } from "@sdk-e/sawhorse-screens/live";
 import { useEffect, useState } from "react";
 import { signInByPasskey, canPasskey } from "./passkey.ts";
 import { account, param, Quiet, useAttempt, useWays, type User, type Ways } from "./ways.tsx";
@@ -49,12 +49,13 @@ export default function SignIn() {
 
 function SignedIn({ name, email }: User) {
   const say = useSay();
+  const isInvited = useSearchParams().has("invitation");
   const { error, attempt } = useAttempt();
   return (
     <Page title={name || email}>
       {error && <Text strong>{error}</Text>}
       <Button onPress={() => void attempt(goOn)()}>
-        {say(param("invitation") ? "Accept the invitation" : "Go on")}
+        {say(isInvited ? "Accept the invitation" : "Go on")}
       </Button>
       <Quiet says={say("Sign out")} does={attempt(leave)} />
     </Page>

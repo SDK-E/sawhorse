@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-people",
-  "version": "0.20.0",
+  "version": "0.20.1",
   "description": "Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name",
   "license": "MIT",
   "author": {
