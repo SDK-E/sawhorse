@@ -46,7 +46,7 @@ const wrong = (words: string): SawhorseError => new SawhorseError("invalid_input
 const all = <T>(one: T | readonly T[] | undefined): readonly T[] =>
   one === undefined ? [] : Array.isArray(one) ? one : [one as T];
 
-function fieldOf({ name, all: fields }: Asked, asked: string): Field {
+function fieldOf({ name, columns: fields }: Asked, asked: string): Field {
   const field = fields.find((one) => one.name === asked);
   if (!field) throw wrong(`${name} has no field "${asked}".`);
   return field;
@@ -74,7 +74,7 @@ function commonText(model: Asked, asked: string, zone: () => string): [name: str
 function sumText(model: Asked, name: string, by: readonly string[]): string {
   const { type, currency = "" } = fieldOf(model, name);
   if (type !== "number" && type !== "money") throw wrong(`"${name}" is not a number.`);
-  if (model.all.some((one) => one.name === currency) && !by.includes(currency))
+  if (model.columns.some((one) => one.name === currency) && !by.includes(currency))
     throw wrong(`"${name}" is in several currencies. Say by: "${currency}".`);
   return `coalesce(sum(t."${name}"::numeric), 0)::float8 as "${name}"`;
 }

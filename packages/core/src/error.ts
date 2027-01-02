@@ -22,7 +22,7 @@ export interface ErrorDetails {
   cause?: unknown;
 }
 
-/** What every part throws when something isn't normal: a `code`, and a message that says how to repair it. */
+/** What every part throws: a `code`, and how to repair it. */
 export class SawhorseError extends Error {
   readonly code: ErrorCode;
   readonly status: number;

@@ -34,3 +34,26 @@ export function upToLimit<T>(name: string, rows: T[], limit?: number, most = Inf
   told.add(words);
   return rows.slice(0, end);
 }
+
+/** From here on "all of them" is too much to hold at once without a thought. */
+export const MANY = 1000;
+
+/** Says once for each place that it was many, and where in the project it was asked. */
+export function warnOfMany(name: string, many: number): void {
+  const place = placeIn(new Error("here").stack);
+  if (told.has(`${name}${place}`)) return;
+  told.add(`${name}${place}`);
+  console.warn(
+    `all() brought ${many} records of the model "${name}" at once${place}. Go through them with each(), which holds 500 at a time, or show some with list({ limit }).`,
+  );
+}
+
+/** The first line of a stack that isn't of a package. */
+function placeIn(stack = ""): string {
+  const line = stack
+    .split("\n")
+    .slice(1)
+    .find((one) => !/node_modules|node:|\/core\/(src|dist)\//.test(one));
+  const place = line && /\(?([^\s()]+:\d+):\d+\)?$/.exec(line)?.[1];
+  return place ? ` (${place})` : "";
+}

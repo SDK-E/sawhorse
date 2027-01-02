@@ -58,7 +58,7 @@ function read(model: Asked, name: string, said: With[string] | string, question:
   const look: Look & { of?: Model | string } =
     said === true ? {} : typeof said === "string" || "kind" in said ? { of: said as Model } : said;
   if (!look.of) {
-    const link = model.all.find((field) => field.name === name)?.link;
+    const link = model.columns.find((field) => field.name === name)?.link;
     if (!link)
       throw wrong(
         `${model.name} has no link "${name}". For what leads here name the model: with: { ${name}: … }.`,
@@ -70,7 +70,7 @@ function read(model: Asked, name: string, said: With[string] | string, question:
 }
 /** The link of the one that leads to the other. */
 function wayFrom(of: Asked, to: string, said: string | undefined): string {
-  const ways = of.all.filter(({ link }) => link === to).map(({ name }) => name);
+  const ways = of.columns.filter(({ link }) => link === to).map(({ name }) => name);
   if (said ? !ways.includes(said) : ways.length === 0)
     throw wrong(`${of.name} has no link ${said ? `"${said}" ` : ""}to ${to}.`);
   if (ways.length > 1 && !said)
@@ -130,14 +130,14 @@ export const someText = (model: Asked, all: With | undefined, question: Question
 
 const TITLES = ["name", "title"];
 /** What people call a record of this model. */
-export const titleOf = ({ all }: Asked): string | undefined =>
-  all.find(({ name }) => TITLES.includes(name))?.name ??
-  all.find(({ type }) => type === "text")?.name;
+export const titleOf = ({ columns }: Asked): string | undefined =>
+  columns.find(({ name }) => TITLES.includes(name))?.name ??
+  columns.find(({ type }) => type === "text")?.name;
 
 /** What people call this record and each it leads to, by field: `{ "id": "Basil", "bed": "North" }`. */
 export function namesText(model: Asked, question: Question): string {
   const own = titleOf(model);
-  const names = model.all
+  const names = model.columns
     .filter(({ type }) => type === "link")
     .flatMap(({ name, link }) => {
       const title = titleOf(question.find(link!));
@@ -151,7 +151,7 @@ export function namesText(model: Asked, question: Question): string {
 /** Without what is empty, and without fields that are no longer described, all the way down. */
 export function clean(model: Asked, row: Row, all: With | undefined, question: Question): Row {
   const along = new Map(each(model, all, question));
-  const known = new Set([...model.all.map(({ name }) => name), ...along.keys()]);
+  const known = new Set([...model.columns.map(({ name }) => name), ...along.keys()]);
   const kept = Object.entries(row).filter(([key, value]) => value !== null && known.has(key));
   return Object.fromEntries(
     kept.map(([key, value]) => {

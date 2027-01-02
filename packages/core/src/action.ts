@@ -45,7 +45,7 @@ export interface ActionOptions<I, O, G = unknown> {
   execute: (input: I, context: Context) => Promise<O> | O;
 }
 
-/** Something that can be done. What it is called where is the business of its kind. */
+/** Something that can be done. */
 export interface Action<I = any, O = any, G = I> extends Omit<
   ActionOptions<I, O, G>,
   "roles" | "limit"

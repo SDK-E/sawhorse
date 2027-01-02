@@ -3,6 +3,11 @@ export { action } from "./action.ts"; // for: online shop, habit tracker
 export { tool } from "./action.ts"; // for: chatbot, internal tool
 export { createMachine } from "./machine.ts"; // for: automation, booking site
 export { SawhorseError } from "./error.ts"; // for: public api, notebook
+export { ensure } from "./ensure.ts"; // for: booking site, online shop
+export { ensureFound } from "./ensure.ts"; // for: notebook, public api
+export { ensureAllowed } from "./ensure.ts"; // for: internal tool, quiz
+export { ensureValid } from "./ensure.ts"; // for: booking site, invoicing
+export { requireUser } from "./ensure.ts"; // for: habit tracker, online shop
 export { model } from "./model.ts"; // for: booking site, notebook
 export { field } from "./field.ts"; // for: booking site, notebook
 export { asProject } from "./save.ts"; // for: online shop, quiz

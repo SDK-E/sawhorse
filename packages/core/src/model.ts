@@ -9,7 +9,7 @@ import { quoted, tableOf, type Rule, type Rules } from "./rule.ts";
 import { sql } from "./save.ts";
 import type { Apart } from "./apart.ts";
 import type { Described } from "./shape.ts";
-import { ALONG, upToLimit, USUAL, wanted } from "./more.ts";
+import { ALONG, MANY, upToLimit, USUAL, wanted, warnOfMany } from "./more.ts";
 import { groupsText, MOST_GROUPS, type Group, type GroupBy, type GroupOptions } from "./groups.ts";
 import { orderText, Question, whereText, type Asked } from "./where.ts";
 import {
@@ -87,7 +87,7 @@ type Asks = ListOptions<any, any, any> & { after?: string };
 
 type By<R> = (keyof R & string) | `${keyof R & string}.${string}`;
 
-/** Something the project remembers. Works inside `execute`, and gives each person only what the rules allow. */
+/** Something the project remembers. Gives each person only what the rules allow. */
 export interface Model<F extends z.ZodRawShape = any> extends Described {
   readonly kind: "model";
   readonly title: string;
@@ -103,6 +103,16 @@ export interface Model<F extends z.ZodRawShape = any> extends Described {
   get<const W extends With = {}>(id: string, options?: { with?: W }): Promise<Joined<F, W>>;
   list<const W extends With = {}>(
     options?: ListOptions<RecordOf<F>, WhereOf<F>, W>,
+  ): Promise<Joined<F, W>[]>;
+  /** The first that fits, or undefined: `bed.first({ name: "North" })`. The newest one, unless you say an order. */
+  first<const W extends With = {}>(
+    where?: WhereOf<F>,
+    options?: Omit<ListOptions<RecordOf<F>, WhereOf<F>, W>, "where" | "limit" | "skip">,
+  ): Promise<Joined<F, W> | undefined>;
+  /** Every one that fits, at once, for what stays a few hundred: `seat.all({ room })`. From 1,000 on it warns you: then take `each`, or a `list` with a limit. */
+  all<const W extends With = {}>(
+    where?: WhereOf<F>,
+    options?: Omit<ListOptions<RecordOf<F>, WhereOf<F>, W>, "where" | "limit" | "skip">,
   ): Promise<Joined<F, W>[]>;
   /** All of them, one after the other, and never more than a piece in memory. Also while they change. In no order of yours. `for await (const one of plant.each({ where }))` */
   each<const W extends With = {}>(
@@ -168,7 +178,7 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
   readonly search: boolean | readonly string[];
   readonly tools: Model["tools"];
   readonly #table: string;
-  readonly all: readonly Field[];
+  readonly columns: readonly Field[];
 
   constructor({ name, title, description = "", fields, ...options }: ModelOptions<F>) {
     this.name = name;
@@ -184,7 +194,7 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     this.noOverlap = options.noOverlap;
     this.forGood = options.forGood ?? false;
     this.changes = options.changes ?? {};
-    this.all = [...this.fields, ...ADDED];
+    this.columns = [...this.fields, ...ADDED];
     mustBeGood(this);
     this.#table = tableOf(name);
     const { untrusted = this.read.some(isFar) && this.write.some(isAnybody) } = options;
@@ -256,6 +266,33 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     const rows = await this.piece<W>({ ...options, limit: wanted(limit) } as Asks);
     return upToLimit(this.name, rows, limit);
   };
+
+  first = async <const W extends With = {}>(where?: WhereOf<F>, options?: Asks) => {
+    this.#mustBeFields("first", where);
+    const open = Object.entries(where ?? {}).find(([, value]) => value === undefined)?.[0];
+    if (open) throw new SawhorseError("invalid_input", firstOf(this.name, open));
+    const [first] = await this.piece<W>({ ...options, ...(where && { where }), limit: 1 });
+    return first;
+  };
+
+  all = async <const W extends With = {}>(where?: WhereOf<F>, options?: Asks) => {
+    this.#mustBeFields("all", where);
+    const all = await this.piece<W>({ ...options, ...(where && { where }), limit: Infinity });
+    if (all.length >= MANY) warnOfMany(this.name, all.length);
+    return all;
+  };
+
+  /** Who comes from `list` writes `where` inside. */
+  #mustBeFields(what: string, where: object = {}): void {
+    const wrongly = ["where", "order", "with"].find(
+      (name) => name in where && !this.fields.some((field) => field.name === name),
+    );
+    if (wrongly)
+      throw new SawhorseError(
+        "invalid_input",
+        `${what} takes the fields first and the rest after them: ${this.name}.${what}({ owner: who }, { order: "-created" }).`,
+      );
+  }
 
   /** So many as were said, and no word about more. For a page, what comes `along` has an end. */
   piece = async <const W extends With = {}>(options: Asks, along = Infinity) => {
@@ -376,6 +413,10 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     }
   }
 }
+
+/** In a list an empty condition is none. Here it would bring somebody else's record. */
+const firstOf = (name: string, field: string): string =>
+  `${name}.first was asked without a value for "${field}", so any record would fit. Look first whether you have one.`;
 
 /** What `each` brings at once. */
 const PIECE = 500;

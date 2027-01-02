@@ -1,8 +1,6 @@
 # core
 
-One table of calls, the machine at work on it, models.
-
-Alone:
+Calls, the machine at work on them, models. Alone:
 
     const machine = await createMachine({ database: "file:data", find: () => greet });
     await machine.apply([repair]);
@@ -11,6 +9,6 @@ Alone:
     const { output } = await machine.settled(id);
 
 - `database`: `postgres://…` or `file:` + a folder.
-- After a pause or crash `execute` begins again from the top. What reaches outside goes in a `step`.
-- `sql(…)` and models are saved with the call's end, as who asked, or not at all.
+- After a crash `execute` begins again. What reaches outside goes in a `step`.
+- All is saved with the call's end, or nothing.
 - Who asks: `ana`, `ana@acme`, `guest:…`. Sign-in replaces the SQL function `sawhorse.roles`.

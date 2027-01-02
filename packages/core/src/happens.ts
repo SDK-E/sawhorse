@@ -19,7 +19,7 @@ export interface Job extends Action<null> {
   readonly timeZone: string;
 }
 
-/** What runs by itself at its time, as the project. What was missed is made up for once. */
+/** What runs by itself at its time. What was missed is made up for once. */
 export function job<O>({ timeZone = "UTC", ...options }: JobOptions<O>): Job {
   const made = make<Job>("job", { timeZone, ...options });
   // One that is asked for each time may not be known yet: it is looked at when the project starts.
@@ -27,7 +27,7 @@ export function job<O>({ timeZone = "UTC", ...options }: JobOptions<O>): Job {
   return made;
 }
 
-/** An action that takes days and waits for people. Nobody waits for its end. */
+/** An action that takes days and waits for people. */
 export const workflow = <I, O, G>(options: ActionOptions<I, O, G>): Action<I, O, G> =>
   make("workflow", options);
 
@@ -38,7 +38,7 @@ export interface WebhookOptions<I, O> extends Omit<ActionOptions<I, O>, "roles">
 /** Where a company calls us. */
 export type Webhook<I = any, O = any> = Action<I, O> & Pick<WebhookOptions<I, O>, "verify">;
 
-/** What happens when a company calls us, as the project. The same body sent twice happens once. */
+/** What happens when a company calls us. The same body sent twice happens once. */
 export const webhook = <I, O>(options: WebhookOptions<I, O>): Webhook<I, O> =>
   make("webhook", options);
 
@@ -70,14 +70,14 @@ export interface Listener extends Action<any> {
   readonly on: readonly Happening[];
 }
 
-/** What happens when a record was changed: once for each change, after it is saved, as the project. */
+/** What happens once for each change of a record, after it is saved. */
 export const listener = <R, O>({ on, ...options }: ListenerOptions<R, O>): Listener => ({
   kind: "listener",
   on: [on].flat() as Happening[],
   ...options,
 });
 
-/** Starts it and doesn't wait. It happens if this call is saved, else not. Gives its number. */
+/** Starts it if this call is saved, and doesn't wait. Gives its number. */
 export async function start<I>(action: Action<I>, input: I, at = new Date()): Promise<string> {
   const given = JSON.stringify((await checked(action, input)) ?? null);
   const text = "select sawhorse.begin($1, $2, $3)::text as id";

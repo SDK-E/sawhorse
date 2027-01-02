@@ -1,7 +1,7 @@
 import type { Pool } from "pg";
 import { SawhorseError } from "./error.ts";
 
-/** One thing that happened, happens or will happen. */
+/** One thing that happens, or did. */
 export interface Call {
   readonly id: string;
   /** The call that made this one. */

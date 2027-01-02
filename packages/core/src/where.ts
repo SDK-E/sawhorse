@@ -31,7 +31,7 @@ interface Comparison<V> {
 export interface Asked {
   readonly name: string;
   /** With those every record has. */
-  readonly all: readonly Field[];
+  readonly columns: readonly Field[];
   readonly read: Rules;
   readonly write: Rules;
 }
@@ -131,7 +131,7 @@ export function orderText(model: Asked, order: string, question: Question, at = 
 }
 
 export function fieldOf(model: Asked, name: string): Field {
-  const found = model.all.find((field) => field.name === name);
+  const found = model.columns.find((field) => field.name === name);
   if (!found) throw unknown(model, name);
   return found;
 }

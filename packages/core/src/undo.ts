@@ -2,7 +2,7 @@ import { SawhorseError } from "./error.ts";
 import { sql } from "./save.ts";
 
 /**
- * Forgets persons: their records, and all that was said by them or about these.
+ * Forgets persons, with their records and all they said.
  *
  * That something happened stays. What has to be kept gets another owner first. Works inside `execute`, for oneself. For somebody else: an admin, or inside `asProject`.
  */
@@ -13,7 +13,7 @@ export async function forget(who: string | readonly string[]): Promise<void> {
 }
 
 /**
- * Takes back all that a call of whoever asks changed, with all it called. Gives how many records that were.
+ * Takes back all that a call changed. Gives how many.
  *
  * Works inside `execute`. An admin, and code inside `asProject`, may do it for anybody's. What went to another company stays there.
  */

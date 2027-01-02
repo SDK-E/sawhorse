@@ -143,7 +143,7 @@ export async function sql<R = Record<string, unknown>>(
   return save.query<R>(text, values, project ? "project" : "person");
 }
 
-/** Inside, the project itself asks: it sees and may change every record, whoever owns it. The record still says who began it. */
+/** Inside, the project itself asks: it may see and change every record. */
 export const asProject = <T>(work: () => T): T =>
   now.run({ ...here("asProject"), project: true }, work);
 
@@ -152,6 +152,8 @@ export const whoNow = (): string | null => {
   const store = now.getStore();
   return !store || store.project ? null : store.save.who;
 };
+/** Whether the project itself asks, although somebody began it. */
+export const isProject = (): boolean => now.getStore()?.project === true;
 /** The language of whoever asks, as far as it is known. */
 export const languageNow = (): string | null | undefined => {
   const store = now.getStore();

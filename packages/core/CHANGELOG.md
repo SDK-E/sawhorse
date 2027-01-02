@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.53.0
+
+- the first that fits, all of them, and refusals in one line (#88)
+
 ## 0.52.1
 
 - a newer version leaves the functions that others made as they are (#87)
