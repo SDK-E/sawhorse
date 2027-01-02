@@ -16,7 +16,7 @@
   "@sdk-e/sawhorse-incoming-mail": "0.1.4",
   "@sdk-e/sawhorse-integrations": "0.2.2",
   "@sdk-e/sawhorse-maker": "0.28.1",
-  "@sdk-e/sawhorse-maps": "0.1.0",
+  "@sdk-e/sawhorse-maps": "0.1.1",
   "@sdk-e/sawhorse-meaning": "0.1.0",
   "@sdk-e/sawhorse-messages": "0.10.3",
   "@sdk-e/sawhorse-money": "0.13.0",
