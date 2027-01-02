@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.50.0
+
+- dates and numbers are written as where the reader lives, and the menu of the window at /_dev stays in sight (#87)
+
 ## 0.49.0
 
 - useGroups hands on the lowest, the average and the highest (#86)

@@ -19,6 +19,8 @@ export interface Visit {
   /** What stands after it, from the question mark on: `?town=Lyon`. */
   search: string;
   language: string;
+  /** How they write dates and numbers where the reader lives: `en-GB`. Without it, as the language does. */
+  region?: string | undefined;
   /** "light" or "dark", if the visitor chose. Only a server has to say it. */
   shade?: string | undefined;
   /** On top of every page, in its look: a sheet that may have to open anywhere. */

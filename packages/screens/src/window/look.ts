@@ -7,6 +7,10 @@ const css = `
   min-height: 100vh;
 }
 .w > nav {
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow: auto;
   padding: 22px 14px 40px;
   background: var(--s-subtle);
   font-size: 15px;

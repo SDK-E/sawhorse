@@ -19,7 +19,7 @@ export interface ThemeProviderProps {
   theme?: Theme;
   /** Without it, as the visitor chose with `<DarkModePicker />`, else as the device is set. */
   dark?: boolean;
-  /** As in `fr` or `ar-EG`. Without it: the language of the page. It writes the dates and numbers, and decides the side one reads from. */
+  /** As in `fr` or `ar-EG`. Without it: the language of the page, as it is written where the reader lives. It writes the dates and numbers, and decides the side one reads from. */
   locale?: string;
   /** The words the parts say themselves, where they differ from English. */
   strings?: Partial<UiStrings>;
@@ -60,8 +60,8 @@ const open = (href: string): void =>
 
 /** The look, the language and the size of letters for all in it. */
 export function ThemeProvider(props: ThemeProviderProps) {
-  const { language, leads } = useContext(VisitContext);
-  const { locale = language, ...rest } = props;
+  const { language, region = language, leads } = useContext(VisitContext);
+  const { locale = region, ...rest } = props;
   return (
     <I18nProvider locale={locale}>
       <RouterProvider navigate={(href) => open(leads(href))} useHref={leads}>
