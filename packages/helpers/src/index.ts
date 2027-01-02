@@ -78,6 +78,7 @@ export { parseRRule } from "./repeat-text.ts"; // for: booking site, habit track
 export type { Range } from "./opening.ts"; // for: booking site, online shop
 export type { OpeningHours } from "./opening.ts"; // for: booking site, online shop
 export type { SlotsAsked } from "./opening.ts"; // for: booking site, online shop
+export { wholeDays } from "./opening.ts"; // for: booking site, habit tracker
 export { overlaps } from "./opening.ts"; // for: booking site, online shop
 export { mergeRanges } from "./opening.ts"; // for: booking site, online shop
 export { isOpen } from "./opening.ts"; // for: booking site, online shop

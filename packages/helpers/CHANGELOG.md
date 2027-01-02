@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.11.0
+
+- wholeDays gives a day, or several, as the two moments at which it begins and ends in a city (#15)
+
 ## 0.10.1
 
 - A span of days is written with the same letters on the server and in the browser (#14)

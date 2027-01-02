@@ -19,6 +19,18 @@ test("a day on a date is a date, and on a time it is 24 hours, also when the clo
   expect(to.localTime(to.zonedTime("2026-10-25", "02:30", paris), paris)).toBe("02:30");
 });
 
+const hoursOf = (days: string | to.Range) => {
+  const { from, to: end } = to.wholeDays(days, "Europe/Paris");
+  return to.minutesBetween(from, end) / 60;
+};
+test("a day lasts as long as the clocks there say, and several go to the end of the last one", () => {
+  expect(hoursOf("2026-03-29")).toBe(23);
+  expect(hoursOf("2026-10-25")).toBe(25);
+  expect(hoursOf({ from: "2026-07-06", to: "2026-07-12" })).toBe(168);
+  const time = "2026-07-06T09:00:00.000Z";
+  expect(to.wholeDays({ from: time, to: time })).toEqual({ from: time, to: time });
+});
+
 test("what is no date says so, and how to write one", () => {
   for (const wrong of ["31.12.2026", "2026-02-31", "", "tomorrow"])
     expect(() => to.addDays(wrong, 1)).toThrow('A date is "2026-12-31"');

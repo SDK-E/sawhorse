@@ -182,6 +182,8 @@ overlaps({ from: "2026-07-01", to: "2026-07-05" }, { from: "2026-07-05", to: "20
     Whether two have a moment in common. One that begins when the other ends doesn't.
 mergeRanges([{ from: "2026-07-04", to: "2026-07-08" }, { from: "2026-07-01", to: "2026-07-03" }]) // [{ from: "2026-07-01", to: "2026-07-08" }]
     In order, and those that overlap or touch as one.
+wholeDays("2026-07-01", "Europe/Paris") // { from: "2026-06-30T22:00:00.000Z", to: "2026-07-01T22:00:00.000Z" }
+    A day, or from one to another, as the moments at which it begins and is over there. So one asks for all that happens on it. A time stays what it is.
 isOpen({ week: { 4: ["09:00-18:00"] }, zone: "Europe/Paris" }, "2026-12-31T09:30:00Z") // true
     Whether it is open at a time.
 openTimes({ week: { 4: ["09:00-18:00"] }, zone: "Europe/Paris" }, { from: "2026-12-28", to: "2027-01-03" }) // [{ from: "2026-12-31T08:00:00.000Z", to: "2026-12-31T17:00:00.000Z" }]
