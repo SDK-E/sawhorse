@@ -84,14 +84,14 @@ const isFromOwnPage = (request: Request, path: string): boolean =>
   (request.method === "POST" &&
     request.headers.get("origin") === new URL(process.env["APP_URL"] ?? publicUrl(request)).origin);
 
-/** Turns an error of Better Auth into the form that errors have everywhere in a project. */
-async function inOneForm(answer: Response): Promise<Response> {
+/** Turns an error of Better Auth into the form that errors have everywhere in a project, in the language of whoever reads it. */
+async function inOneForm(answer: Response, say: (text: string) => string): Promise<Response> {
   if (answer.status < 400) return answer;
   const said = await answer.json().catch(() => ({}));
   // Other programs that sign in here read it as their standard has it.
   if (typeof said.error === "string") return Response.json(said, answer);
   const { code = "unexpected", message = "It failed." } = said;
-  const error = { code, message: message.replace("OTP", "code") };
+  const error = { code, message: say(message.replace("OTP", "code")) };
   return Response.json({ error }, { status: answer.status });
 }
 
@@ -181,7 +181,8 @@ export async function createPeople(options: PeopleOptions): Promise<People> {
     having: async (role, of) => (await find({ role, of })).map(({ id }) => id),
     async handler(request) {
       const own = await ours(request, publicUrl(request).pathname.replace("/api/auth/", ""));
-      return own ?? inOneForm(await (await authFor(request)).handler(asSent(request)));
+      const inTheirs = (text: string) => options.say?.(text, request.headers) ?? text;
+      return own ?? inOneForm(await (await authFor(request)).handler(asSent(request)), inTheirs);
     },
     async whoAsks(request) {
       const key = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];

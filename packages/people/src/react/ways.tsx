@@ -23,10 +23,18 @@ export const useUser = (): User | null | undefined => useWays()?.user;
 export const param = (name: string): string | null =>
   new URLSearchParams(globalThis.location?.search).get(name);
 
+/** Why somebody came back here from another login without being signed in, by what its address says. */
+const WHY: Record<string, string> = {
+  COMPANY_LOGIN_ONLY: "Your company wants you to sign in with its own login.",
+  NOT_THEIR_ADDRESS: "This address doesn't belong to the company whose login was used.",
+  access_denied: "You didn't go on there. Try it again, or another way.",
+};
+
 /** For buttons: `attempt(work)` runs it on a press, and `error` says what went wrong. */
 export function useAttempt() {
   const say = useSay();
-  const [error, setError] = useState(param("error") && say("It failed. Try it again."));
+  const why = param("error");
+  const [error, setError] = useState(why && say(WHY[why] ?? "It failed. Try it again."));
   const [loading, setLoading] = useState(false);
   const attempt = (work: () => Promise<unknown>) => async (event?: FormEvent) => {
     event?.preventDefault();

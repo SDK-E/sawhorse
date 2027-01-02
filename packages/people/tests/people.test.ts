@@ -8,7 +8,11 @@ import { startPostgres } from "./postgres.ts";
 const sent: Mail[] = [];
 const mail = (one: Mail) => sent.push(one);
 const say = (text: string, asked?: Headers) =>
-  asked?.has("origin") ? text.replace("is your code for", "est votre code pour") : text;
+  asked?.has("origin")
+    ? text
+        .replace("is your code for", "est votre code pour")
+        .replace("Invalid code", "Ce n'est pas le code")
+    : text;
 const add = action({
   name: "add",
   execute: (text: string) =>
@@ -117,7 +121,10 @@ describe.each(places)("signing in, with a database %s", (_place, start) => {
     await eve.post("email-otp/send-verification-otp", { email, type: "sign-in" });
     const otp = /\d{6}/.exec(sent.at(-1)!.text)![0];
     const wrong = otp === "000000" ? "000001" : "000000";
-    for (let i = 0; i < 3; i++) await eve.post("sign-in/email-otp", { email, otp: wrong });
+    for (let i = 0; i < 3; i++)
+      expect(await eve.post("sign-in/email-otp", { email, otp: wrong })).toMatchObject({
+        error: { message: "Ce n'est pas le code" },
+      });
     expect((await eve.post("sign-in/email-otp", { email, otp })).status).toBeGreaterThan(399);
     const bo = new Browser(plain);
     await bo.signIn(email, sent);

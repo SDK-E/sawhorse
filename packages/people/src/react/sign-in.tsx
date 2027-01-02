@@ -21,12 +21,18 @@ async function goTo(path: string, whose: object): Promise<void> {
   const ends = { callbackURL, errorCallbackURL: location.href };
   location.assign((await account<{ url: string }>(`sign-in/${path}`, { ...whose, ...ends })).url);
 }
-/** Whether the company of this address has a login of its own. Most have none, and then a code is sent. */
-const goToCompany = (email: string): Promise<boolean> =>
-  goTo("sso", { email }).then(
-    () => true,
+/** Who was there just now and came back without being signed in. */
+const TRIED = "sawhorse.company-login";
+/** Whether the company of this address has a login of its own. Most have none, and then a code is sent. So it is when theirs was tried and brought nobody in. */
+async function goToCompany(email: string): Promise<boolean> {
+  const [tried, at] = sessionStorage.getItem(TRIED)?.split(" ") ?? [];
+  sessionStorage.removeItem(TRIED);
+  if (tried === email && Date.now() - Number(at) < 300_000) return false;
+  return goTo("sso", { email }).then(
+    () => (sessionStorage.setItem(TRIED, `${email} ${Date.now()}`), true),
     () => false,
   );
+}
 
 /** The page /sign-in. Somebody who is signed in already sees whose account it is. */
 export default function SignIn() {

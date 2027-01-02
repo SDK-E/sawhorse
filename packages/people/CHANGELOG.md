@@ -1,5 +1,9 @@
 # What changed in people
 
+## 0.20.0
+
+- The sign-in page says why somebody was refused, in their language (#34)
+
 ## 0.19.0
 
 - signing in asks the login of a company first, where an add-on brings one (#33)
