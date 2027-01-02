@@ -22,6 +22,7 @@
   "@sdk-e/sawhorse-outgoing-webhooks": "0.1.0",
   "@sdk-e/sawhorse-people": "0.18.2",
   "@sdk-e/sawhorse-qr-codes": "0.1.0",
+  "@sdk-e/sawhorse-sandbox": "0.1.0",
   "sawhorse": "0.79.0",
   "@sdk-e/sawhorse-screens": "0.42.1",
   "@sdk-e/sawhorse-search": "0.8.0",

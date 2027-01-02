@@ -1,0 +1,54 @@
+{
+  "name": "@sdk-e/sawhorse-sandbox",
+  "version": "0.1.0",
+  "description": "A closed room in which agents and your own code run Python, JavaScript and shell commands on files, without a network and without your keys",
+  "license": "MIT",
+  "author": {
+    "name": "SDK Enterprises",
+    "url": "https://sdk.enterprises"
+  },
+  "homepage": "https://sawhorse.sdk.enterprises",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SDK-E/sawhorse.git",
+    "directory": "packages/sandbox"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "GUIDE.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.31.0",
+  "maker": {
+    "floor": 5
+  },
+  "scripts": {
+    "maker": "maker"
+  },
+  "devDependencies": {
+    "@sdk-e/sawhorse-maker": "0.26.1",
+    "@sdk-e/sawhorse-core": "0.56.0",
+    "@sdk-e/sawhorse-files": "0.9.1",
+    "sawhorse": "0.79.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "@types/react": "^19.3.4"
+  },
+  "dependencies": {
+    "just-bash": "^3.6.5"
+  },
+  "peerDependencies": {
+    "sawhorse": ">=0.79.0"
+  },
+  "keywords": [
+    "sawhorse-add-on"
+  ]
+}
