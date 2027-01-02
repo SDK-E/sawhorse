@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.81.1
+
+- While a page is drawn, all it needs is asked for side by side (#139)
+
 ## 0.81.0
 
 - Your own settings for the server go along with sawhorse ship (#138)

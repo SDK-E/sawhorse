@@ -1,6 +1,6 @@
 {
   "name": "sawhorse",
-  "version": "0.81.0",
+  "version": "0.81.1",
   "description": "The full-stack TypeScript framework with AI agents built in",
   "license": "MIT",
   "author": {
@@ -59,7 +59,7 @@
   },
   "maker": {
     "floor": 4,
-    "lines": 4600
+    "lines": 4625
   },
   "scripts": {
     "maker": "maker"

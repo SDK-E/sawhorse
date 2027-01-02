@@ -17,28 +17,79 @@ function Page() {
   return createElement("p", null, "drawn");
 }
 
-it("asks at once for the lists a visitor's page asked for before, never somebody else's", async () => {
-  const draw = createDraw({
-    pages: [{ path: "/", load: async () => ({ default: Page }) }],
+const drawingOf = (page: () => unknown) =>
+  createDraw({
+    pages: [{ path: "/", load: async () => ({ default: page as never }) }],
     frames: {},
     kinds: {},
     languages: ["en"],
     words: [],
   });
-  let [open, most] = [0, 0];
-  const ask = async () => {
-    most = Math.max(most, ++open);
+/** Answers after a moment, and keeps what was asked for and how many at once. */
+function slowly(answerOf: (address: string) => unknown = () => []) {
+  const seen = { asked: [] as string[], open: 0, most: 0 };
+  const ask = async (address: string) => {
+    seen.asked.push(address);
+    seen.most = Math.max(seen.most, ++seen.open);
     await new Promise((done) => setTimeout(done, 5));
-    open--;
-    return [];
+    seen.open--;
+    return answerOf(address);
   };
-  const visit = (who = "ann") => draw(new URL("http://here/"), "en", ask, who, 0);
-  const before = await visit();
-  expect([most, Object.keys(before!.known).length]).toEqual([1, 2]);
-  await visit("ben");
-  expect(most).toBe(1);
-  expect(await visit()).toEqual(before);
-  expect(most).toBe(2);
+  return { seen, ask };
+}
+const here = new URL("http://here/");
+
+it("asks side by side for what doesn't depend on each other, four at a time", async () => {
+  const numbers = [1, 2, 3, 4, 5, 6, 7];
+  const draw = drawingOf(() =>
+    createElement("p", null, numbers.map((n) => useAsk<number>(`/api/${n}`)).join("-")),
+  );
+  const { seen, ask } = slowly((address) => Number(address.slice(5)));
+  const drawn = await draw(here, "en", ask, 0);
+  expect(drawn!.body).toContain("<p>1-2-3-4-5-6-7</p>");
+  expect(seen.asked).toEqual(numbers.map((n) => `/api/${n}`));
+  expect(seen.most).toBe(4);
+});
+
+it("waits with what is made from an answer, and never asks with half of it", async () => {
+  const draw = drawingOf(() => {
+    const ann = useAsk<{ team: string }>("/api/ann");
+    const team = useAsk<{ of: string }>(`/api/teams/${ann?.team}`);
+    const plan = useAsk<{ name: string }>(team ? `/api/plans?of=${team.of}` : "");
+    const bill = useAsk<{ sum: number }>(plan ? `/api/bills?for=${plan.name}` : "");
+    const last = useAsk<string>(bill ? `/api/sums/${bill.sum}` : "");
+    return createElement("p", null, last ?? "waiting");
+  });
+  const { seen, ask } = slowly((address) =>
+    address.startsWith("/api/sums") ? "all there" : { team: "7", of: "x", name: "big", sum: 3 },
+  );
+  const drawn = await draw(here, "en", ask, 0);
+  expect(drawn!.body).toContain("<p>all there</p>");
+  expect(seen.asked).toEqual([
+    "/api/ann",
+    "/api/teams/7",
+    "/api/plans?of=x",
+    "/api/bills?for=big",
+    "/api/sums/3",
+  ]);
+  expect(Object.keys(drawn!.known)).toEqual(seen.asked);
+});
+
+it("minds only the page that is sent: not its mistakes, questions and missing things while it waited", async () => {
+  const { useContext } = await import("react");
+  const { VisitContext } = await import("@sdk-e/sawhorse-screens/live");
+  const draw = drawingOf(() => {
+    const { miss } = useContext(VisitContext);
+    const ann = useAsk<{ name: string }>("/api/ann");
+    const other = useAsk(ann ? "/api/there" : "/api/not-yet");
+    if (!ann) miss?.();
+    if (!other) throw new Error("drawn without its answer");
+    return createElement("p", null, ann!.name);
+  });
+  const drawn = await draw(here, "en", slowly(() => ({ name: "Ann" })).ask, 0);
+  expect(drawn!.body).toContain("<p>Ann</p>");
+  expect(drawn!.missing).toBe(false);
+  expect(Object.keys(drawn!.known)).toEqual(["/api/ann", "/api/there"]);
 });
 
 it("keeps two visitors apart who open the same page at the same moment", async () => {
@@ -59,7 +110,6 @@ it("keeps two visitors apart who open the same page at the same moment", async (
         await new Promise((done) => setTimeout(done, 5));
         return [{ id: `${who}-only` }];
       },
-      who,
       0,
     );
     return { asked, said: JSON.stringify(drawing!.known) };
@@ -96,7 +146,7 @@ it("loads the words of the project that the page belongs to, and of the main one
       words(at, "de"),
     ]),
   });
-  const open = (path: string) => draw(new URL(path, "http://here"), "fr", async () => [], "ann", 0);
+  const open = (path: string) => draw(new URL(path, "http://here"), "fr", async () => [], 0);
   await open("/");
   expect(asked.splice(0)).toEqual(["undefined fr", " fr"]);
   await open("/shop");
@@ -170,7 +220,7 @@ it("stops a page that never comes to an end, and says why", async () => {
     languages: ["en"],
     words: [],
   });
-  const drawn = draw(new URL("http://here/"), "en", later, "ann", 0);
+  const drawn = draw(new URL("http://here/"), "en", later, 0);
   await expect(drawn).rejects.toThrow(/more than 300 things, the last was \/api\/folder\//);
 });
 
@@ -245,7 +295,7 @@ it("writes days, hours and plurals for the reader, as at the moment the page was
   const at = Date.parse("2026-12-31T23:10:00Z");
   const url = new URL("http://here/");
   const [fr, en] = await Promise.all(
-    ["fr", "en"].map((language) => draw(url, language, async () => [], "ann", at)),
+    ["fr", "en"].map((language) => draw(url, language, async () => [], at)),
   );
   expect(fr!.body).toContain("31 déc. 2026, 22:10 · il y a 1 heure · 2026-12-31 · 2 places");
   expect(en!.body).toContain("Dec 31, 2026, 10:10 PM · 1 hour ago · 2026-12-31 · 2 seats");

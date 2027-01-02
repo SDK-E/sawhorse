@@ -1,4 +1,3 @@
-import { hash } from "node:crypto";
 import type { Drawn } from "@sdk-e/sawhorse-core/http";
 import { parseAccept } from "hono/utils/accept";
 import { parse } from "hono/utils/cookie";
@@ -54,12 +53,6 @@ export interface PageRequest {
 
 /** There is nothing, or not for this visitor. `useAsk` in a browser counts the same ones as null. */
 const NOTHING = [400, 401, 403, 404, 410, 422];
-/** A wrong question is most likely a mistake in the page, so the log has it. */
-async function tellOf(path: string, answer: Response): Promise<null> {
-  if (answer.status === 400)
-    warnOnce(`${path} asked what is refused: ${await answer.text()}`, `400 ${path}`);
-  return null;
-}
 
 /** What a page asks for while it is drawn, each with the request that asked for the page. */
 export const visits = new WeakMap<Request, Request>();
@@ -82,11 +75,13 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   const at = Date.now();
   /** Which models an answer was made from. */
   const from: Record<string, string> = {};
+  const refused: Record<string, string> = {};
   const ask = async (address: string) => {
     const request = new Request(new URL(address, url), { headers });
     visits.set(request, asked);
     const answer = await paper.answer(request);
-    if (NOTHING.includes(answer.status)) return tellOf(paper.path, answer);
+    if (answer.status === 400) refused[address] = await answer.text();
+    if (NOTHING.includes(answer.status)) return null;
     if (!answer.ok) throw new Error(`${address} says ${answer.status}`);
     const models = answer.headers.get("x-models");
     if (models?.includes(",")) from[address] = models;
@@ -94,12 +89,14 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   };
   const drawing = await paper
     .draw()
-    .then((it) =>
-      it(url, language, ask, hash("sha256", `${asked.headers.get("cookie")} ${url}`), at),
-    )
+    .then((it) => it(url, language, ask, at))
     .catch((error: Error) =>
       warnOnce(`${paper.path} is empty for search engines: ${error.message}`, paper.path),
     );
+  // Most likely a mistake in the page. What it only asked while it still waited for something else doesn't count.
+  const wrong = Object.keys(refused).find((address) => drawing && address in drawing.known);
+  if (wrong)
+    warnOnce(`${paper.path} asked what is refused: ${refused[wrong]}`, `400 ${paper.path}`);
   return {
     html: html(
       paper,
