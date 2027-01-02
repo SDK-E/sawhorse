@@ -102,7 +102,7 @@ export class Running implements Context {
     if (this.#save.open)
       throw new SawhorseError(
         "core.save_is_open",
-        `${what} came after sql(…) in the same execute. Put that sql(…) into a step of its own: context.step("name", () => sql(…)).`,
+        `${what} came after something was read or saved in the same execute: with a model, sql(…) or storage. Put that into a step of its own, such as context.step("count", () => order.count()).`,
       );
   }
 

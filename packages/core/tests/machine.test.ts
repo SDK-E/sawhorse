@@ -6,6 +6,7 @@ import {
   SawhorseError,
   sql,
   tool,
+  workflow,
   type Action,
   type Machine,
 } from "../src/index.ts";
@@ -262,6 +263,11 @@ test("an error nobody threw for them says what the project wants it to say", asy
       name: "refuses",
       execute: () => Promise.reject(new SawhorseError("conflict", meant)),
     }),
+    workflow({
+      name: "goes-on-alone",
+      retries: 0,
+      execute: () => Promise.reject(new SawhorseError("conflict", meant)),
+    }) as Action,
   ];
   const heard: unknown[] = [];
   const quiet = await createMachine({
@@ -278,5 +284,8 @@ test("an error nobody threw for them says what the project wants it to say", asy
   expect(await why(made[0]!)).toBe("Something went wrong in breaks.");
   expect(await why(made[1]!)).toBe(meant);
   expect(heard).toEqual([inner]);
+  // Nobody waits for a workflow: what it says is told here too.
+  expect(await why(made[2]!)).toBe(meant);
+  expect(heard).toMatchObject([inner, { message: meant }]);
   await quiet.close();
 }, 20_000);

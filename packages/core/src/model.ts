@@ -127,10 +127,14 @@ export interface Model<F extends z.ZodRawShape = any> extends Described {
     },
   ): AsyncGenerator<Joined<F, W>>;
   count(where?: WhereOf<F>): Promise<number>;
-  /** Counts and adds up, in groups: `{ by: ["paidOn:month", "kind"], sum: "price" }`. As the list: only what this person may see. */
-  groups<const B extends GroupBy<RecordOf<F>> = never, const S extends keyof F & string = never>(
-    options?: GroupOptions<WhereOf<F>, B, S>,
-  ): Promise<Group<RecordOf<F>, B, S>[]>;
+  /** Counts and adds up, in groups: `{ by: ["paidOn:month", "kind"], sum: "price" }`, and with `spread: "price"` the lowest, the average and the highest. As the list: only what this person may see. */
+  groups<
+    const B extends GroupBy<RecordOf<F>> = never,
+    const S extends keyof F & string = never,
+    const M extends keyof F & string = never,
+  >(
+    options?: GroupOptions<WhereOf<F>, B, S, M>,
+  ): Promise<Group<RecordOf<F>, B, S, M>[]>;
   /** Null empties a field. With `where` it only happens while that is so, else it throws `conflict`: of many at once, one wins. */
   change(id: string, values: Changes<F>, where?: WhereOf<F>): Promise<RecordOf<F>>;
   remove(id: string): Promise<void>;
@@ -502,13 +506,14 @@ function readersOf(made: Model, untrusted: boolean): Pick<Tools, "list" | "get" 
     groups: tool({
       name: `groups-${name}`,
       description: about(
-        `Counts records of "${name}" and adds up numbers, in groups: by a field, or by "field:month" of a time (day, week, month, quarter, year).`,
+        `Counts records of "${name}" and adds up numbers, in groups: by a field, or by "field:month" of a time (minute, hour, day, week, month, quarter, year). "spread" gives the lowest, average and highest.`,
       ),
       effect: "read",
       untrusted,
       inputSchema: z.object({
         by: z.array(z.string()).default([]),
         sum: z.array(z.string()).default([]),
+        spread: z.array(z.string()).default([]),
         where: some.optional(),
       }),
       execute: (input) => made.groups(input as object),

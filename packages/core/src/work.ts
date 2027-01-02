@@ -191,6 +191,8 @@ function failed(call: Call, retries: number, caught: unknown, finish: Finish, sa
   const why = known?.message ?? say(caught, call);
   // Two that waited for each other: PostgreSQL ended one of them, and nothing of it was kept.
   const most = /^40(P01|001)$/.test((caught as { code?: string })?.code ?? "") ? 10 : retries;
+  // Nobody waits for it, so nobody would hear why.
+  if (known && call.tries > most && !call.ahead) say(known, call);
   if (call.tries > most) return finish("failed", { code, status, details }, why);
   return finish("queued", null, why, new Date(Date.now() + 500 * 2 ** call.tries));
 }
