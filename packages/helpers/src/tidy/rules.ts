@@ -311,6 +311,18 @@ export const rules: readonly Rule[] = [
     says: "It doesn't mind the order of the fields.",
   },
   {
+    name: "stripHtml",
+    door: H,
+    from: ["$A.replace(/<[^>]*>/g, $B)", "$A.replace(/<[^>]+>/g, $B)"],
+    says: "It also leaves out scripts and styles, and reads &amp; as &.",
+  },
+  {
+    name: "searchList",
+    door: H,
+    from: ["$L.filter(($X) => $A.toLowerCase().includes($B.toLowerCase()))"],
+    says: 'searchList(people, text, ["name", "town"]) finds "rene" in "René", and the words in any order.',
+  },
+  {
     name: "useCopy",
     door: "sawhorse/react",
     from: ["navigator.clipboard.writeText($A)"],
@@ -362,6 +374,18 @@ export const rules: readonly Rule[] = [
 
 /** Names people give to helpers of their own, and what we call them. */
 export const alike: Readonly<Record<string, string>> = {
+  levenshtein: "similarity",
+  didYouMean: "bestMatch",
+  closest: "bestMatch",
+  stripTags: "stripHtml",
+  htmlToText: "stripHtml",
+  autolink: "linkify",
+  contrast: "contrastRatio",
+  textOn: "readableTextColor",
+  inkOn: "readableTextColor",
+  blend: "mixColors",
+  avatarColor: "colorFor",
+  shrinkImage: "resizeImage",
   useInView: "useVisible",
   useElementSize: "useSize",
   useStepper: "useSteps",

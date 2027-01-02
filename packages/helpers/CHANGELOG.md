@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.10.0
+
+- words, colors, ZIP files and smaller pictures (#13)
+
 ## 0.9.0
 
 - hooks for saving, steps, undo, what is in sight and more (#12)

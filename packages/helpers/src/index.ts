@@ -104,6 +104,38 @@ export { collapseWhitespace } from "./words.ts"; // for: website, notebook
 export { removeAccents } from "./words.ts"; // for: website, notebook
 export { initials } from "./words.ts"; // for: website, notebook
 export { escapeHtml } from "./words.ts"; // for: website, notebook
+export { camelCase } from "./texts.ts"; // for: website, notebook
+export { pascalCase } from "./texts.ts"; // for: website, notebook
+export { kebabCase } from "./texts.ts"; // for: website, notebook
+export { snakeCase } from "./texts.ts"; // for: website, notebook
+export { wordCount } from "./texts.ts"; // for: website, notebook
+export { readingTime } from "./texts.ts"; // for: website, notebook
+export { stripHtml } from "./texts.ts"; // for: website, notebook
+export { similarity } from "./texts.ts"; // for: website, notebook
+export { bestMatch } from "./texts.ts"; // for: website, notebook
+export { searchList } from "./texts.ts"; // for: website, notebook
+export type { Piece } from "./texts.ts"; // for: website, notebook
+export { highlight } from "./texts.ts"; // for: website, notebook
+export type { LinkPiece } from "./texts.ts"; // for: website, notebook
+export { linkify } from "./texts.ts"; // for: website, notebook
+export { mask } from "./texts.ts"; // for: website, notebook
+export { uniqueName } from "./texts.ts"; // for: website, notebook
+export { contrastRatio } from "./colors.ts"; // for: website, chatbot
+export { isReadable } from "./colors.ts"; // for: website, chatbot
+export { readableTextColor } from "./colors.ts"; // for: website, chatbot
+export { mixColors } from "./colors.ts"; // for: website, chatbot
+export { lighten } from "./colors.ts"; // for: website, chatbot
+export { darken } from "./colors.ts"; // for: website, chatbot
+export { colorScale } from "./colors.ts"; // for: website, chatbot
+export { colorFor } from "./colors.ts"; // for: website, chatbot
+export { safeFileName } from "./files.ts"; // for: internal tool, online shop
+export { fileExtension } from "./files.ts"; // for: internal tool, online shop
+export { zipFiles } from "./files.ts"; // for: internal tool, online shop
+export type { UnzipOptions } from "./files.ts"; // for: internal tool, online shop
+export { unzipFiles } from "./files.ts"; // for: internal tool, online shop
+export type { ResizeOptions } from "./files.ts"; // for: internal tool, online shop
+export { resizeImage } from "./files.ts"; // for: internal tool, online shop
+export { averageColor } from "./files.ts"; // for: internal tool, online shop
 export { normalizeEmail } from "./contact.ts"; // for: online shop, customer list
 export { isEmail } from "./contact.ts"; // for: online shop, customer list
 export { normalizeUrl } from "./contact.ts"; // for: online shop, customer list

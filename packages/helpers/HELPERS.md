@@ -243,6 +243,75 @@ initials("Ada King Lovelace") // "AL"
 escapeHtml("<b>Tom & Co</b>") // "&lt;b&gt;Tom &amp; Co&lt;/b&gt;"
     A text that is safe inside HTML you write yourself.
 
+## texts
+
+camelCase("Date of birth") // "dateOfBirth"
+    As names are written in code.
+pascalCase("date of birth") // "DateOfBirth"
+    As types and components are named.
+kebabCase("dateOfBirth") // "date-of-birth"
+    As files and CSS are named. For an address of a page there is `slugify`.
+snakeCase("dateOfBirth") // "date_of_birth"
+    As columns of a database are named.
+wordCount("It's a long walk.") // 4
+    How many words, also in a language that writes none apart, such as Japanese.
+readingTime("A short note.") // 1
+    How many minutes it takes to read, at 230 words each. At least one.
+stripHtml("<h1>Tea</h1><p>Hot &amp; <b>sweet</b></p>") // "Tea Hot & sweet"
+    The words of a piece of HTML, for a preview or a search. What comes out is plain text, so it isn't safe as HTML again: there is `escapeHtml` for that.
+similarity("Müller", "muller") // 1
+similarity("kitten", "mitten") // 0.83
+    How alike two texts are, from 0 to 1. Capitals and accents don't count.
+bestMatch("Strasburg", ["Salzburg", "Strasbourg"]) // "Strasbourg"
+bestMatch("Tokyo", ["Salzburg", "Strasbourg"]) // undefined
+    The one of a list that somebody most likely meant, or nothing when none is near: for "did you mean".
+searchList(["Café René", "Tea room"], "rene caf") // ["Café René"]
+    Those of a list on the page in which all typed words stand, in any order, without regard to capitals and accents. For thousands let the server search.
+highlight("Café René", "rene") // [{ text: "Café ", isMatch: false }, { text: "René", isMatch: true }]
+    A text in pieces, so that a page can mark what was searched for: `<mark>` around those that match.
+linkify("See example.com? No: https://example.com/a.") // [{ text: "See example.com? No: " }, { text: "https://example.com/a", href: "https://example.com/a" }, { text: "." }]
+    A text in pieces, so that a page can make links of the addresses somebody wrote in it. Only for the web and for mail, so nothing else can be pressed.
+mask("FR76 3000 6000 0112 3456 7890 189") // "•••• 0189"
+    Only the end of something one should recognise and not read, such as an account.
+uniqueName("Plan", ["Plan", "Plan 2"]) // "Plan 3"
+    A name that isn't taken yet.
+
+## colors
+
+contrastRatio("black", "white") // 21
+    How well one color stands out from another, from 1 to 21, as the rules for readable pages count it.
+isReadable("#777", "white") // false
+isReadable("#777", "white", "large") // true
+    Whether people can read a text in this color on that one. Large letters need less.
+readableTextColor("#ffd400") // "#000000"
+readableTextColor("navy") // "#ffffff"
+    The one of two colors that is read better on this one, such as on the color a customer chose.
+mixColors("#ff0000", "#0000ff", 0.5) // "#8c53a2"
+    A color between two, as the eye sees it. 0 is the first one, 1 the second.
+lighten("#2357d8", 0.1) // "#3f77fb"
+    The same color, lighter: 0.1 is a step one sees.
+darken("#2357d8", 0.1) // "#0735b6"
+    The same color, darker.
+colorScale("#2357d8")[700] // "#1c4bbf"
+    All shades of one color, from 50, nearly white, to 950, nearly black: for a look made from one color.
+colorFor("Ada") === colorFor("Ada") // true
+    A color that always belongs to the same name, such as behind somebody's initials. White letters can be read on each.
+
+## files
+
+safeFileName("Offer 1/2: tea?.pdf") // "Offer 1-2 tea.pdf"
+    A name that every computer takes for a file.
+fileExtension("Photo.final.JPG") // "jpg"
+    What stands after the last dot, in small letters. What a file really is, its first bytes say: `storage` looks at those.
+Object.keys(unzipFiles(await zipFiles({ "a/one.txt": "1", "two.txt": "2" }))) // ["a/one.txt", "two.txt"]
+    Several files in one. A slash in a name makes a folder.
+Object.keys(unzipFiles(await zipFiles({ "two.txt": "2" }))) // ["two.txt"]
+    The files in a ZIP, by their names. One that would become larger than `most` is refused before it is opened, and so is a name that leads out of its folder.
+await resizeImage(photo, { width: 1600 })
+    Makes a picture smaller in the browser, before it is sent: a photo of a phone goes from 6 MB to some hundred KB, and loses where it was taken. On the server `storage` gives each width by itself.
+await averageColor(photo)
+    The color a picture has on the whole, in the browser: to stand in its place until it is there, or behind it.
+
 ## contact
 
 normalizeEmail(" Ana@Example.com ") // "ana@example.com"

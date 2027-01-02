@@ -121,3 +121,12 @@ test("what needs a look is shown, and done only for the helper somebody names", 
   );
   expect(done(before, "sumBy")).toContain('sumBy(c, "price")');
 });
+
+test("it knows what people write by hand for words and pages", () => {
+  expect(seen('const a = html.replace(/<[^>]+>/g, " ");')).toEqual(["stripHtml"]);
+  const typed = "all.filter((one) => one.name.toLowerCase().includes(text.toLowerCase()))";
+  expect(seen(`const a = ${typed};`)).toEqual(["searchList"]);
+  expect(seen("const a = new ResizeObserver(look);")).toEqual(["useSize"]);
+  expect(seen('addEventListener("beforeunload", ask);')).toEqual(["useLeaveWarning"]);
+  expect(seen("export const closest = (x: string) => x;")).toEqual(["bestMatch"]);
+});

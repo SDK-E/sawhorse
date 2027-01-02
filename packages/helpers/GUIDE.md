@@ -21,7 +21,8 @@ All of them, each with an example: [HELPERS.md](HELPERS.md), or in a project `pn
 - **Dates and times**: `today` `addMonths` `daysBetween` `startOfWeek` `dateRange` `zonedTime`
 - **Calendars**: `recurringDates` `addWorkingDays` `isOpen` `freeSlots` `overlaps` `monthGrid`
 - **For people to read**: `formatDate` `timeAgo` `formatMoney` `formatNumber` `formatList` `formatRepeat` `pluralize`
-- **Text**: `slugify` `truncate` `initials` `escapeHtml`
+- **Text**: `slugify` `truncate` `initials` `stripHtml` `highlight` `linkify` `searchList` `bestMatch` `mask`
+- **Colors and files**: `readableTextColor` `colorFor` `mixColors` `resizeImage` `zipFiles` `safeFileName`
 - **What people type**: `isEmail` `normalizePhone` `isIban` `isVatNumber` `normalizeUrl`
 - **For models and logs**: `estimateTokens` `chunkText` `toMarkdownTable` `redact` `measure`
 - **Keys**: `randomKey` `sha256` `sign` `verify` `safeEqual`

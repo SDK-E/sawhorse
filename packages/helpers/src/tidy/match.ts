@@ -71,7 +71,16 @@ export function find(code: Code, pattern: readonly Node[]): Match[] {
 }
 
 /** What says nothing about what the code does. */
-const ASIDE = new Set(["start", "end", "range", "loc", "raw", "decorators", "typeAnnotation"]);
+const ASIDE = new Set([
+  "start",
+  "end",
+  "range",
+  "loc",
+  "raw",
+  "regex",
+  "decorators",
+  "typeAnnotation",
+]);
 const TEXT = /^("|'|`[^$]*`$)/;
 
 /** What ends up as words: written out, with something in it, or translated. */
@@ -97,6 +106,7 @@ const isLikeAll = (pattern: unknown[], given: unknown, caught: Caught, source: s
 
 function isLike(pattern: unknown, given: unknown, caught: Caught, source: string): boolean {
   if (Array.isArray(pattern)) return isLikeAll(pattern, given, caught, source);
+  if (pattern instanceof RegExp) return String(pattern) === String(given);
   if (!isNode(pattern)) return pattern === given || (pattern == null && given == null);
   if (!isNode(given)) return false;
   const name = pattern.type === "Identifier" && String(pattern["name"]);
