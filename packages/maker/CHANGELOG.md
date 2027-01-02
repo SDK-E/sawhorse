@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.27.0
+
+- The trials run code in the closed room, look with the browser for agents, and sign in by company (#40)
+
 ## 0.26.1
 
 - check --repair repairs before the other checks read the files (#39)

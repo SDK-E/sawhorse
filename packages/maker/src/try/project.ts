@@ -4,6 +4,7 @@ import { createServer, type AddressInfo } from "node:net";
 import { join } from "node:path";
 import { makerFolder, packageName } from "../identity.ts";
 import { Problem, attemptBeside, run } from "../shell.ts";
+import { chromeHere } from "./browser.ts";
 
 /** What everybody begins with. Each is opened before a version goes out. */
 export const STARTERS = ["web", "site", "agent", "api"];
@@ -110,7 +111,14 @@ export async function start(folder: string, how: "dev" | "start"): Promise<Runni
   const clean = how === "start" ? ["--expose-gc", "--import", TIDY] : [];
   const program = spawn(process.execPath, [...clean, "node_modules/sawhorse/dist/cli.js", how], {
     cwd: folder,
-    env: { ...process.env, PORT: String(port), APP_URL: at, CI: "", ...(how === "start" && live) },
+    env: {
+      ...process.env,
+      PORT: String(port),
+      APP_URL: at,
+      CHROME: chromeHere(),
+      CI: "",
+      ...(how === "start" && live),
+    },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let words = "";

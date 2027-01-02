@@ -3,6 +3,7 @@
   "@sdk-e/sawhorse-admin": "latest",
   "@sdk-e/sawhorse-calendar-feeds": "latest",
   "@sdk-e/sawhorse-charts": "latest",
+  "@sdk-e/sawhorse-company-login": "latest",
   "@sdk-e/sawhorse-outgoing-webhooks": "latest",
   "@sdk-e/sawhorse-qr-codes": "latest",
   "@sdk-e/sawhorse-settings": "latest",

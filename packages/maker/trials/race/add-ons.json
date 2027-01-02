@@ -1,5 +1,7 @@
 {
+  "@sdk-e/sawhorse-browser": "latest",
   "@sdk-e/sawhorse-holidays": "latest",
   "@sdk-e/sawhorse-maps": "latest",
+  "@sdk-e/sawhorse-sandbox": "latest",
   "@sdk-e/sawhorse-voice": "latest"
 }

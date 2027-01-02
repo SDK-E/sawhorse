@@ -1,0 +1,9 @@
+# What is new waits before it comes here. The framework comes at once.
+minimumReleaseAgeExclude:
+  - "sawhorse"
+  - "create-sawhorse"
+  - "@sdk-e/sawhorse-*"
+# Two rare kinds of archives for the closed room. Nobody needs their scripts.
+allowBuilds:
+  "@mongodb-js/zstd": false
+  node-liblzma: false
