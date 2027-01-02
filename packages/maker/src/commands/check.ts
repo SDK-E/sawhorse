@@ -51,17 +51,21 @@ function tools(folder: string, repair: boolean): Record<string, () => Promise<Ou
   };
 }
 
+/** What changes files while it repairs. */
+const REPAIRS = ["mistakes", "layout"];
+
 /** All the rules, then the tools side by side. Green says one line; red says only what is red. */
 export async function check(repository: Repository, repair = false): Promise<void> {
+  const all = Object.entries(tools(repository.folder, repair));
+  const run = async ([name, start]: (typeof all)[number]) => ({ name, ...(await start()) });
+  const outcomes: Awaited<ReturnType<typeof run>>[] = [];
+  // One after the other and before the rest, which would read files that are half written.
+  const first = repair ? all.filter(([name]) => REPAIRS.includes(name)) : [];
+  for (const one of first) outcomes.push(await run(one));
   const broken = rules.flatMap((rule) =>
     rule.find(repository).map((found) => `${rule.name}: ${found}`),
   );
-  const outcomes = await Promise.all(
-    Object.entries(tools(repository.folder, repair)).map(async ([name, start]) => ({
-      name,
-      ...(await start()),
-    })),
-  );
+  outcomes.push(...(await Promise.all(all.filter((one) => !first.includes(one)).map(run))));
   const red = outcomes.filter((outcome) => !outcome.ok);
   const said = [...broken, ...red.map(({ name, output }) => `${name}:\n${lastLines(output)}`)];
   if (said.length > 0) throw new Problem(said.join("\n\n"));

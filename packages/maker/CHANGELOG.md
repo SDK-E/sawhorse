@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.26.1
+
+- check --repair repairs before the other checks read the files (#39)
+
 ## 0.26.0
 
 - the trial project knows holidays (#38)
