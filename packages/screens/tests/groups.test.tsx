@@ -38,5 +38,13 @@ test("sums are there when the page is drawn, and say what they are of", () => {
     </VisitContext>,
   );
   expect(decodeURIComponent(asked[0]!)).toContain('"zone":"UTC"');
+  // A project that says where it lives is drawn by its own clock.
+  asked.length = 0;
+  renderToString(
+    <VisitContext value={{ ...visit, zone: "Europe/Paris" }}>
+      <Sums of="at:month" />
+    </VisitContext>,
+  );
+  expect(decodeURIComponent(asked[0]!)).toContain('"zone":"Europe/Paris"');
   expect(renderToString(<Sums />)).toBe("<p>…</p>");
 });

@@ -1,7 +1,7 @@
 import { createContext, createElement, useContext, useMemo, useSyncExternalStore } from "react";
 import type { ComponentType, ProviderProps, ReactNode } from "react";
 import { useLocale } from "react-aria-components";
-import type { Visit } from "./visit.ts";
+import { VisitContext, type Visit } from "./visit.ts";
 import { useSay, useTheme } from "./provider.tsx";
 
 /** One field of a model or an action, as the server describes it. */
@@ -76,13 +76,15 @@ export const choicesOf = ({ options = [] }: FieldInfo, say: Visit["say"]) =>
   });
 
 const never = () => () => {};
-/** Where this person's clock stands. A server doesn't know it: a page is drawn with UTC, and right after it is there with the hours of its place. */
-export const useZone = (): string =>
-  useSyncExternalStore(
+/** Where this person's clock stands. A server doesn't know it: a page is drawn with the time zone of the project, and right after it is there with the hours of its place. */
+export function useZone(): string {
+  const { zone = "UTC" } = useContext(VisitContext);
+  return useSyncExternalStore(
     never,
     () => new Intl.DateTimeFormat().resolvedOptions().timeZone,
-    () => "UTC",
+    () => zone,
   );
+}
 
 /** Writes any value the way the person's language does, and never as data. */
 export function useWriter(): (value: unknown, type?: string, currency?: string) => string {

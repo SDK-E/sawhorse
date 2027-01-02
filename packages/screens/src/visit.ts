@@ -4,6 +4,8 @@ import { createContext, type ReactNode } from "react";
 export interface Drawn {
   /** When it was drawn, by the clock of the server. */
   at: number;
+  /** In which time zone. Without it: UTC. */
+  zone?: string;
   /** When the browser asked for the page, by `performance.now()`. */
   asked: number;
   /** Which models an answer was made from, by its address. Left out where it is only the one that was asked for. */
@@ -12,6 +14,8 @@ export interface Drawn {
 /** Where a page is drawn, and for whom. On a server the project says it: there is no `location` and no `document`. */
 export interface Visit {
   path: string;
+  /** The clock the first drawing goes by, before the browser says where its own stands. Without it: UTC. */
+  zone?: string | undefined;
   /** What stands after it, from the question mark on: `?town=Lyon`. */
   search: string;
   language: string;

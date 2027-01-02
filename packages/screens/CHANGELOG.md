@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.43.0
+
+- A page is first drawn by the clock of its project (#76)
+
 ## 0.42.1
 
 - LoadState may stand around a whole page (#75)
