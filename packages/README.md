@@ -31,6 +31,7 @@
 | [pdf](pdf) | 0.3.1 | Invoices, tickets and reports as PDF, written like a page |
 | [people](people) | 0.22.0 | Who asks: signing in, sessions, organizations, roles, keys, and agents in a person's name |
 | [qr-codes](qr-codes) | 0.1.1 | QR codes on pages and papers, and read with the camera |
+| [record-keys](record-keys) | 0.1.0 | Keys that belong to a record, for what calls by itself: a sensor, a till, a customer's server |
 | [sandbox](sandbox) | 0.1.1 | A closed room in which agents and your own code run Python, JavaScript and shell commands on files, without a network and without your keys |
 | [screens](screens) | 0.53.1 | Pages, forms, tables, chat, themes and languages for the browser, on React and React Aria |
 | [search](search) | 0.9.1 | One search over everything a person may read, from all models of a project |

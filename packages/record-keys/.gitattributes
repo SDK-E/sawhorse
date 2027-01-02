@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# One line per name in the door and no order, so two changes that add to it both count.
+src/index.ts merge=union
+pnpm-lock.yaml linguist-generated
