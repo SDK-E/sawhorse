@@ -6,7 +6,13 @@ import * as helpers from "../src/index.ts";
 const SOURCES = [
   "lists",
   "numbers",
+  "money",
+  "units",
   "dates",
+  "calendar",
+  "repeats",
+  "repeat-text",
+  "opening",
   "format",
   "words",
   "contact",

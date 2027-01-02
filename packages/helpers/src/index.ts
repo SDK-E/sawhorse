@@ -29,6 +29,18 @@ export { round } from "./numbers.ts"; // for: invoicing, quiz
 export { clamp } from "./numbers.ts"; // for: invoicing, quiz
 export { splitAmount } from "./numbers.ts"; // for: invoicing, quiz
 export { parseNumber } from "./numbers.ts"; // for: invoicing, quiz
+export { average } from "./numbers.ts"; // for: quiz, online shop
+export { median } from "./numbers.ts"; // for: quiz, online shop
+export { percentChange } from "./numbers.ts"; // for: quiz, online shop
+export type { Taxed } from "./money.ts"; // for: invoicing, event
+export { addTax } from "./money.ts"; // for: invoicing, event
+export { removeTax } from "./money.ts"; // for: invoicing, event
+export { convertMoney } from "./money.ts"; // for: invoicing, event
+export { toCents } from "./money.ts"; // for: invoicing, event
+export { fromCents } from "./money.ts"; // for: invoicing, event
+export type { Unit } from "./units.ts"; // for: online shop, habit tracker
+export { convertUnit } from "./units.ts"; // for: online shop, habit tracker
+export { formatUnit } from "./units.ts"; // for: online shop, habit tracker
 export { now } from "./dates.ts"; // for: booking site, habit tracker
 export { today } from "./dates.ts"; // for: booking site, habit tracker
 export { localDate } from "./dates.ts"; // for: booking site, habit tracker
@@ -51,6 +63,26 @@ export { startOfYear } from "./dates.ts"; // for: booking site, habit tracker
 export { endOfYear } from "./dates.ts"; // for: booking site, habit tracker
 export { weekday } from "./dates.ts"; // for: booking site, habit tracker
 export { dateRange } from "./dates.ts"; // for: booking site, habit tracker
+export type { WorkingDays } from "./calendar.ts"; // for: booking site, invoicing
+export { isWorkingDay } from "./calendar.ts"; // for: booking site, invoicing
+export { addWorkingDays } from "./calendar.ts"; // for: booking site, invoicing
+export { workingDaysBetween } from "./calendar.ts"; // for: booking site, invoicing
+export { weekNumber } from "./calendar.ts"; // for: booking site, invoicing
+export { monthGrid } from "./calendar.ts"; // for: booking site, invoicing
+export type { Repeat } from "./repeats.ts"; // for: booking site, habit tracker
+export type { RepeatsAsked } from "./repeats.ts"; // for: booking site, habit tracker
+export { recurringDates } from "./repeats.ts"; // for: booking site, habit tracker
+export { formatRepeat } from "./repeat-text.ts"; // for: booking site, habit tracker
+export { formatRRule } from "./repeat-text.ts"; // for: booking site, habit tracker
+export { parseRRule } from "./repeat-text.ts"; // for: booking site, habit tracker
+export type { Range } from "./opening.ts"; // for: booking site, online shop
+export type { OpeningHours } from "./opening.ts"; // for: booking site, online shop
+export type { SlotsAsked } from "./opening.ts"; // for: booking site, online shop
+export { overlaps } from "./opening.ts"; // for: booking site, online shop
+export { mergeRanges } from "./opening.ts"; // for: booking site, online shop
+export { isOpen } from "./opening.ts"; // for: booking site, online shop
+export { openTimes } from "./opening.ts"; // for: booking site, online shop
+export { freeSlots } from "./opening.ts"; // for: booking site, online shop
 export type { Look } from "./format.ts"; // for: website, invoicing
 export type { For } from "./format.ts"; // for: website, invoicing
 export { formatDate } from "./format.ts"; // for: website, invoicing

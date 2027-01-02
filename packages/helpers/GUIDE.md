@@ -15,8 +15,10 @@ const line = `${pluralize(open.length, "{0} invoice", "{0} invoices")}, ${format
 - A wrong value is an error that says what to write instead.
 
 **Lists and objects**: `unique` `uniqueBy` `compact` `keyBy` `countBy` `sum` `sumBy` `sortBy` `maxBy` `minBy` `partition` `chunk` `range` `shuffle` `difference` `intersection` `pick` `omit` `mapValues` `isEqual` `move` `buildTree` `diff` `deepMerge`. To group, the language has `Object.groupBy`.
-**Numbers**: `round` `clamp` `splitAmount` `parseNumber`
+**Numbers**: `round` `clamp` `splitAmount` `parseNumber` `average` `median` `percentChange`
 **Dates and times**: `now` `today` `localDate` `localTime` `zonedTime` `addMinutes` `addHours` `addDays` `addMonths` `addYears` `daysBetween` `minutesBetween` `age` `startOfWeek` `endOfWeek` `startOfMonth` `endOfMonth` `startOfQuarter` `startOfYear` `endOfYear` `weekday` `dateRange`
+**Calendars**: `isWorkingDay` `addWorkingDays` `workingDaysBetween` `weekNumber` `monthGrid` `recurringDates` `formatRepeat` `formatRRule` `parseRRule` `isOpen` `openTimes` `freeSlots` `overlaps` `mergeRanges`
+**Money and units**: `addTax` `removeTax` `convertMoney` `toCents` `fromCents` `convertUnit` `formatUnit`
 **For people to read**: `formatDate` `formatTime` `formatDateTime` `formatDateRange` `timeAgo` `formatDuration` `formatNumber` `formatMoney` `formatPercent` `formatBytes` `formatList` `pluralize`
 **Text**: `capitalize` `slugify` `truncate` `collapseWhitespace` `removeAccents` `initials` `escapeHtml`
 **What people type**: `normalizeEmail` `isEmail` `normalizeUrl` `isUrl` `normalizePhone` `isPhone` `formatPhone` `normalizeIban` `isIban` `formatIban` `isBic` `isVatNumber`

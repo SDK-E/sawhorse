@@ -1,5 +1,9 @@
 # What changed in helpers
 
+## 0.6.0
+
+- calendars, tax, currencies and units (#9)
+
 ## 0.5.2
 
 - sawhorse tidy leaves a short line alone when a helper only adds an import (#8)

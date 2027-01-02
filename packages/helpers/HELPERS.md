@@ -66,6 +66,37 @@ splitAmount(100, [2, 1]) // [66.67, 33.33]
 parseNumber("1,234.5 €") // 1234.5
 parseNumber("1.234,5", "de") // 1234.5
     Reads a number as somebody typed it, with the signs of their language. Nothing when it is none.
+average([2, 3, 7]) // 4
+    The average. Nothing when there are no numbers.
+median([1, 2, 900]) // 2
+median([1, 2, 3, 4]) // 2.5
+    The one in the middle: half are less, half are more. One that is far off hardly moves it.
+percentChange(80, 100) // 0.25
+    How much more it became, as a share of what it was, for `formatPercent`. Nothing when it was nothing before.
+
+## money
+
+addTax(99.99, 20) // { net: 99.99, tax: 20, gross: 119.99 }
+    Tax on top of a price, `rate` in percent. The three always add up to the cent.
+removeTax(120, 20) // { net: 100, tax: 20, gross: 120 }
+    The tax that is in a price already.
+convertMoney(100, "EUR", "USD", { EUR: 1, USD: 1.085 }) // 108.5
+convertMoney(100, "USD", "JPY", { USD: 1.085, JPY: 169.4 }) // 15613
+    An amount in another currency, rounded as that one is. `rates`: how much of each one gets for the same one, as banks publish them for a euro. The same one counts as 1.
+toCents(19.99) // 1999
+toCents(500, "JPY") // 500
+    An amount in the smallest piece of its currency, as payment companies count. Yen have none smaller.
+fromCents(1999) // 19.99
+    The other way round.
+
+## units
+
+convertUnit(26.2, "mile", "kilometer") // 42.1648128
+convertUnit(68, "fahrenheit", "celsius") // 20
+    From one unit to another: lengths, weights, volumes, areas, speeds, times and temperatures. Gallons and fluid ounces are those of the United States.
+formatUnit(42.195, "kilometer") // "42.2 km"
+formatUnit(3, "hour", { unitDisplay: "long" }, { language: "fr" }) // "3 heures"
+    A number with its unit, as people read it.
 
 ## dates
 
@@ -113,6 +144,50 @@ weekday("2026-12-31") // 4
     The day of the week, from 1 for Monday to 7 for Sunday.
 dateRange("2026-12-30", "2027-01-01") // ["2026-12-30", "2026-12-31", "2027-01-01"]
     All dates from one to another, both included.
+
+## calendar
+
+isWorkingDay("2026-12-25", { holidays: ["2026-12-25"] }) // false
+    Whether people work on a date.
+addWorkingDays("2026-12-24", 2, { holidays: ["2026-12-25"] }) // "2026-12-29"
+addWorkingDays("2026-12-26", 0) // "2026-12-28"
+    So many working days later, or earlier. With 0 the date itself, or the next one on which people work.
+workingDaysBetween("2026-12-24", "2026-12-29", { holidays: ["2026-12-25"] }) // 2
+    How many working days there are after one date, up to and with another.
+weekNumber("2027-01-01") // 53
+    The number of its week, as calendars in Europe count: week 1 has the first Thursday of the year.
+monthGrid("2027-02-10").map((week) => week[0]) // ["2027-02-01", "2027-02-08", "2027-02-15", "2027-02-22"]
+monthGrid("2027-02-10", 7)[0]?.[0] // "2027-01-31"
+    The weeks of a month for a calendar, each with seven dates. The first and the last reach into the months beside it. `begins`: the day on which a week begins, 7 for Sunday.
+
+## repeats
+
+recurringDates("2027-01-04", { every: "week", weekdays: [1, 3], count: 3 }) // ["2027-01-04", "2027-01-06", "2027-01-11"]
+recurringDates("2027-01-31", { every: "month", monthDay: -1 }, { to: "2027-03-31" }) // ["2027-01-31", "2027-02-28", "2027-03-31"]
+    The dates on which something comes again, as calendars count them: a month without a 31st is passed over, and the first date counts only when it fits. With a clock: `zonedTime(date, "09:30", zone)` for each.
+
+## repeat-text
+
+formatRRule({ every: "month", weekdays: [2], nth: 2, count: 6 }) // "FREQ=MONTHLY;BYDAY=2TU;COUNT=6"
+    The repeat as calendar apps write it in their files (RRULE). `zone`: where it happens, when it has a time of day.
+parseRRule("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,FR") // { every: "week", interval: 2, weekdays: [1, 5] }
+    Reads an RRULE from the file of a calendar app. What it can't keep exactly is an error, so nothing is read wrong.
+formatRepeat("2027-01-04", { every: "week", interval: 2, weekdays: [1, 5] }) // "every 2 weeks on Monday and Friday"
+formatRepeat("2027-01-12", { every: "month", weekdays: [2], nth: 2, until: "2027-06-30" }) // "every month on the second Tuesday, until June 30, 2027"
+    The repeat in words. In another language with the project's words for these sentences, as `pluralize`.
+
+## opening
+
+overlaps({ from: "2026-07-01", to: "2026-07-05" }, { from: "2026-07-05", to: "2026-07-08" }) // true
+    Whether two have a moment in common. One that begins when the other ends doesn't.
+mergeRanges([{ from: "2026-07-04", to: "2026-07-08" }, { from: "2026-07-01", to: "2026-07-03" }]) // [{ from: "2026-07-01", to: "2026-07-08" }]
+    In order, and those that overlap or touch as one.
+isOpen({ week: { 4: ["09:00-18:00"] }, zone: "Europe/Paris" }, "2026-12-31T09:30:00Z") // true
+    Whether it is open at a time.
+openTimes({ week: { 4: ["09:00-18:00"] }, zone: "Europe/Paris" }, { from: "2026-12-28", to: "2027-01-03" }) // [{ from: "2026-12-31T08:00:00.000Z", to: "2026-12-31T17:00:00.000Z" }]
+    When it is open, from one time or date to another. Right also on days when the clocks change.
+freeSlots({ week: { 4: ["09:00-11:00"] }, zone: "UTC" }, { from: "2026-12-31", to: "2026-12-31", minutes: 60, busy: [{ from: "2026-12-31T09:00:00Z", to: "2026-12-31T10:00:00Z" }] }) // [{ from: "2026-12-31T10:00:00.000Z", to: "2026-12-31T11:00:00.000Z" }]
+    The times at which something that takes so long can still begin: it is open, and nothing else is there.
 
 ## format
 

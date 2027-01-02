@@ -1,4 +1,5 @@
 import { languageOf, once } from "./here.ts";
+import { sum } from "./lists.ts";
 
 /**
  * Rounds to this many places after the point, half away from zero, as on an invoice.
@@ -25,14 +26,14 @@ export const clamp = (number: number, least: number, most: number): number =>
  */
 export function splitAmount(amount: number, by: number | readonly number[], places = 2): number[] {
   const weights = typeof by === "number" ? Array<number>(by).fill(1) : by;
-  const all = weights.reduce((sum, one) => sum + one, 0);
+  const all = weights.reduce((before, one) => before + one, 0);
   if (!(all > 0))
     throw new RangeError("splitAmount needs at least one part that weighs something.");
   const scale = 10 ** places;
   const whole = Math.round(amount * scale);
   const exact = weights.map((one) => (whole * one) / all);
   const parts = exact.map(Math.trunc);
-  const left = whole - parts.reduce((sum, one) => sum + one, 0);
+  const left = whole - parts.reduce((before, one) => before + one, 0);
   const turn = exact
     .map((one, at) => ({ at, rest: Math.abs(one - Math.trunc(one)) }))
     .toSorted((one, other) => other.rest - one.rest);
@@ -56,3 +57,28 @@ export function parseNumber(text: string, language = languageOf()): number | und
     .join(".");
   return /^-?(?:\d+\.?\d*|\.\d+)$/.test(plain) ? Number(plain) : undefined;
 }
+
+/**
+ * The average. Nothing when there are no numbers.
+ * @example average([2, 3, 7]) // 4
+ */
+export const average = (numbers: readonly number[]): number | undefined =>
+  numbers.length > 0 ? sum(numbers) / numbers.length : undefined;
+
+/**
+ * The one in the middle: half are less, half are more. One that is far off hardly moves it.
+ * @example median([1, 2, 900]) // 2
+ * @example median([1, 2, 3, 4]) // 2.5
+ */
+export function median(numbers: readonly number[]): number | undefined {
+  const sorted = numbers.toSorted((a, b) => a - b);
+  const half = sorted.slice(Math.ceil(sorted.length / 2) - 1, Math.floor(sorted.length / 2) + 1);
+  return average(half);
+}
+
+/**
+ * How much more it became, as a share of what it was, for `formatPercent`. Nothing when it was nothing before.
+ * @example percentChange(80, 100) // 0.25
+ */
+export const percentChange = (before: number, after: number): number | undefined =>
+  before === 0 ? undefined : (after - before) / Math.abs(before);

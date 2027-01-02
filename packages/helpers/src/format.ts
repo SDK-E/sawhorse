@@ -67,15 +67,15 @@ const STEPS = [
  * @example timeAgo("2027-01-01", { from: "2026-12-31" }) // "tomorrow"
  */
 export function timeAgo(when: string, reader: For & { from?: string } = {}): string {
-  const say = once(Intl.RelativeTimeFormat, languageOf(reader), { numeric: "auto" });
+  const format = once(Intl.RelativeTimeFormat, languageOf(reader), { numeric: "auto" });
   const from = reader.from ?? begun();
   const seconds = isDate(when)
     ? daysBetween(from, when) * 86_400
     : (read(when) - read(from)) / 1000;
   const far = Math.abs(seconds);
   const step = STEPS.find(([, size]) => far >= size * 0.995);
-  if (step) return say.format(Math.round(seconds / step[1]), step[0]);
-  return isDate(when) ? say.format(0, "day") : say.format(0, "second");
+  if (step) return format.format(Math.round(seconds / step[1]), step[0]);
+  return isDate(when) ? format.format(0, "day") : format.format(0, "second");
 }
 
 /**
@@ -165,18 +165,28 @@ export const formatList = (
     type: word === "and" ? "conjunction" : "disjunction",
   }).format(all);
 
-/**
- * The right form for so many, in every language. The project's words say the others under the second form:
- * `{ "{0} seats": { "one": "{0} place", "other": "{0} places" } }`, with as many forms as the language has.
- * @example pluralize(1, "{0} seat", "{0} seats") // "1 seat"
- * @example pluralize(1200, "{0} seat", "{0} seats") // "1,200 seats"
- */
-export function pluralize(many: number, one: string, other: string): string {
+/** The sentence for so many, in the project's words. `more`: what stands at {1} and {2}, in the language that the sentence has. */
+export function say(
+  many: number,
+  one: string,
+  other: string,
+  more: (reader: For) => readonly string[] = () => [],
+): string {
   const { words, written = "en" } = readerNow();
   const theirs = words?.(other);
   const language = theirs === undefined ? written : languageOf();
   const forms: Readonly<Record<string, string>> =
     typeof theirs === "string" ? { other: theirs } : (theirs ?? { one, other });
   const form = forms[once(Intl.PluralRules, language, {}).select(many)] ?? forms["other"] ?? other;
-  return form.replaceAll("{0}", formatNumber(many));
+  const values = [formatNumber(many), ...more({ language })];
+  return form.replace(/\{(\d)\}/g, (place, at: string) => values[Number(at)] ?? place);
 }
+
+/**
+ * The right form for so many, in every language. The project's words say the others under the second form:
+ * `{ "{0} seats": { "one": "{0} place", "other": "{0} places" } }`, with as many forms as the language has.
+ * @example pluralize(1, "{0} seat", "{0} seats") // "1 seat"
+ * @example pluralize(1200, "{0} seat", "{0} seats") // "1,200 seats"
+ */
+export const pluralize = (many: number, one: string, other: string): string =>
+  say(many, one, other);
