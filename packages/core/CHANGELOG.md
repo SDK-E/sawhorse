@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.54.0
+
+- the log names questions to the database that are slow (#90)
+
 ## 0.53.1
 
 - the types say when first() might get a condition without a value (#89)

@@ -2,6 +2,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import type { Pool, PoolClient } from "pg";
 import type { Call } from "./call.ts";
 import { SawhorseError } from "./error.ts";
+import { warnOfSlow } from "./more.ts";
 
 /** Without a call it can only read. */
 type Person = Pick<Call, "who" | "agent"> & { id: string | null; language?: string | null };
@@ -50,10 +51,14 @@ export class Save {
     // One after the other, so nothing of another task comes between who asks and what is asked.
     const asked = this.#last.then(async () => {
       if (as !== this.#as) await this.#enter(client, as);
-      return client.query(text, values).catch((error) => this.#tooLong(error, text));
+      const began = performance.now();
+      const given = await client.query(text, values).catch((error) => this.#tooLong(error, text));
+      return { rows: given.rows, took: performance.now() - began };
     });
     this.#last = asked.catch(() => {});
-    return (await asked).rows as R[];
+    const { rows, took } = await asked;
+    warnOfSlow(text, took);
+    return rows as R[];
   }
 
   /** PostgreSQL doesn't say which question it was that it stopped. */

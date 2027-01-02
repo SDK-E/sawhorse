@@ -48,6 +48,19 @@ export function warnOfMany(name: string, many: number): void {
   );
 }
 
+/** So many milliseconds one question may take before the log names it. Whoever waits notices half a second. */
+const SLOW = 500;
+
+/** Says once for each question that it was slow, so that one finds it before people complain. Its values stay out. */
+export function warnOfSlow(text: string, took: number): void {
+  const words = text.replace(/\s+/g, " ").slice(0, 300);
+  if (took < SLOW || told.has(words)) return;
+  told.add(words);
+  console.warn(
+    `A question to the database took ${Math.round(took)} ms${placeIn(new Error("here").stack)}. An index in the model may help, or asking for less: ${words}`,
+  );
+}
+
 /** The first line of a stack that isn't of a package. */
 function placeIn(stack = ""): string {
   const line = stack

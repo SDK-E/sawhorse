@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, test } from "vitest";
+import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { action, createMachine, job, sql, type Action, type Machine } from "../src/index.ts";
 import { startPostgres } from "./postgres.ts";
 
@@ -44,4 +44,18 @@ test("a question that takes too long is stopped, and the log says which one it w
 test("a job and what the project itself reads take as long as they need", async () => {
   expect((await end(nightly, null)).output).toBe("done");
   expect(await machine.read({ who: null }, sleep)).toEqual([{ it: "done" }]);
+});
+
+const slow = (who: string) => sql("select $1::text as who from pg_sleep(0.55)", [who]);
+
+test("a question that was slow is named once in the log, with its place in the project", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  await machine.read({ who: null }, async () => [await slow("ana"), await slow("bob")]);
+  const said = warn.mock.calls.map(([words]) => String(words));
+  warn.mockRestore();
+  expect(said).toHaveLength(1);
+  expect(said[0]).toMatch(
+    /took \d{3} ms \(.*longest\.test\.ts:\d+\)\. An index .*: select \$1::text/,
+  );
+  expect(said[0]).not.toContain("ana");
 });
