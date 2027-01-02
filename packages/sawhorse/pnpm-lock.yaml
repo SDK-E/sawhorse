@@ -198,8 +198,8 @@ importers:
         specifier: 0.9.1
         version: 0.9.1(@opentelemetry/api@1.9.1)(@sdk-e/sawhorse-core@0.53.0)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@26.6.12)(react@19.3.1)
       '@sdk-e/sawhorse-helpers':
-        specifier: 0.3.2
-        version: 0.3.2(react@19.3.1)
+        specifier: 0.4.0
+        version: 0.4.0(react@19.3.1)
       '@sdk-e/sawhorse-messages':
         specifier: 0.10.2
         version: 0.10.2(@sdk-e/sawhorse-core@0.53.0)(@sdk-e/sawhorse-screens@0.41.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -1113,8 +1113,8 @@ packages:
       '@sdk-e/sawhorse-screens': '>=0.27.0'
       react: '>=19'
 
-  '@sdk-e/sawhorse-helpers@0.3.2':
-    resolution: {integrity: sha512-Dx5FzL3NTiyBjLjPcOazCjIvNwu1oZMj20Uub9hqCo2tliOn2TLBSwLmjohDnUkTtiJ7dYjOjATOh39a8UyJvg==}
+  '@sdk-e/sawhorse-helpers@0.4.0':
+    resolution: {integrity: sha512-5b7rrKCSp6/EL0YSjz4kPM5wZ35dWC2IM78xk6WBnsvVfxb9FuT4qa6b/qCX9b5AiHV8iMkFUlqoBVzl6gHoDw==}
     peerDependencies:
       react: ^19
     peerDependenciesMeta:
@@ -1639,6 +1639,9 @@ packages:
     resolution: {integrity: sha512-B4FFZ6q/T2jhhksgkbEW3HBvWIfDW85snkQgawt07S7J5QXTk6BkNV+0yAeZrM5QpMAdYlocGoljn0sJ/WQkFw==}
     engines: {node: '>=10.17.0'}
 
+  ibantools@4.5.4:
+    resolution: {integrity: sha512-6jX1gh4aH6XH+o0ey+wtkMTzkcvsEta7DakIOZSng9voZYpMw3U+gK1+tZChk3aRcPcloEt0NOzksjaRZiqXbw==}
+
   ieee754@1.2.1:
     resolution: {integrity: sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA==}
 
@@ -1674,6 +1677,9 @@ packages:
   kysely@0.29.10:
     resolution: {integrity: sha512-iA90P/U8gpUd2LNn3rm4Y+aZnOdBkN+AWzHHgBPe8tVNC3BtOvmMY1uYngwFSK/bZ71a9b6EXY8hoEwAt2rgNA==}
     engines: {node: '>=22.0.0'}
+
+  libphonenumber-js@1.13.19:
+    resolution: {integrity: sha512-8M4x3urCocM+QsOy5jX4GQkWFBMCBQEw9GUO8ydnWmeiZhRV9cRLFAnDR/dkwEnlJWNGfe8sBL2/xaAiOf4yNw==}
 
   lightningcss-android-arm64@1.33.0:
     resolution: {integrity: sha512-gEpRTalKdosp4Bb8qWtc2iOgE5SeIHlpS1up9bFq2wAyYhl1UdTObYiHe98zEM9SQvSoqQZ1IQD0JNpg3Ml5pg==}
@@ -2083,6 +2089,9 @@ packages:
 
   std-env@4.3.0:
     resolution: {integrity: sha512-OtU/EgQ1kIm5KwqQpBC6ZEMXrZRui11w8zgfTWp8cdO9B8OaPsbA8bTHO2P+HNo1VlUTGMVBwPhydu6poeXiag==}
+
+  stdnum@1.17.5:
+    resolution: {integrity: sha512-pKUxn/2XqJ5IGuYbx5KwMKoVX4O7sftim2wvSU1qTtsZl2rebIuon3R/ZFQFuc0RF/dKac4Ewwq/PFJwfmvSnQ==}
 
   string_decoder@1.4.0:
     resolution: {integrity: sha512-r8azg21Y67ckRmeG0hHol5CeDXMs4ZFkFT6eXMO39hX7khvJcopBcYTCeWZ0rQXkMoPh8lVdbjmsOMGL8krxRQ==}
@@ -3034,10 +3043,13 @@ snapshots:
       - '@types/node'
       - supports-color
 
-  '@sdk-e/sawhorse-helpers@0.3.2(react@19.3.1)':
+  '@sdk-e/sawhorse-helpers@0.4.0(react@19.3.1)':
     dependencies:
       '@sindresorhus/slugify': 4.0.1
       es-toolkit: 1.54.0
+      ibantools: 4.5.4
+      libphonenumber-js: 1.13.19
+      stdnum: 1.17.5
     optionalDependencies:
       react: 19.3.1
 
@@ -3525,6 +3537,8 @@ snapshots:
 
   human-signals@2.1.0: {}
 
+  ibantools@4.5.4: {}
+
   ieee754@1.2.1: {}
 
   inherits@2.0.4: {}
@@ -3564,6 +3578,8 @@ snapshots:
       safe-buffer: 5.2.1
 
   kysely@0.29.10: {}
+
+  libphonenumber-js@1.13.19: {}
 
   lightningcss-android-arm64@1.33.0:
     optional: true
@@ -3962,6 +3978,8 @@ snapshots:
     optional: true
 
   std-env@4.3.0: {}
+
+  stdnum@1.17.5: {}
 
   string_decoder@1.4.0:
     dependencies:

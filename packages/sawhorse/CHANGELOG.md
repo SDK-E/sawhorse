@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.76.0
+
+- helpers for what people type, and the page about voice (#132)
+
 ## 0.75.0
 
 - 90 helpers in one import, and a command that finds what you wrote by hand (#131)

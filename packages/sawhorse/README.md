@@ -139,6 +139,7 @@ The admin and the account page in this picture are add-ons. Install one with `pn
 | [spreadsheets](https://github.com/SDK-E/sawhorse/tree/main/packages/spreadsheets) | Any list as an Excel or CSV file, and files that people bring as records, each line checked first |
 | [stripe](https://github.com/SDK-E/sawhorse/tree/main/packages/stripe) | Stripe as the company behind the payments of `money` |
 | [telemetry](https://github.com/SDK-E/sawhorse/tree/main/packages/telemetry) | Errors sent to Sentry or GlitchTip, and how long everything takes to any OpenTelemetry service |
+| [voice](https://github.com/SDK-E/sawhorse/tree/main/packages/voice) | People speak to your agents and hear the answer, in every chat |
 
 Anybody can [write one and publish it](https://sawhorse.sdk.enterprises/docs/add-ons) without asking us.
 

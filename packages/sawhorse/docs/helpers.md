@@ -1,6 +1,6 @@
 # Helpers
 
-Small functions for what everybody writes again and again: lists, dates, money, words, keys, requests. And hooks for pages.
+Small functions for what everybody writes again and again: lists, dates, money, words, what people type, keys, requests. And hooks for pages.
 
 ```ts
 import { addDays, formatMoney, sortBy, sumBy, today } from "sawhorse/helpers";
@@ -26,6 +26,20 @@ The same function works in an action, in a tool and on a page. A page only loads
 // src/words/pl.json
 { "{0} seats": { "one": "{0} miejsce", "few": "{0} miejsca", "many": "{0} miejsc", "other": "{0} miejsca" } }
 ```
+
+## What people type
+
+`isEmail`, `isPhone`, `isIban`, `isBic`, `isUrl` and `isVatNumber` say whether it can be one, by its check digits where it has them. In a field, with the sentence a form shows:
+
+```ts
+account: field.text().refine(isIban, "This isn't the number of a bank account."),
+phone: field
+  .text()
+  .overwrite((text) => normalizePhone(text, "FR") ?? text)
+  .refine((text) => isPhone(text), "Write a phone number, like 06 12 34 56 78."),
+```
+
+`normalizePhone("06 12 34 56 78", "FR")` gives `"+33612345678"`, as one keeps it, and `undefined` when it is none. `formatPhone` and `formatIban` write it for people. `normalizeEmail`, `normalizeUrl` and `normalizeIban` go the same way. Whether a mail arrives, or a company has that VAT number, no check of letters can say.
 
 ## In actions
 
