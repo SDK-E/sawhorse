@@ -15,6 +15,7 @@
 | [editor](editor) | 0.2.0 | A field for formatted text, kept as Markdown |
 | [files](files) | 0.9.1 | Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3 |
 | [helpers](helpers) | 0.7.0 | Small functions for what everybody writes again and again: lists, dates, money, words |
+| [holidays](holidays) | 0.1.0 | The public holidays of each country, for deadlines, calendars and opening hours |
 | [identity](identity) | 0.2.1 | Makes a project the login of other programs: they sign their people in with it, by OpenID Connect |
 | [incoming-mail](incoming-mail) | 0.1.4 | Mails that people write to a project come in as records, each once, sorted from what machines send |
 | [integrations](integrations) | 0.2.2 | Accounts at outside services that people link, and that a project reads and writes through |
