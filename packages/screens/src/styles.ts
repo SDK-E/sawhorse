@@ -170,6 +170,17 @@ export const styles = `
   color: var(--s-on-accent);
   font-size: 0.78em;
 }
+.s-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.s-name > :is(img, svg) {
+  height: 1.7em;
+}
+.s-shell > .s-name {
+  padding: 14px 20px 0;
+}
 .s-shell > div {
   flex: 1;
   outline: 0 !important;
@@ -186,6 +197,14 @@ export const styles = `
 }
 
 /* Words */
+.s-unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
 .s-small {
   font-size: var(--s-small);
 }
@@ -738,6 +757,9 @@ export const styles = `
     border: 0;
     border-bottom: 1px solid var(--s-border);
     font-size: var(--s-text);
+  }
+  .s-shell > .s-name {
+    display: none;
   }
   .s-shell > nav > b {
     margin-inline-end: 18px;

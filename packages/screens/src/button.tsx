@@ -15,7 +15,7 @@ export interface Action {
 export interface ButtonProps extends Omit<Action, "label"> {
   children: ReactNode;
   /** One `primary` on a page, everything else is `ghost`. */
-  variant?: "primary" | "ghost";
+  variant?: "primary" | "ghost" | undefined;
   type?: "button" | "submit";
   /** What is true of it, in one line under it. */
   status?: string | Status | undefined;

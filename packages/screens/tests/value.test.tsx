@@ -39,9 +39,11 @@ test("what waits for a yes shows what it was given in the same way", () => {
 test("a menu around a page needs nothing around itself", () => {
   const items = [{ label: "Tools", href: "/", count: 3 }];
   const drawn = renderToString(
-    <AppShell name="Shed" items={items}>
+    <AppShell name="Shed" logo={<img src="/saw.svg" alt="" />} items={items}>
       <Page title="All">One</Page>
     </AppShell>,
   );
   expect(drawn).toContain("Tools");
+  // Once above the page for phones, once in the menu. Styles hide one of them.
+  expect(drawn.match(/<b class="s-name"><img src="\/saw.svg" alt=""\/>Shed<\/b>/g)).toHaveLength(2);
 });

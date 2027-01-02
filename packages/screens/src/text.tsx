@@ -19,12 +19,17 @@ export interface TextProps {
   size?: "small" | "text" | "large";
   strong?: boolean;
   muted?: boolean;
+  /** Only screen readers say it, where the eye sees it from what stands around. */
+  unseen?: boolean;
   children: ReactNode;
 }
 
 /** Words. */
-export const Text = ({ size = "text", strong, muted, children }: TextProps) => (
-  <p className={`s-${size}`} data-strong={strong} data-muted={muted}>
-    {children}
-  </p>
-);
+export const Text = ({ size = "text", strong, muted, unseen, children }: TextProps) =>
+  unseen ? (
+    <span className="s-unseen">{children}</span>
+  ) : (
+    <p className={`s-${size}`} data-strong={strong} data-muted={muted}>
+      {children}
+    </p>
+  );

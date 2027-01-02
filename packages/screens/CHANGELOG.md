@@ -1,5 +1,9 @@
 # What changed in screens
 
+## 0.47.0
+
+- a page that would be drawn without end stops and says why, and a project's name and logo stand on phones too (#84)
+
 ## 0.46.3
 
 - A choice whose value is empty is marked as chosen, such as As the device in DarkModePicker (#83)

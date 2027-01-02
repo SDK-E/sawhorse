@@ -67,7 +67,10 @@ const Back = ({ label, ...back }: Action) => (
 );
 
 export interface AppShellProps {
+  /** As people write it. On a phone it stands above the page, because the menu is below. */
   name: string;
+  /** A small picture before the name. */
+  logo?: ReactNode;
   /** At most five. */
   items: readonly { label: string; href: string; count?: number }[];
   /** The address one is at. Without it: the one of the browser. */
@@ -108,15 +111,22 @@ function Items({ items, current, look = "" }: AppShellProps & { look?: string })
   ));
 }
 function Shell(props: AppShellProps) {
-  const { name, user, children } = props;
+  const { name, logo, user, children } = props;
   const { strings } = useTheme();
   return (
     <div className="s-shell">
       <a className="s-skip" href="#content">
         {strings.goToContent}
       </a>
+      <b className="s-name">
+        {logo}
+        {name}
+      </b>
       <nav aria-label={strings.menu}>
-        <b>{name}</b>
+        <b className="s-name">
+          {logo}
+          {name}
+        </b>
         <Items {...props} />
         {user && <div className="s-user">{user}</div>}
       </nav>

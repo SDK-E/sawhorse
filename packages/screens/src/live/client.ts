@@ -75,8 +75,31 @@ async function answerTo(code: string, details: unknown) {
   return secondTry[code]?.(details);
 }
 
+/** The seconds of a moment in an address. */
+const SECONDS = /(?<=T\d\d(?::|%3A)\d\d)(?::|%3A)[\d.]+|(?<=\b1\d{7})\d{5}\b/g;
+const asked = new Map<string, { last: string; since: number; many: number }>();
+/** Whether a page asks with the moment it is drawn at. Each answer draws it again, a moment later, so it would never come to an end. */
+function isEndless(path: string): boolean {
+  const shape = path.replace(SECONDS, "…");
+  if (shape === path) return false;
+  const now = performance.now();
+  const before = asked.get(shape);
+  const one = before && now - before.since < 5000 ? before : { last: "", since: now, many: 0 };
+  asked.set(shape, one);
+  if (one.last !== path) one.many++;
+  one.last = path;
+  if (one.many === 20)
+    console.error(
+      `The page asks with another moment each time it is drawn, so it is drawn without end. It stopped asking. Take useNow() or useToday(), which stand still while it is drawn: ${decodeURIComponent(path)}`,
+    );
+  return one.many >= 20;
+}
+
 /** Asks the server. An answer that isn't good is thrown with the server's own words. */
-export const ask: Ask = async (path, body, seen, headers) => {
+export const ask: Ask = (path, body, ...more) =>
+  // Without an answer nothing is drawn again.
+  body === undefined && isEndless(path) ? new Promise(() => {}) : send(path, body, ...more);
+const send: Ask = async (path, body, seen, headers) => {
   const isChange = body !== undefined;
   const [address, sent] = sending(path, body);
   const going =

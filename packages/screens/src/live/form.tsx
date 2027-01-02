@@ -31,6 +31,8 @@ export interface ActionFormProps {
   to?: string;
   /** The words of the button. Without them: the title of the action. */
   label?: string;
+  /** `ghost` for what one does on the side: a quiet button. */
+  variant?: "primary" | "ghost";
   /** With what came out, or of a workflow with the `id` of what has begun. */
   onDone?: (output: unknown) => void;
 }
@@ -39,6 +41,7 @@ export interface ActionFormProps {
 const startOf: Record<string, unknown> = { boolean: false };
 const firstOf = ({ name, type, default: usual }: FieldInfo, given: Record<string, unknown>) =>
   given[name] ?? usual ?? startOf[type];
+type Filled = Readonly<Record<string, unknown>>;
 const isEmpty = (value: unknown): boolean => value === undefined || value === null || value === "";
 
 const sayOf = (fields: readonly FieldInfo[], words: string) =>
@@ -69,6 +72,14 @@ async function sendEach(
   return made;
 }
 
+/** Text may be empty. What else was emptied is not there, and what stood there goes. */
+const emptied = (fields: readonly FieldInfo[], values: Filled, given: Filled) =>
+  Object.fromEntries(
+    fields
+      .filter((one) => one.optional && !/text/i.test(one.type) && isEmpty(values[one.name]))
+      .map(({ name }) => [name, isEmpty(given[name]) ? undefined : null]),
+  );
+
 /** A form made from an action. It sends it, and says beside each field what the server refused. */
 export function ActionForm(props: ActionFormProps) {
   const { action, hidden = [], onDone, to } = props;
@@ -88,11 +99,7 @@ export function ActionForm(props: ActionFormProps) {
     const empty = shown.filter((one) => !one.optional && isEmpty(values[one.name]));
     if (empty.length > 0) return setMissing(sayOf(empty, strings.needed));
     setMissing(undefined);
-    // Text may be empty. What else was emptied is not there, and what stood there goes.
-    const emptied = fields
-      .filter((one) => one.optional && !/text/i.test(one.type) && isEmpty(values[one.name]))
-      .map(({ name }) => [name, isEmpty(given[name]) ? undefined : null]);
-    const made = await sendEach(send, { ...values, ...Object.fromEntries(emptied) }, props);
+    const made = await sendEach(send, { ...values, ...emptied(fields, values, given) }, props);
     if (!made) return;
     setValues(first);
     onDone?.(to || kind === "workflow" ? made : made.output);
@@ -111,6 +118,7 @@ export function ActionForm(props: ActionFormProps) {
         ))}
         <Button
           type="submit"
+          variant={props.variant}
           loading={loading}
           status={errors[""] ? { text: errors[""], urgent: true } : call && (status ?? "✓")}
         >

@@ -116,7 +116,7 @@ test("a form and a table are made from what an action and a model say of themsel
     { name: "kind", label: "Kind", type: "choice", options: ["hand", "motor"], default: "hand" },
     { name: "price", label: "Price per day", type: "money", optional: true },
   ];
-  const form = <ActionForm action={{ name: "add-tool", fields }} />;
+  const form = <ActionForm action={{ name: "add-tool", fields }} variant="ghost" />;
   expect(read(form)).toMatch(/^Kind Hand Motor Price per day .*Add tool$/);
   const rows = [{ id: "1", kind: "motor", price: 12.5 }];
   const of = { of: { name: "tool", title: "Tools", fields }, rows };
