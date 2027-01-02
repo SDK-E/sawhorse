@@ -29,8 +29,17 @@ export const models = [
     read: "everybody",
   }),
   model({ name: "own-letter", fields: { paper: file() } }),
+  model({
+    name: "album",
+    fields: {
+      pictures: field.list(file()),
+      pages: field.list(z.object({ text: field.text(), picture: file().optional() })).optional(),
+    },
+    read: "everybody",
+  }),
+  model({ name: "folder", fields: { papers: field.list(file()) } }),
 ] as Model[];
-export const [tool, letter] = models as [Model, Model];
+export const [tool, letter, album, binder] = models as [Model, Model, Model, Model];
 
 export interface House {
   machine: Machine;

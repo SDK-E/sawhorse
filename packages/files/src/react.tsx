@@ -1,6 +1,6 @@
-import { Button, type Status } from "@sdk-e/sawhorse-screens";
+import { Button, Column, Row, type Status } from "@sdk-e/sawhorse-screens";
 import { useSay, words, type FieldKind, type FieldProps } from "@sdk-e/sawhorse-screens/live";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { WIDTHS } from "./widths.ts";
 
 export interface SendFileOptions {
@@ -78,50 +78,165 @@ function Shown({ field, value }: Pick<FieldProps, "field" | "value">) {
   );
 }
 
-/** Takes a file in a form. While the file is on its way, `onChange` has a promise of its id, and then the id. */
-export function FileField(props: FieldProps) {
-  const { field, error, onChange } = props;
+/** An id, or a promise of it while the file is on its way. */
+type Sent = string | Promise<string>;
+type Way = Status & { stop: () => void };
+/** What this field sends: how far each one is, and what went wrong with the last. */
+function useSends(picture: boolean) {
   const say = useSay();
-  const picture = field.type === "image";
-  const [status, setStatus] = useState<Status>();
-  const input = useRef<HTMLInputElement>(null);
-  const leaving = useRef<AbortController>(null);
-  useEffect(() => () => leaving.current?.abort(), []);
-  const send = (file: File): void => {
-    leaving.current?.abort();
-    const { signal } = (leaving.current = new AbortController());
-    const onProgress = (part?: number) => {
-      const how =
-        part === undefined ? say("waits for a connection") : `${Math.floor(part * 100)} %`;
-      setStatus({ text: `${file.name}: ${how}`, loading: true });
-    };
-    const sending = sendFile(file, { picture, onProgress, signal });
-    onChange(sending);
+  const [ways, setWays] = useState<ReadonlyMap<Sent, Way>>(new Map());
+  const left = useRef(ways);
+  left.current = ways;
+  useEffect(() => () => left.current.forEach(({ stop }) => stop()), []);
+  const send = (file: File): Promise<string> => {
+    const leaving = new AbortController();
+    const tell = (said: string, how: Partial<Way> = { loading: true }) =>
+      setWays((before) => {
+        const good = [...before].filter(([, { urgent }]) => !urgent);
+        const way = { text: `${file.name}: ${said}`, stop: () => leaving.abort(), ...how };
+        return new Map(good).set(sending, way);
+      });
+    const onProgress = (part?: number) =>
+      tell(part === undefined ? say("waits for a connection") : `${Math.floor(part * 100)} %`);
+    const sending = sendFile(file, { picture, onProgress, signal: leaving.signal });
     sending.then(
-      () => setStatus(undefined),
-      ({ message }: Error) => setStatus({ text: message, urgent: true }),
+      () => setWays((before) => new Map([...before].filter(([one]) => one !== sending))),
+      ({ message }: Error) => tell(message, { urgent: true }),
     );
-    void sending.catch(() => undefined).then(onChange);
+    tell("0 %");
+    return sending;
   };
-  const says = error ? { text: error, urgent: true } : status;
+  return { ways, send, failed: [...ways.values()].find(({ urgent }) => urgent) };
+}
+
+interface ChooseProps extends Pick<FieldProps, "error"> {
+  label: string;
+  title: string;
+  picture: boolean;
+  multiple?: boolean;
+  status: Status | undefined;
+  onFiles: (files: File[]) => void;
+}
+/** Opens the files of this device. */
+function Choose({ label, title, picture, multiple, error, status, onFiles }: ChooseProps) {
+  const input = useRef<HTMLInputElement>(null);
   // Emptied first, or the browser says nothing when the same file is chosen again.
   const choose = () => Object.assign(input.current!, { value: "" }).click();
   return (
-    <div className="s-field">
-      <label className="react-aria-Label">
-        {field.label}
-        <input
-          {...{ ref: input, type: "file", hidden: true, ...(picture && { accept: "image/*" }) }}
-          onChange={({ target }) => target.files?.[0] && send(target.files[0])}
-        />
-      </label>
-      <Shown {...props} />
-      <Button variant="ghost" onPress={choose} status={says}>
-        {say(picture ? "Choose a picture" : "Choose a file")}
+    <>
+      <input
+        {...{ ref: input, type: "file", hidden: true, multiple, "aria-label": label }}
+        {...(picture && { accept: "image/*" })}
+        onChange={({ target }) => onFiles([...target.files!])}
+      />
+      <Button
+        variant="ghost"
+        onPress={choose}
+        status={error ? { text: error, urgent: true } : status}
+      >
+        {useSay()(title)}
       </Button>
-    </div>
+    </>
   );
 }
-const both: FieldKind = { form: FileField, show: Shown, send: sendFile };
+const Field = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="s-field" role="group" aria-label={label}>
+    <span className="react-aria-Label">{label}</span>
+    {children}
+  </div>
+);
+
+/** Takes a file in a form. While the file is on its way, `onChange` has a promise of its id, and then the id. */
+export function FileField(props: FieldProps) {
+  const { field, error, onChange } = props;
+  const picture = field.type === "image";
+  const { ways, send } = useSends(picture);
+  const way = [...ways.values()].at(-1);
+  const take = ([file]: File[]): void => {
+    if (!file) return;
+    way?.stop();
+    const sending = send(file);
+    onChange(sending);
+    void sending.catch(() => undefined).then(onChange);
+  };
+  return (
+    <Field label={field.label}>
+      <Shown {...props} />
+      <Choose
+        {...{ label: field.label, picture, error, status: way, onFiles: take }}
+        title={picture ? "Choose a picture" : "Choose a file"}
+      />
+    </Field>
+  );
+}
+
+/** Takes several at once, one below the other. What is still on its way stands there too, and can be taken out. */
+function FilesField({ field: { label, fields = [] }, value, error, onChange }: FieldProps) {
+  const one = fields[0]!;
+  const say = useSay();
+  const picture = one.type === "image";
+  const { ways, send, failed } = useSends(picture);
+  const all = (value ?? []) as readonly Sent[];
+  const newest = useRef(all);
+  newest.current = all;
+  const change = (next: readonly Sent[]) => onChange((newest.current = next));
+  const add = (files: File[]): void => {
+    const sent = files.map(send);
+    change([...newest.current, ...sent]);
+    for (const sending of sent)
+      void sending
+        .catch(() => undefined)
+        .then((id) => change(newest.current.flatMap((it) => (it === sending ? (id ?? []) : it))));
+  };
+  const takeOut = (it: Sent): void => {
+    ways.get(it)?.stop();
+    change(newest.current.filter((other) => other !== it));
+  };
+  return (
+    <Field label={label}>
+      <Column gap="sm">
+        {all.map((it, at) => (
+          <Row key={typeof it === "string" ? it : at}>
+            {typeof it === "string" ? <Shown field={one} value={it} /> : ways.get(it)?.text}
+            {at > 0 && typeof it === "string" && (
+              <Button
+                variant="ghost"
+                onPress={() => change(all.with(at, all[at - 1]!).with(at - 1, it))}
+              >
+                {say("Move up")}
+              </Button>
+            )}
+            <Button variant="ghost" onPress={() => takeOut(it)}>
+              {say("Take out")}
+            </Button>
+          </Row>
+        ))}
+        <Choose
+          {...{ label, picture, error, status: failed, multiple: true, onFiles: add }}
+          title={picture ? "Add pictures" : "Add files"}
+        />
+      </Column>
+    </Field>
+  );
+}
+/** The first three say enough where there is little room. */
+function Several({ field: { fields = [] }, value }: Pick<FieldProps, "field" | "value">) {
+  const all = (value ?? []) as readonly string[];
+  return (
+    <Row>
+      {all.slice(0, 3).map((id) => (
+        <Shown key={id} field={fields[0]!} value={id} />
+      ))}
+      {all.length > 3 && `+${all.length - 3}`}
+    </Row>
+  );
+}
+
+const both: FieldKind = {
+  form: FileField,
+  show: Shown,
+  send: sendFile,
+  list: { form: FilesField, show: Several },
+};
 /** For `FieldKinds`: how forms and `<Chat>` ask for a file, and how they show one. */
 export const fields = { file: both, image: both };

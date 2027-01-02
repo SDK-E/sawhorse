@@ -6,7 +6,9 @@ import { afterAll, beforeAll, expect, test, vi } from "vitest";
 import { storage } from "../src/index.ts";
 import { storedFile } from "../src/storage.ts";
 import {
+  album,
   badLine,
+  binder,
   build,
   letter,
   PIXEL,
@@ -285,4 +287,83 @@ test("a part of a file is read from the middle, as slice does, and only by who m
   expect(await read({ start: 10 })).toBe("");
   await expect(read({ start: -1 })).rejects.toThrow("whole numbers");
   await expect(read({ start: 1 }, "ben")).rejects.toThrow("no such");
+});
+
+test("files in a list follow their record too, also deep inside, and aren't cleared away", async () => {
+  const put = (who: string) => house.run(who, () => storage.put(`${who}.txt`, who));
+  const [one, two, his] = [await put("dora"), await put("dora"), await put("emil")];
+  const made = await house.run("dora", () =>
+    album.create({ pictures: [one.id], pages: [{ text: "Front", picture: two.id }] }),
+  );
+  expect((await get(one.id, "ben")).status).toBe(200);
+  expect(await (await get(two.id, "guest:7")).text()).toBe("dora");
+  expect((await get(his.id, "ben")).status).toBe(404);
+  await expect(house.run("ben", () => album.create({ pictures: [his.id] }))).rejects.toThrow(
+    "no such",
+  );
+  const diary = await house.run("emil", () => binder.create({ papers: [his.id] }));
+  expect((await get(his.id, "ben")).status).toBe(404);
+  // As an upload: nothing keeps it but the record.
+  await house.machine.rows("update sawhorse.content set keep = false");
+  await house.tidy();
+  await older(40);
+  await house.tidy();
+  for (const { id } of [one, two, his]) expect(house.contents()).toContain(id);
+  await house.run("dora", () => album.change(made.id, { pages: null }));
+  expect((await get(two.id, "ben")).status).toBe(404);
+  await house.run("emil", () => binder.remove(diary.id));
+});
+
+test("whoever may not see the record gets none of its files: not in a list, not moved, not taken out", async () => {
+  const put = (who: string) => house.run(who, () => storage.put(`${who}.txt`, who));
+  const [first, second] = [(await put("fay")).id, (await put("fay")).id];
+  /** Every way to a file: its address, a small one, only its head, from an action, and into a record of one's own. */
+  const ways = async (id: string, who: string) => [
+    (await get(id, who)).status,
+    (await get(`${id}?width=160`, who)).status,
+    (await fetch(`${house.url}/${id}`, { method: "HEAD", headers: { "x-who": who } })).status,
+    await house
+      .run(who, () => storage.get(id))
+      .then(
+        () => 200,
+        () => 404,
+      ),
+    await house
+      .run(who, () => binder.create({ papers: [id] }))
+      .then(
+        ({ id: made }) => house.run(who, () => binder.remove(made)).then(() => 200),
+        () => 404,
+      ),
+  ];
+  const none = [404, 404, 404, 404, 404];
+  const all = [200, 200, 200, 200, 200];
+  const secret = await house.run("fay", () => binder.create({ papers: [first, second] }));
+  const closed = async (...ids: string[]) => {
+    for (const id of ids)
+      for (const who of ["gil", "guest:9"]) expect(await ways(id, who)).toEqual(none);
+  };
+  await closed(first, second);
+  // Moved inside the list.
+  await house.run("fay", () => binder.change(secret.id, { papers: [second, first] }));
+  await closed(first, second);
+  // Into a record that everybody may see: that one is open, the other isn't.
+  const shown = await house.run("fay", () => album.create({ pictures: [first] }));
+  expect(await ways(first, "gil")).toEqual(all);
+  await closed(second);
+  // Taken out of it again: closed, though others had it and know its address.
+  await house.run("fay", () => album.change(shown.id, { pictures: [] }));
+  await closed(first, second);
+  // Out of every list, and with the record gone: still only hers.
+  await house.run("fay", () => binder.change(secret.id, { papers: [second] }));
+  await closed(first, second);
+  await house.run("fay", () => binder.remove(secret.id));
+  await closed(first, second);
+  expect(await ways(first, "fay")).toEqual(all);
+});
+
+test("a file in a list is found by an index, whoever asks", async () => {
+  const [{ plan }] = (await house.machine.rows(
+    `select indexdef as plan from pg_indexes where tablename = 'album' and indexdef like '%gin%'`,
+  )) as [{ plan: string }];
+  expect(plan).toContain("pictures");
 });

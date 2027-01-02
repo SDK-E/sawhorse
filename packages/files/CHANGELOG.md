@@ -1,5 +1,9 @@
 # What changed in files
 
+## 0.10.0
+
+- Several files in one field: kept, shared with the record, and sent in one press (#22)
+
 ## 0.9.1
 
 - files of a database from before open again after an upgrade (#21)

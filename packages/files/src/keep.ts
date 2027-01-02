@@ -1,19 +1,61 @@
 import { asProject, job, sql, type Action, type Machine, type Model } from "@sdk-e/sawhorse-core";
+import type { Field } from "@sdk-e/sawhorse-core/part";
 import { mustBeGone } from "./store.ts";
 import { smallOf } from "./small.ts";
 import { theStore } from "./storage.ts";
 import { WIDTHS } from "./widths.ts";
 
 type Fields = Pick<Model, "name" | "fields">;
-/** For each field that leads to a file: a record that this person may read, with this file in it. */
-const usesOf = (models: readonly Fields[]): string[] =>
-  models.flatMap(({ name, fields }) =>
-    fields
-      .filter(({ link }) => link === "stored-file")
-      .map((one) => `select from "${name.replaceAll("-", "_")}" r where r."${one.name}" = f.id`),
+/** What a list or a group holds that has this file in it: one for each place where a file may stand. */
+const insidesOf = ({ type, link, fields = [] }: Field): string[] => {
+  if (link) return link === "stored-file" ? ["to_jsonb(f.id)"] : [];
+  return fields.flatMap((one) =>
+    insidesOf(one).map((it) =>
+      type === "list" ? `jsonb_build_array(${it})` : `jsonb_build_object('${one.name}', ${it})`,
+    ),
   );
-const anyOf = (uses: readonly string[]): string =>
-  uses.map((one) => `exists (${one})`).join(" or ") || "false";
+};
+interface Use {
+  table: string;
+  column: string;
+  /** True of a record with this file in it. */
+  has: string;
+  isInside: boolean;
+}
+/** Every field that leads to a file. */
+const usesOf = (models: readonly Fields[]): Use[] =>
+  models.flatMap(({ name, fields }) =>
+    fields.flatMap((one) => {
+      const same = { table: `"${name.replaceAll("-", "_")}"`, column: `"${one.name}"` };
+      if (one.link === "stored-file")
+        return { ...same, has: `r.${same.column} = f.id`, isInside: false };
+      const has = insidesOf(one).map((it) => `r.${same.column} @> ${it}`);
+      return has.length > 0 ? { ...same, has: has.join(" or "), isInside: true } : [];
+    }),
+  );
+const anyOf = (uses: readonly Use[]): string =>
+  uses.map(({ table, has }) => `exists (select from ${table} r where ${has})`).join(" or ") ||
+  "false";
+
+/**
+ * PostgreSQL looks into a list only after the rules of who may read, one record after the other. So this finds them with
+ * the rights of the project and by an index, and who may read them is asked of those few.
+ */
+const holdersOf = (uses: readonly Use[]): string => {
+  const inside = uses.filter((one) => one.isInside);
+  const indexes = inside.map(
+    ({ table, column }) =>
+      `create index if not exists "${`${table}_${column}_files`.replaceAll('"', "")}" on ${table} using gin (${column} jsonb_path_ops);`,
+  );
+  const finds = inside.map(
+    ({ table, column, has }) =>
+      `if place = '${table}.${column}' then return query select r.id from ${table} r where ${has.replaceAll("f.id", "file")}; end if;`,
+  );
+  return `${indexes.join(" ")}
+    create or replace function sawhorse.holders(place text, file text) returns setof text language plpgsql stable security definer set search_path from current as $$ begin ${finds.join(" ")} end $$;
+    revoke execute on function sawhorse.holders(text, text) from public;
+    perform sawhorse.let('execute on function sawhorse.holders(text, text)');`;
+};
 
 /**
  * Whoever may read a record may have its files: PostgreSQL itself says so, by the rules of that model.
@@ -21,11 +63,16 @@ const anyOf = (uses: readonly string[]): string =>
  */
 export async function guard(machine: Machine, models: readonly Fields[]): Promise<void> {
   // One question at a time, in a function with the rights of whoever asks: written into the policy itself, PostgreSQL would plan the rules of all these models for every single file.
-  const may = usesOf(models).map((use) => `if exists (${use}) then return true; end if;`);
+  const uses = usesOf(models);
+  const may = uses.map(({ table, column, has, isInside }) => {
+    const which = isInside ? `r.id in (select sawhorse.holders('${table}.${column}', $1))` : has;
+    return `if exists (select from ${table} r where ${which.replaceAll("f.id", "$1")}) then return true; end if;`;
+  });
   await machine.rows(`do $do$ begin
     perform pg_advisory_xact_lock(hashtext('sawhorse.content'));
     create table if not exists sawhorse.content (id text primary key, keep boolean not null, unused timestamptz, taker text, taken timestamptz);
-    create or replace function sawhorse.with_record(text) returns boolean language plpgsql stable set search_path from current as $$ begin ${may.join(" ").replaceAll("f.id", "$1")} return false; end $$;
+    ${holdersOf(uses)}
+    create or replace function sawhorse.with_record(text) returns boolean language plpgsql stable set search_path from current as $$ begin ${may.join(" ")} return false; end $$;
     if not exists (select from pg_policy where polname = 'with a record') then
       create or replace function sawhorse.came() returns trigger language plpgsql security definer set search_path = pg_catalog as $$ begin
         insert into sawhorse.content (id, keep) values (new.id, new.type is not null) on conflict do nothing; return null; end $$;
