@@ -16,7 +16,7 @@ Don't know its name? Say what you want to do, in your own words: `pnpm sawhorse 
 
 - **A date is text**: `"2026-12-31"`. So is a time: `"2026-12-31T09:30:00Z"`. That is how a model's fields give them, so nothing has to be turned into something else.
 - **Days and hours.** A date plus days is a date. A time plus days is so many times 24 hours, and shows another hour once the clocks have changed. For the same hour on another day: `zonedTime(addDays("2026-03-28", 1), "12:00", "Europe/Paris")`.
-- **They know who reads.** `formatDate`, `timeAgo`, `pluralize` and the others follow the language of the page, or of whoever asked for the action, and in a message that of each person who gets it. On a page the hours are those of its reader. In an action nobody knows them, so there it is UTC until you say a zone. For somebody else say whose: `formatDate(date, "long", { language: "fr", zone: "Europe/Paris" })`.
+- **They know who reads.** `formatDate`, `timeAgo`, `pluralize` and the others follow the language of the page, or of whoever asked for the action, and in a message that of each person who gets it. On a page the hours are those of its reader. In an action nobody knows them, so there it is the clock of the project: `timeZone: "Europe/Paris"` in `sawhorse.config.ts`, and without it UTC. For somebody else say whose: `formatDate(date, "long", { language: "fr", zone: "Europe/Paris" })`.
 - **Money** is a number in whole units, as `field.money()` keeps it. `round(amount, 2)` rounds half away from zero, as on an invoice. `splitAmount(100, 3)` loses no cent.
 - **A wrong value** is an error that says what to write instead.
 

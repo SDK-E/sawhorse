@@ -12,7 +12,7 @@ import { withAddOns, type Assembled } from "../add-ons.ts";
 import { brokeInDev } from "../errors.ts";
 import { pagesOf, shownOf, type Thing } from "../find.ts";
 import type { Draw } from "../draw.tsx";
-import { draw, type Answer } from "../html.ts";
+import { draw, sayIn, type Answer } from "../html.ts";
 import { load, type Loaded } from "../load.ts";
 import { peopleInDev } from "../people.ts";
 import { CONFIG, databaseOf, notesOn, type FullConfig } from "../project.ts";
@@ -140,10 +140,15 @@ const toShow = (root: string, { config, things, trouble }: Project, all: Assembl
   trouble,
   pages: pagesOf(root, config).map(({ path }) => path),
 });
-const machineFor = (root: string, { keep }: FullConfig, things: () => Assembled["things"]) =>
+const machineFor = (
+  root: string,
+  { keep, timeZone }: FullConfig,
+  things: () => Assembled["things"],
+) =>
   createMachine({
     database: databaseOf(root, true)!,
     keep,
+    zone: timeZone,
     say: brokeInDev,
     find: (name) => (name === FREE.name ? FREE : doable(things(), name)),
   });
@@ -172,6 +177,7 @@ export async function dev(
   const app = createServer({
     machine,
     mcp: answerMcp,
+    say: (request) => sayIn(project.config.languages)(request),
     ...people,
     dev: true,
     project: () => ({ ...toShow(root, project, all.things), mails }),

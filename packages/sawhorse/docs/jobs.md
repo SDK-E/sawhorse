@@ -12,12 +12,11 @@ import { gardenTool } from "../models/garden-tool.ts";
 export const overdueTools = job({
   name: "overdue-tools",
   schedule: "every weekday at 8:00",
-  timeZone: "Europe/Paris",
   execute: () => gardenTool.count({ out: true }),
 });
 ```
 
-`"every day at 8:00"`, `"every monday and friday at 9:30"`, `"every 10 minutes"`, `"every hour"`, or five fields as cron has them. Without `timeZone` it is UTC. It runs once, also when several programs serve the project. If nothing ran at that time, it is made up for once. If the last one is still at work, this one is left out. `pnpm sawhorse run overdue-tools` does it now.
+`"every day at 8:00"`, `"every monday and friday at 9:30"`, `"every 10 minutes"`, `"every hour"`, or five fields as cron has them. The clock is that of the project, `timeZone: "Europe/Paris"` in `sawhorse.config.ts`, and without it UTC. A job can have a `timeZone` of its own. In the night the clocks go forward, a job in the missing hour runs once, as soon as that hour is over: 2:30 becomes 3:00. In the night they go back, a job in the doubled hour runs once, the first time. `"every 10 minutes"` and `"every hour"` just go on. Each time is done once, also when several programs serve the project. If nothing ran at that time, it is made up for once. If the last one is still at work, this one is left out. `pnpm sawhorse run overdue-tools` does it now.
 
 ## For many records
 
@@ -62,7 +61,7 @@ export const visitTomorrow = reminder({
 });
 ```
 
-It runs once for each record and each length of time, at the minute. When the date moves, it moves along; when the record no longer fits `where` or is gone, nothing happens. `after: "3 days"` is for what comes afterwards, such as asking how it was, and with neither of them it runs at the time itself. A field that is only a date needs an hour, and the clock it hangs on: `at: "9:00", timeZone: "Europe/Paris"`. What was already over when somebody made the record isn't made up for. Lengths are `minutes`, `hours`, `days` and `weeks`.
+It runs once for each record and each length of time, at the minute. When the date moves, it moves along; when the record no longer fits `where` or is gone, nothing happens. `after: "3 days"` is for what comes afterwards, such as asking how it was, and with neither of them it runs at the time itself. A field that is only a date needs an hour, by the clock of the project: `at: "9:00"`. What was already over when somebody made the record isn't made up for. Lengths are `minutes`, `hours`, `days` and `weeks`.
 
 ## After a change
 

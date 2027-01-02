@@ -18,7 +18,7 @@ import { migrate } from "./migrate.ts";
 import { peopleOf } from "./people.ts";
 import { databaseOf, missingFor, pricesFor, resolveConfig, type FullConfig } from "./project.ts";
 import type { Draw } from "./draw.tsx";
-import { draw, type Answer, type PageRequest } from "./html.ts";
+import { draw, sayIn, type Answer, type PageRequest } from "./html.ts";
 import { match } from "./match.ts";
 import { loadWords, splitPath, type WordsSource } from "./words.ts";
 
@@ -59,11 +59,12 @@ async function run(built: Built): Promise<void> {
   for (const one of Object.entries(makers)) knowMaker(...one);
   let things = thingsIn(modules, (file) => join(folder, builtDirOf(file)));
   const settled = resolveConfig(folder, configs, undefined, words as unknown as WordsFile[]);
-  const { name, port, keep, longest = 15 } = settled;
+  const { name, port, keep, timeZone, longest = 15 } = settled;
   await loadWords(words, settled.languages);
   const machine = await createMachine({
     database: await databaseFor(folder, things, settled),
     keep,
+    zone: timeZone,
     longest: longest * 1000,
     only: onlyOf(process.env["ONLY"]),
     find: (one) => doable(things, one),
@@ -76,6 +77,7 @@ async function run(built: Built): Promise<void> {
   const rest = createServer({
     machine,
     mcp: answerMcp,
+    say: sayIn(settled.languages),
     whoAsks: people.whoAsks,
     auth: people.handler,
     dev: false,
@@ -94,11 +96,18 @@ async function run(built: Built): Promise<void> {
   const server = listen({ fetch: whole.before.fetch, port }, () =>
     console.log(`${name} is live on port ${port}`),
   );
+  whenStopped(server, async () => {
+    await machine.close();
+    await whole.end();
+  });
+}
+
+/** Takes no one in any more, brings what runs to its end, and goes. */
+function whenStopped(server: ReturnType<typeof listen>, end: () => Promise<void>): void {
   const stop = async () => {
     server.close();
     if ("closeAllConnections" in server) server.closeAllConnections();
-    await machine.close();
-    await whole.end();
+    await end();
     process.exit(0);
   };
   for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => void stop());

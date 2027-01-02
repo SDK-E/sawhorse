@@ -1,6 +1,6 @@
 import type { Machine } from "@sdk-e/sawhorse-core";
 import { setReader } from "@sdk-e/sawhorse-helpers";
-import { languageNow, poolOf, speaking } from "@sdk-e/sawhorse-core/part";
+import { languageNow, poolOf, speaking, usualZone } from "@sdk-e/sawhorse-core/part";
 import { readerIn, translatorFor, spoken, wordsIn, type Words } from "./words.ts";
 
 /** The words of the project for whoever asks: `say(words).tooLate`. Works on the server. */
@@ -9,7 +9,8 @@ export const say = <W extends Words>(words: W): W => wordsIn(words, languageNow(
 // The helpers speak to whoever asks for an action, or gets a message.
 setReader(() => {
   const language = languageNow();
-  return language ? readerIn(language) : { ...readerIn(spoken[0]!), isUsual: true };
+  const reader = { ...readerIn(language ?? spoken[0]!), zone: usualZone() };
+  return language ? reader : { ...reader, isUsual: true };
 });
 
 type Told = { title: string; text?: string | undefined };

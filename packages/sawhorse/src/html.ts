@@ -1,10 +1,11 @@
 import { hash } from "node:crypto";
 import type { Drawn } from "@sdk-e/sawhorse-core/http";
+import { usualZone } from "@sdk-e/sawhorse-core/part";
 import { parseAccept } from "hono/utils/accept";
 import { parse } from "hono/utils/cookie";
 import type { Config } from "./config.ts";
 import type { Draw, Drawing } from "./draw.tsx";
-import { splitPath } from "./words.ts";
+import { splitPath, translatorFor } from "./words.ts";
 
 /** The language to answer in: that of the page they are on, else the one they chose, else what their browser asks for. */
 export function languageOf(
@@ -18,6 +19,12 @@ export function languageOf(
   );
   return ours.find(Boolean) ?? languages[0]!;
 }
+
+/** Says what went wrong to whoever asks, in the language they read. */
+export const sayIn =
+  (languages: readonly string[]) =>
+  (request: Request): ((text: string) => string) =>
+    translatorFor(languageOf(request, languages));
 
 /** The languages of a page. Of several beginnings the longest counts. */
 export function languagesAt(
@@ -75,7 +82,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   const language = said ?? languageOf(asked, languages);
   const headers = new Headers(asked.headers);
   headers.set("x-language", language);
-  const at = Date.now();
+  const clock = { at: Date.now(), zone: usualZone() };
   /** Which models an answer was made from. */
   const from: Record<string, string> = {};
   const refused: Record<string, string> = {};
@@ -92,7 +99,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   };
   const drawing = await paper
     .draw()
-    .then((it) => it(url, language, ask, whoOf(asked), at))
+    .then((it) => it(url, language, ask, whoOf(asked), clock))
     .catch((error: Error) =>
       warnOnce(`${paper.path} is empty for search engines: ${error.message}`, paper.path),
     );
@@ -105,7 +112,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
       paper,
       language,
       alternateLinks(languages, url, path),
-      drawing && { ...drawing, known: { ...drawing.known, drawn: { at, from } } },
+      drawing && { ...drawing, known: { ...drawing.known, drawn: { ...clock, from } } },
     ),
     missing: drawing?.missing,
   };

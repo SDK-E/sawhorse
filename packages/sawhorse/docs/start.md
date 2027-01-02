@@ -51,6 +51,7 @@ import { config } from "sawhorse";
 export default config({
   name: "my-app",
   model: "anthropic/claude-sonnet-5-6", // of every agent that names none. More than one: sawhorse docs agents
+  timeZone: "Europe/Paris", // where the project lives: its jobs and days go by that clock
   port: 3000,
 });
 ```

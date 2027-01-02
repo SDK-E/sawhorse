@@ -173,7 +173,6 @@ const COURSES = ["starter", "main", "dessert"] as const;
 export const whatIsMissing = job({
   name: "what-is-missing",
   schedule: "every saturday at 9:00",
-  timeZone: "Europe/Paris",
   execute: async () => {
     const missing = [];
     for (const course of COURSES) if ((await dish.count({ course })) === 0) missing.push(course);
@@ -182,7 +181,7 @@ export const whatIsMissing = job({
 });
 ```
 
-It runs once each Saturday, however many servers you have. To tell somebody what is missing, use `notify`: `sawhorse docs messages`.
+It runs once each Saturday, however many servers you have. Nine o'clock is that of UTC, until `sawhorse.config.ts` says where the project lives: `timeZone: "Europe/Paris"`. To tell somebody what is missing, use `notify`: `sawhorse docs messages`.
 
 ## 8. Make sure it stays that way
 

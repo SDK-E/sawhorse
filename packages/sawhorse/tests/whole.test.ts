@@ -20,7 +20,15 @@ import { signIn } from "../src/test.ts";
 import { startPostgres } from "./postgres.ts";
 
 /** What a live project may take. Raised only by who owns the shape: a framework grows a little each time, for good reasons. Nobody has signed in yet: that loads about 13 MB more. */
-const LIMITS = { startsIn: 500, rests: 80, draws: 110, server: 3700, page: 650 } as const;
+/** `inZone`: outside UTC the schedules load the tables of Intl. */
+const LIMITS = {
+  startsIn: 500,
+  rests: 80,
+  inZone: 86,
+  draws: 110,
+  server: 3700,
+  page: 650,
+} as const;
 
 const OURS = join(import.meta.dirname, "..");
 const folder = mkdtempSync(join(tmpdir(), "whole-"));
@@ -496,7 +504,7 @@ test("an add-on brings models, tools, an address and a kind of field", async () 
   writeFileSync(
     join(project, "sawhorse.config.ts"),
     `import { config } from "sawhorse";\nimport { map } from "@you/map";
-export default config({ model: "anthropic/claude-sonnet-5-6", addOns: [map()], frames: ["/map"], languages: ["en", "fr", "ar"] });\n`,
+export default config({ model: "anthropic/claude-sonnet-5-6", addOns: [map()], frames: ["/map"], languages: ["en", "fr", "ar"], timeZone: process.env["TOWN"] === "none" ? undefined : "Asia/Tokyo" });\n`,
   );
   expect(sawhorse("list").stderr).toBe(
     "  ✗ @you/map is missing. sawhorse.config.ts uses it. Run: pnpm add @you/map\n",
@@ -685,10 +693,16 @@ function inFrench() {
   mkdirSync(join(project, "src/words"), { recursive: true });
   writeFileSync(join(project, "src/words/en.ts"), `export default { hello: "Hello", end: "." };`);
   writeFileSync(join(project, "src/words/fr.ts"), `export default { hello: "Bonjour" };`);
-  writeFileSync(join(project, "src/words/fr.json"), `{ "Send me a code": "Un code" }`);
+  writeFileSync(
+    join(project, "src/words/fr.json"),
+    `{ "Send me a code": "Un code", "Say how many.": "Dites combien.", "It is {0} too late.": "{0} trop tard." }`,
+  );
   writeFileSync(join(project, "src/pages/hello.tsx"), `import "../hello.css";\n${HELLO}`);
+  writeFileSync(join(project, "src/pages/clock.tsx"), CLOCK);
   writeFileSync(join(project, "src/hello.css"), ".hello { color: teal }");
 }
+const CLOCK = `import { formatTime } from "sawhorse/helpers";
+export default () => <p>{formatTime("2026-12-31T20:30:00Z", { language: "de" })}</p>;\n`;
 const HELLO = `import { useSearchParams, useWords } from "sawhorse/react";\nimport words from "../words/en.ts";
 export default () => { const say = useWords(words); const to = useSearchParams().get("to") ?? ""; return <a href="/sign-in">{say.hello + to + say.end}</a>; };\n`;
 /** Files that are served as they are. */
@@ -708,6 +722,20 @@ const GONE = `import { NotFound } from "sawhorse/react";\nexport default () => <
 /** What a program holds, in MB. */
 const memory = (pid: number) =>
   Number(/VmRSS:\s+(\d+)/.exec(readFileSync(`/proc/${pid}/status`, "utf8"))?.[1]) / 1000;
+
+/** What an action refuses is said in the language of whoever asks. */
+async function refusesInFrench(url: string) {
+  const ask = async (name: string, input: object, language: Record<string, string>) => {
+    const headers = { "content-type": "application/json", ...language };
+    const sent = { method: "POST", headers, body: JSON.stringify(input) };
+    return (await (await fetch(`${url}/api/actions/${name}`, sent)).json()).error.message;
+  };
+  const page = { "x-language": "fr" };
+  expect(await ask("order", {}, page)).toBe("order: n: Dites combien.");
+  expect(await ask("order", {}, {})).toBe("order: n: Say how many.");
+  expect(await ask("order", { n: 1 }, { "accept-language": "fr-FR,en" })).toBe("2 h trop tard.");
+  expect(await ask("guess", {}, page)).toBe("Pas plus de 2 par heure. Réessayez plus tard.");
+}
 
 /** Who has no script gets the words too, and hears when there is nothing. */
 async function arrivesWhole(url: string) {
@@ -729,6 +757,8 @@ async function arrivesWhole(url: string) {
   expect(await read("/hello")).toContain(`<link rel="stylesheet" href="/${teal}"`);
   expect(await read("/map/rome")).not.toContain(teal);
   expect(await read("/hello?to=%20Ada")).toContain('<a href="/sign-in">Hello Ada.</a>');
+  // Before the browser says where it stands, and for whoever has none: the clock of the project.
+  expect(await read("/clock")).toMatch(/<p>05:30<\/p>.*"zone":"Asia\/Tokyo"/s);
   const french = await read("/fr/hello");
   expect(french).toMatch(/^200 .*<html lang="fr".*hreflang="en" href="[^"]*\/en\/hello"/s);
   expect(french).toContain('<a href="/fr/sign-in">Bonjour.</a>');
@@ -753,26 +783,52 @@ async function answersLive(url: string, script: string) {
   expect(await (await fetch(`${url}/opening%20h%C3%B6urs.txt`)).text()).toBe("nine");
   const notes = await fetch(`${url}/notes.md`);
   expect(notes.headers.get("content-type")).toBe("text/markdown; charset=utf-8");
-  const burst = await fetch(`${url}/api/actions/burst`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: "{}",
-  });
+  const call = { method: "POST", headers: { "content-type": "application/json" }, body: "{}" };
+  const there = await fetch(`${url}/api/actions/clock`, call);
+  expect(await there.text()).toContain("2027-01-01");
+  const burst = await fetch(`${url}/api/actions/burst`, call);
   expect(burst.status).toBe(500);
   expect(await burst.text()).toMatch(/^(?!.*inner words).*Something went wrong/);
   expect((await fetch(`${url}/%2e%2e%2fserver.js`)).status).toBe(404);
 }
 
+const CALLS = `import { action, SawhorseError, z } from "sawhorse";
+import { localDate } from "sawhorse/helpers";
+export const guess = action({ name: "guess", description: "Tries a code", limit: "2 per hour", inputSchema: z.object({}), execute: () => ({}) });
+export const burst = action({ name: "burst", execute: () => { throw new Error("inner words"); } });
+export const order = action({ name: "order", inputSchema: z.object({ n: z.number("Say how many.") }), execute: () => { throw new SawhorseError("conflict", "It is 2 h too late."); } });
+export const clock = action({ name: "clock", execute: () => localDate("2026-12-31T20:30:00Z") });
+`;
+/** Starts what was built, as a server does. */
+async function goesLive(more: Record<string, string> = {}) {
+  const port = await freePort();
+  const env = {
+    PATH: process.env["PATH"],
+    PORT: String(port),
+    DATABASE_URL: postgres.url,
+    ANTHROPIC_API_KEY: "x",
+    MAP_KEY: "x",
+    ...more,
+  };
+  const cwd = join(project, "dist");
+  const program = spawn(process.execPath, ["server.js"], { cwd, env, stdio: "ignore" });
+  const url = `http://localhost:${port}`;
+  await healthy(url);
+  return { program, url };
+}
+/** Three at once, where two may. */
+async function guessesAt(url: string): Promise<number[]> {
+  const guesses = [1, 2, 3].map(async () => {
+    const headers = { "content-type": "application/json" };
+    const all = { method: "POST", headers, body: "{}" };
+    return (await fetch(`${url}/api/actions/guess`, all)).status;
+  });
+  return (await Promise.all(guesses)).toSorted();
+}
 test("built, it starts fast, rests small, and the browser gets nothing of the server", async () => {
   writeFileSync(join(project, ".env"), "ANTHROPIC_API_KEY=not-a-real-key-at-all\n");
   mkdirSync(join(project, "src/actions"), { recursive: true });
-  writeFileSync(
-    join(project, "src/actions/guess.ts"),
-    `import { action, z } from "sawhorse";
-export const guess = action({ name: "guess", description: "Tries a code", limit: "2 per hour", inputSchema: z.object({}), execute: () => ({}) });
-export const burst = action({ name: "burst", execute: () => { throw new Error("inner words"); } });
-`,
-  );
+  writeFileSync(join(project, "src/actions/guess.ts"), CALLS);
   withNothing();
   inFrench();
   withFiles();
@@ -784,34 +840,29 @@ export const burst = action({ name: "burst", execute: () => { throw new Error("i
   expect(/randomInt|You are helpful|Finds an address|_dev/.test(texts)).toBe(false);
   expect(texts).toMatch(/^(?=.*drawn by the add-on)(?=.*the page of)(?=.*Seen in a browser)/s);
 
-  const port = await freePort();
-  const env = {
-    PATH: process.env["PATH"],
-    PORT: String(port),
-    DATABASE_URL: postgres.url,
-    ANTHROPIC_API_KEY: "x",
-    MAP_KEY: "x",
-  };
   const began = performance.now();
-  live = spawn(process.execPath, ["server.js"], {
-    cwd: join(project, "dist"),
-    env,
-    stdio: "ignore",
-  });
-  await healthy(`http://localhost:${port}`);
+  const { program, url } = await goesLive();
+  live = program;
   expect(performance.now() - began).toBeLessThan(LIMITS.startsIn);
-  const guesses = [1, 2, 3].map(async () => {
-    const headers = { "content-type": "application/json" };
-    const all = { method: "POST", headers, body: "{}" };
-    return (await fetch(`http://localhost:${port}/api/actions/guess`, all)).status;
-  });
-  expect((await Promise.all(guesses)).toSorted()).toEqual([200, 200, 429]);
+  expect(await guessesAt(url)).toEqual([200, 200, 429]);
   await new Promise((go) => setTimeout(go, 3000));
-  expect(memory(live.pid!)).toBeLessThan(LIMITS.rests);
-  await arrivesWhole(`http://localhost:${port}`);
+  expect(memory(live.pid!)).toBeLessThan(LIMITS.inZone);
+  await arrivesWhole(url);
+  await refusesInFrench(url);
   expect(memory(live.pid!)).toBeLessThan(LIMITS.draws);
-  await answersLive(`http://localhost:${port}`, scripts[0]!.split("/public")[1]!);
+  await answersLive(url, scripts[0]!.split("/public")[1]!);
 }, 40_000);
+
+test("without a zone of its own it rests smaller", async () => {
+  const { program, url } = await goesLive({ TOWN: "none" });
+  try {
+    expect(await guessesAt(url)).toEqual([429, 429, 429]);
+    await new Promise((go) => setTimeout(go, 3000));
+    expect(memory(program.pid!)).toBeLessThan(LIMITS.rests);
+  } finally {
+    program.kill();
+  }
+}, 20_000);
 
 test("nothing for developing is in a built server", () => {
   expect(readsOf("dist/server*.js")).not.toMatch(/_dev\/workshop|free-code/);

@@ -1,5 +1,5 @@
 import { setReader, type Reader } from "@sdk-e/sawhorse-helpers";
-import { words } from "@sdk-e/sawhorse-screens/live";
+import { words, type Drawn } from "@sdk-e/sawhorse-screens/live";
 import { flushSync } from "react-dom";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { knownIn, prefetchPages, type Known } from "./prefetch.ts";
@@ -18,7 +18,7 @@ export async function mount(all: Pages, dev: boolean): Promise<boolean> {
   const first = await drawing(here, location, brought);
   // The same page once more, for hours and days as they are at this place.
   const second = await drawing(here, location, brought);
-  const arrive = asOnServer(language, brought.drawn?.at);
+  const arrive = asOnServer(language, brought.drawn);
   const old = place.firstChild;
   const named = document.querySelectorAll("title, meta[name]:not([name=viewport]), meta[property]");
   const typeAgain = typedIn(place);
@@ -62,16 +62,23 @@ const drawingOf =
     { pathname: path, search }: Pick<Location, "pathname" | "search">,
     { drawn, ...known }: Known,
   ) =>
-    pageElement(all, page, { path, search, known: (address) => known[address], drawn, language });
+    pageElement(all, page, {
+      path,
+      search,
+      known: (address) => known[address],
+      drawn,
+      zone: drawn?.zone,
+      language,
+    });
 
 /** A page begins with the hours and the moment the server drew it with, or React would start over. Gives the function that goes on with those of this place, and says whether the page had taken one of the others. */
-function asOnServer(language: string, at: number | undefined): () => boolean {
+function asOnServer(language: string, { at, zone = "UTC" }: Partial<Drawn> = {}): () => boolean {
   let wasAsked = false;
   const given = (value: string): string => ((wasAsked = true), value);
   const begins: Reader = {
     ...readerIn(language),
     get zone() {
-      return given("UTC");
+      return given(zone);
     },
     get drawn() {
       return given(new Date(at!).toISOString());

@@ -227,7 +227,7 @@ await sale.groups({ by: ["paidOn:month", "kind"], sum: "price" });
 // [{ paidOn: "2027-01", kind: "book", count: 12, price: 340.5 }, …]
 ```
 
-`by` takes fields, and a day or a time with a step: `day`, `week`, `month`, `quarter` or `year`. The groups stand in the order of `by`, and a field that is empty in all of a group is left out of it. Without `by` there is one group, also when nothing is there: `[{ count: 0, price: 0 }]`. `sum` takes numbers and money, one or a list. `where` is that of a list. `zone: "Europe/Paris"` says where a day begins, without it that is UTC. `names: true` adds what people call a link. A month in which nothing happened has no group: a chart draws it as nothing.
+`by` takes fields, and a day or a time with a step: `day`, `week`, `month`, `quarter` or `year`. The groups stand in the order of `by`, and a field that is empty in all of a group is left out of it. Without `by` there is one group, also when nothing is there: `[{ count: 0, price: 0 }]`. `sum` takes numbers and money, one or a list. `where` is that of a list. A day begins by the clock of the project, or where `zone: "Europe/Paris"` says. `names: true` adds what people call a link. A month in which nothing happened has no group: a chart draws it as nothing.
 
 As everywhere, each person gets the sums of what they may see. Money whose currency stands in a field of its own has to be grouped by that field, so that nobody adds dollars to yen. More than 10,000 groups are an error. On a page it is `useGroups`, and an agent gets `sale.tools.groups`.
 

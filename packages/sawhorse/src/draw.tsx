@@ -1,6 +1,6 @@
 import { prerender } from "react-dom/static";
 import { notFoundPageAt, pageAt, pageElement, type Pages } from "./page.tsx";
-import { readBy } from "./reader.ts";
+import { readBy, type Clock } from "./reader.ts";
 
 /** A page as HTML, so that a search engine or a slow phone sees it before any script runs. */
 export interface Drawing {
@@ -18,7 +18,7 @@ export type Draw = (
   /** Stands for this visitor. */
   who: string,
   /** When the page was asked for. */
-  at: number,
+  clock: Clock,
 ) => Promise<Drawing | undefined>;
 
 /** What one page may ask for while it is drawn. One that never comes to an end, such as two folders each inside the other, would keep the server busy for good. */
@@ -101,7 +101,7 @@ async function inRounds(
 /** Makes the function that draws the pages of a project on the server. `ask` gets what a page wants to know, as this visitor. */
 export const createDraw =
   (all: Pages, before = memory()): Draw =>
-  async ({ pathname: path, search }, language, ask, who, began) => {
+  async ({ pathname: path, search }, language, ask, who, clock) => {
     const there = pageAt(all, path);
     const at = there ?? notFoundPageAt(all, path);
     if (!at) return undefined; // the window, in dev
@@ -109,8 +109,15 @@ export const createDraw =
     const ahead = before.ahead(path + search, who);
     const { known, html } = await inRounds(ask, ahead, async (know) => {
       missing = !there || at.path.endsWith("/not-found");
-      const visit = { path, search, language, known: know, miss: () => void (missing = true) };
-      return readBy(language, began, async () => {
+      const visit = {
+        path,
+        search,
+        language,
+        zone: clock.zone,
+        known: know,
+        miss: () => void (missing = true),
+      };
+      return readBy(language, clock, async () => {
         const page = await pageElement(all, at, visit);
         const { prelude } = await prerender(<div id="root">{page}</div>, { onError: () => {} });
         return new Response(prelude).text();

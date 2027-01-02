@@ -7,7 +7,7 @@ import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { shownOf, thingOf, withoutDoubles, type Shown, type Thing } from "./find.ts";
 import { unexpected } from "./errors.ts";
-import { languagesAt } from "./html.ts";
+import { languagesAt, sayIn } from "./html.ts";
 import { urlOf, type FullConfig } from "./project.ts";
 import { splitPath } from "./words.ts";
 
@@ -71,8 +71,10 @@ export interface AddOn {
 /** The project with all that was added to it. */
 export type Assembled = Awaited<ReturnType<typeof withAddOns>>;
 
-const failed = (error: Error, by: string): Response =>
-  (SawhorseError.is(error) ? error : unexpected(error, by)).toResponse();
+const failed = (error: Error, asked: Request, languages: readonly string[]): Response => {
+  const known = SawhorseError.is(error) ? error : unexpected(error, new URL(asked.url).pathname);
+  return known.toResponse(sayIn(languages)(asked));
+};
 
 const limited = (maxSize: number) =>
   bodyLimit({
@@ -156,7 +158,7 @@ export async function withAddOns(
   const ready: Addition["ready"][] = [];
   const ends: Addition["end"][] = [];
   before.use(told, safely(config));
-  before.onError((error, { req }) => failed(error, req.path));
+  before.onError((error, { req }) => failed(error, req.raw, config.languages));
   for (const { name: by, begin, maxSize = 1_000_000 } of addOns) {
     const added = await begin(here);
     const brought = (added.things ?? []).map((made) =>

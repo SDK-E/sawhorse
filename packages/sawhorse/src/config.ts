@@ -11,6 +11,8 @@ export interface Config extends Models {
   port?: number;
   /** The languages, the usual one first: `["en", "fr", "ar"]`. Without it: English, and those in `src/words`. */
   languages?: readonly string[];
+  /** Where the project lives: `"Europe/Paris"`. Jobs run by this clock, a day begins there, and the helpers on the server reckon with it. On a page everybody sees the hours of their own place. Without it: UTC. */
+  timeZone?: string;
   /** Where the pages in these languages begin, when not all are: `["/shop"]`. The others stay in the usual one. Each place may have its own: `{ "/": ["en", "fr"], "/shop": ["en", "fr", "ar"] }`. */
   translated?: readonly string[] | Readonly<Record<string, readonly string[]>>;
   /** How long calls are kept, with the history and the undo they carry: `"2 years"`. Without it: for ever. */

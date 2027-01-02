@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.84.0
+
+- One line says where a project lives, and refusals speak the visitor's language (#145)
+
 ## 0.83.0
 
 - The documentation answers with the helper in a few lines (#142)

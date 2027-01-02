@@ -9,6 +9,7 @@ import { withAddOns, type Host } from "../add-ons.ts";
 import type { OutgoingMail } from "../config.ts";
 import { thingsIn, type Modules, type Part, type Thing } from "../find.ts";
 import type { Loaded } from "../load.ts";
+import { sayIn } from "../html.ts";
 import { peopleOf } from "../people.ts";
 import { resolveConfig } from "../project.ts";
 import { JUDGE } from "./evaluate.ts";
@@ -66,6 +67,7 @@ export function open(opened: Opened): () => Promise<void> {
     const config = resolveConfig(folder, [mine, ...inner], opened.parts);
     const machine = await createMachine({
       database: "memory:",
+      zone: config.timeZone,
       find: (one) => OURS.find(({ name }) => name === one) ?? doable(whole.things, one),
     });
     const people = await peopleOf(machine, config);
@@ -79,6 +81,7 @@ export function open(opened: Opened): () => Promise<void> {
     const app = createServer({
       machine,
       mcp: answerMcp,
+      say: sayIn(config.languages),
       whoAsks: people.whoAsks,
       auth: people.handler,
       dev: false,
