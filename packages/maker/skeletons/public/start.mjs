@@ -30,9 +30,16 @@ async function get(address, missing) {
   return answer.ok ? answer : stop(`${address} answered ${answer.status}. Try again in a minute.`);
 }
 
+/** GitHub keeps a file of a branch for five minutes, but never what Git itself asks: which commit is the newest. */
+async function newest() {
+  const answer = await fetch(`https://github.com/${PATH}.git/info/refs?service=git-upload-pack`).catch(() => undefined);
+  const said = answer?.ok ? await answer.text() : "";
+  return /([0-9a-f]{40}) refs\/heads\/main\n/.exec(said)?.[1] ?? "main";
+}
+
 /** Puts the packages into a folder. Gives the name and the version of each. */
 async function bring(folder, version, also = () => false) {
-  const ref = version ? `${NAME}@${version}` : "main";
+  const ref = version ? `${NAME}@${version}` : await newest();
   const list = await get(`https://raw.githubusercontent.com/${PATH}/${ref}/packages.json`, `There is no version ${version}.`);
   const all = Object.entries(await list.json()).filter(([name]) => name !== `${PREFIX}maker` || also(name));
   const files = await Promise.all(

@@ -1,5 +1,9 @@
 # What changed in maker
 
+## 0.27.1
+
+- A new project and an upgrade take the newest release at once (#41)
+
 ## 0.27.0
 
 - The trials run code in the closed room, look with the browser for agents, and sign in by company (#40)
