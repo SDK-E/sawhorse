@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-qr-codes",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "QR codes on pages and papers, and read with the camera",
   "license": "MIT",
   "author": {
