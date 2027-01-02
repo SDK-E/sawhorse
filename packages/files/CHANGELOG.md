@@ -1,5 +1,9 @@
 # What changed in files
 
+## 0.11.0
+
+- A picture shown in a formatted text is kept with its record, and whoever may read the record may see it (#23)
+
 ## 0.10.0
 
 - Several files in one field: kept, shared with the record, and sent in one press (#22)

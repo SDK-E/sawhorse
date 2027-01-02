@@ -15,22 +15,35 @@ const insidesOf = ({ type, link, fields = [] }: Field): string[] => {
     ),
   );
 };
+/** Whether a text with pictures is in it. */
+const hasText = ({ type, fields = [] }: Field): boolean =>
+  /^(formatted|illustrated)$/.test(type) || fields.some(hasText);
 interface Use {
   table: string;
-  column: string;
   /** True of a record with this file in it. */
   has: string;
-  isInside: boolean;
+  /** When the file is somewhere in the value: a name for that place, and what makes its index. */
+  place?: string;
+  index?: string;
 }
 /** Every field that leads to a file. */
 const usesOf = (models: readonly Fields[]): Use[] =>
   models.flatMap(({ name, fields }) =>
     fields.flatMap((one) => {
-      const same = { table: `"${name.replaceAll("-", "_")}"`, column: `"${one.name}"` };
-      if (one.link === "stored-file")
-        return { ...same, has: `r.${same.column} = f.id`, isInside: false };
-      const has = insidesOf(one).map((it) => `r.${same.column} @> ${it}`);
-      return has.length > 0 ? { ...same, has: has.join(" or "), isInside: true } : [];
+      const [its, column] = [name.replaceAll("-", "_"), `"${one.name}"`];
+      const table = `"${its}"`;
+      if (one.link === "stored-file") return { table, has: `r.${column} = f.id` };
+      const inside = (end: string, has: string, by: string): Use[] => {
+        const place = `${its}_${one.name}_${end}`;
+        const index = `create index if not exists "${place}" on ${table} using gin (${by});`;
+        return has ? [{ table, has, place, index }] : [];
+      };
+      const has = insidesOf(one).map((it) => `r.${column} @> ${it}`);
+      const shows = hasText(one) && `sawhorse.files_in(r.${column}::text) @> array[f.id]`;
+      return [
+        ...inside("files", has.join(" or "), `${column} jsonb_path_ops`),
+        ...inside("texts", shows || "", `sawhorse.files_in(${column}::text)`),
+      ];
     }),
   );
 const anyOf = (uses: readonly Use[]): string =>
@@ -42,16 +55,15 @@ const anyOf = (uses: readonly Use[]): string =>
  * the rights of the project and by an index, and who may read them is asked of those few.
  */
 const holdersOf = (uses: readonly Use[]): string => {
-  const inside = uses.filter((one) => one.isInside);
-  const indexes = inside.map(
-    ({ table, column }) =>
-      `create index if not exists "${`${table}_${column}_files`.replaceAll('"', "")}" on ${table} using gin (${column} jsonb_path_ops);`,
+  const finds = uses.map(
+    ({ table, has, place }) =>
+      place &&
+      `if place = '${place}' then return query select r.id from ${table} r where ${has.replaceAll("f.id", "file")}; end if;`,
   );
-  const finds = inside.map(
-    ({ table, column, has }) =>
-      `if place = '${table}.${column}' then return query select r.id from ${table} r where ${has.replaceAll("f.id", "file")}; end if;`,
-  );
-  return `${indexes.join(" ")}
+  return `create or replace function sawhorse.files_in(said text) returns text[] language sql immutable parallel safe set search_path = pg_catalog as $$
+      select coalesce(array_agg(one[1]), '{}') from regexp_matches(said, '/api/files/([\\w-]+)', 'g') one $$;
+    perform sawhorse.let('execute on function sawhorse.files_in(text)');
+    ${uses.map(({ index }) => index).join(" ")}
     create or replace function sawhorse.holders(place text, file text) returns setof text language plpgsql stable security definer set search_path from current as $$ begin ${finds.join(" ")} end $$;
     revoke execute on function sawhorse.holders(text, text) from public;
     perform sawhorse.let('execute on function sawhorse.holders(text, text)');`;
@@ -64,8 +76,8 @@ const holdersOf = (uses: readonly Use[]): string => {
 export async function guard(machine: Machine, models: readonly Fields[]): Promise<void> {
   // One question at a time, in a function with the rights of whoever asks: written into the policy itself, PostgreSQL would plan the rules of all these models for every single file.
   const uses = usesOf(models);
-  const may = uses.map(({ table, column, has, isInside }) => {
-    const which = isInside ? `r.id in (select sawhorse.holders('${table}.${column}', $1))` : has;
+  const may = uses.map(({ table, has, place }) => {
+    const which = place ? `r.id in (select sawhorse.holders('${place}', $1))` : has;
     return `if exists (select from ${table} r where ${which.replaceAll("f.id", "$1")}) then return true; end if;`;
   });
   await machine.rows(`do $do$ begin

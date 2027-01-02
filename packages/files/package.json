@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-files",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "description": "Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3",
   "license": "MIT",
   "author": {
@@ -30,14 +30,14 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 3,
-    "lines": 740
+    "lines": 750
   },
   "scripts": {
     "maker": "maker"
   },
   "devDependencies": {
     "@embedded-postgres/linux-x64": "18.7.0-beta.19",
-    "@sdk-e/sawhorse-core": "0.60.0",
+    "@sdk-e/sawhorse-core": "0.61.1",
     "@sdk-e/sawhorse-maker": "0.19.0",
     "@sdk-e/sawhorse-screens": "0.44.0",
     "@types/pg": "8.23.1",
@@ -56,7 +56,7 @@
     "zod": "^4.6.7"
   },
   "peerDependencies": {
-    "@sdk-e/sawhorse-core": ">=0.60.0",
+    "@sdk-e/sawhorse-core": ">=0.61.1",
     "@sdk-e/sawhorse-screens": ">=0.44.0",
     "react": ">=19"
   }

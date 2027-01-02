@@ -7,6 +7,7 @@ import { storage } from "../src/index.ts";
 import { storedFile } from "../src/storage.ts";
 import {
   album,
+  article,
   badLine,
   binder,
   build,
@@ -312,6 +313,48 @@ test("files in a list follow their record too, also deep inside, and aren't clea
   await house.run("dora", () => album.change(made.id, { pages: null }));
   expect((await get(two.id, "ben")).status).toBe(404);
   await house.run("emil", () => binder.remove(diary.id));
+});
+
+const shows = (id: string) => `A rose:\n\n![Rose](/api/files/${id})`;
+test("a picture in a formatted text follows its record, and isn't cleared away", async () => {
+  const put = (who: string) => house.run(who, () => storage.put(`${who}.txt`, who));
+  const [one, two, his] = [await put("dora"), await put("dora"), await put("emil")];
+  const made = await house.run("dora", () =>
+    article.create({ body: shows(one.id), notes: [{ said: shows(`${two.id}?width=640`) }] }),
+  );
+  expect((await get(one.id, "ben")).status).toBe(200);
+  expect(await (await get(two.id, "guest:7")).text()).toBe("dora");
+  await expect(house.run("ben", () => article.create({ body: shows(his.id) }))).rejects.toThrow(
+    "no such",
+  );
+  await house.machine.rows("update sawhorse.content set keep = false");
+  await house.tidy();
+  await older(40);
+  await house.tidy();
+  await house.tidy(); // the record first, then its content
+  for (const { id } of [one, two]) expect(house.contents()).toContain(id);
+  expect(house.contents()).not.toContain(his.id);
+  await house.run("dora", () => article.change(made.id, { body: "No rose." }));
+  expect((await get(one.id, "ben")).status).toBe(404);
+});
+
+test("a picture in a text from before this version counts from the first start on", async () => {
+  // As that one left it: no index, nobody asks the texts, and the file waits to be cleared away since long.
+  await house.machine.rows("drop index article_body_texts");
+  await house.machine.rows(
+    `create or replace function sawhorse.with_record(text) returns boolean language plpgsql as $$ begin return false; end $$`,
+  );
+  const { id } = await house.run("dora", () => storage.put("old.txt", "old"));
+  await house.run("dora", () => article.create({ body: shows(id) }));
+  expect((await get(id, "ben")).status).toBe(404);
+  await house.machine.rows(
+    "update sawhorse.content set keep = false, unused = now() - interval '40 days' where id = $1",
+    [id],
+  );
+  await house.files.guard();
+  expect((await get(id, "ben")).status).toBe(200);
+  for (let night = 0; night < 3; night++) await house.tidy();
+  expect(house.contents()).toContain(id);
 });
 
 test("whoever may not see the record gets none of its files: not in a list, not moved, not taken out", async () => {

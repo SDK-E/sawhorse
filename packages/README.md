@@ -15,7 +15,7 @@
 | [company-login](company-login) | 0.2.0 | Companies sign in with their own login: SAML and OpenID Connect, set up by themselves |
 | [core](core) | 0.61.1 | One table of calls and the machine that works on it: queue, steps, waiting, approvals and the record, after a crash too |
 | [editor](editor) | 0.2.0 | A field for formatted text, kept as Markdown |
-| [files](files) | 0.10.0 | Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3 |
+| [files](files) | 0.11.0 | Keeps files with the records they belong to: uploads that go on after a lost connection, in a folder or on S3 |
 | [helpers](helpers) | 0.10.1 | Small functions for what everybody writes again and again: lists, dates, money, words |
 | [holidays](holidays) | 0.1.0 | The public holidays of each country, for deadlines, calendars and opening hours |
 | [identity](identity) | 0.2.1 | Makes a project the login of other programs: they sign their people in with it, by OpenID Connect |
