@@ -23,9 +23,13 @@ const ask = (): Reader => (shared[PLACE] ?? browser)();
 
 /**
  * Says how the helpers find out who reads. The framework does it, so that nobody passes a language along.
+ * Where it gives nothing, the one that was said before is asked.
  * @example setReader(() => ({ language: "en", zone: "UTC" }))
  */
-export const setReader = (reader: () => Reader): void => void (shared[PLACE] = reader);
+export function setReader(reader: () => Reader | undefined): void {
+  const before = shared[PLACE] ?? browser;
+  shared[PLACE] = () => reader() ?? before();
+}
 export const readerNow = (): Reader => ask();
 export const languageOf = (given?: Reader): string => given?.language ?? ask().language ?? "en";
 /** Left out: that of the browser, and on a server UTC. */

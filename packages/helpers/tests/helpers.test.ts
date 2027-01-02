@@ -65,6 +65,15 @@ test("while a page is drawn, now is the moment it was asked for", () => {
   expect([to.today(), to.timeAgo("2027-01-01")]).toEqual(["2027-01-01", "today"]);
 });
 
+test("whoever knows nothing of the reader leaves it to the one before", () => {
+  let language: string | undefined = "de";
+  to.setReader(() => ({ language: "fr" }));
+  to.setReader(() => (language ? { language } : undefined));
+  expect(to.formatNumber(1.5)).toBe("1,5");
+  language = undefined;
+  expect(to.formatList(["thé", "lait"])).toBe("thé et lait");
+});
+
 test("addresses and capitals in German, Turkish and Arabic", () => {
   expect(to.slugify("Über uns: Größe & Maß", "de")).toBe("ueber-uns-groesse-and-mass");
   expect(to.slugify("Işık Çiçeği", "tr")).toBe("isik-cicegi");
