@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { shapeOf, ticksOf, type Given } from "../src/shape.ts";
+import { joined, piecesOf, shapeOf, ticksOf, type Given } from "../src/shape.ts";
 
 const of = {
   name: "sale",
@@ -82,4 +82,59 @@ test("the numbers at the side are round, and nothing is always among them", () =
   expect(ticksOf([0])).toEqual([0, 1]);
   expect(ticksOf([3], true)).toEqual([0, 1, 2, 3]);
   expect(ticksOf([1], true)).toEqual([0, 1]);
+});
+
+const felt = (lowest: number, average: number, highest: number) => ({ lowest, average, highest });
+const measured = (by: string[], groups: object[]) => ({
+  ...given(by, groups, []),
+  spread: ["stars"],
+});
+
+test("what was measured has its average and its span, and nothing where nothing was", () => {
+  const sums = measured(
+    ["at:hour", "room"],
+    [
+      { at: "2027-01-01T22", room: "a", count: 2, stars: felt(18, 20, 25) },
+      { at: "2027-01-02T00", room: "a", count: 1, stars: felt(-3, -3, -3) },
+      { at: "2027-01-02T00", room: "b", count: 1 },
+    ],
+  );
+  const { slots, series, isMeasured } = shapeOf(sums, { words });
+  expect(isMeasured).toBe(true);
+  expect(slots.map(({ key }) => key)).toEqual(["2027-01-01T22", "2027-01-01T23", "2027-01-02T00"]);
+  expect(series[0]).toMatchObject({
+    values: [20, NaN, -3],
+    spans: [
+      [18, 25],
+      [NaN, NaN],
+      [-3, -3],
+    ],
+  });
+  expect(series[1]!.values).toEqual([NaN, NaN, NaN]);
+});
+
+test("several as one: an average counts as often as it has records", () => {
+  const all = [
+    { count: 3, stars: felt(1, 2, 3) },
+    { count: 1, stars: felt(0, 6, 9) },
+    { count: 50 },
+  ];
+  expect(joined(all, "stars")).toEqual(felt(0, 3, 9));
+  expect(joined([{ count: 50 }], "stars")).toBeUndefined();
+});
+
+const every = (n: number, ...holes: number[]) =>
+  Array.from({ length: 21 }, (_, at) => (at % n || holes.includes(at) ? NaN : at));
+test("a line stops where nothing was measured for longer than usual", () => {
+  expect(piecesOf(every(1, 5))).toHaveLength(2);
+  // Measured every fifth minute it is one line, until a whole turn is missing.
+  expect(piecesOf(every(5))).toEqual([[0, 5, 10, 15, 20]]);
+  expect(piecesOf(every(5, 15))).toEqual([[0, 5, 10], [20]]);
+  expect(piecesOf([NaN, NaN])).toEqual([]);
+});
+
+test("the side of a chart of measurements doesn't begin at nothing", () => {
+  expect(ticksOf([18.2, NaN, 24.9], false, [])).toEqual([18, 20, 22, 24, 26]);
+  expect(ticksOf([21, 21], false, [])).toEqual([21, 22]);
+  expect(ticksOf([])).toEqual([0, 1]);
 });

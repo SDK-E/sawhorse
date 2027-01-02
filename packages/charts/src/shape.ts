@@ -13,10 +13,12 @@ export interface Given {
   groups: readonly object[];
   by: readonly string[];
   sum: readonly string[];
+  /** Of which numbers a group has the lowest, the average and the highest. */
+  spread?: readonly string[];
   loading?: boolean;
   error?: Error | undefined;
 }
-type Group = Record<string, unknown> & { names?: Record<string, string> };
+export type Group = Record<string, unknown> & { names?: Record<string, string> };
 
 /** One place along the chart: a month, a kind. */
 export interface Slot {
@@ -26,13 +28,16 @@ export interface Slot {
 export interface Series extends Slot {
   /** Which of the eight colors. Eight is that of all others. */
   color: number;
-  /** One for each slot. */
+  /** One for each slot. With a spread the average, and NaN where nothing was measured. */
   values: number[];
+  /** From the lowest to the highest in each slot. */
+  spans?: (readonly [low: number, high: number])[];
 }
 export interface Shape {
   slots: Slot[];
   series: Series[];
   isTime: boolean;
+  isMeasured: boolean;
 }
 export interface Words {
   /** A server and a browser sort in the same one. */
@@ -75,7 +80,10 @@ function kindsOf(groups: readonly Group[], by: string, given: Given, wishes: Wis
     const key = keyOf(value);
     const label = key === NONE ? none : (group.names?.[by] ?? write(value, field));
     const kind = kinds.get(key) ?? { key, label, size: 0, place: placeOf(field, value) };
-    kinds.set(key, { ...kind, size: kind.size + Math.abs(numberOf(group, given, wishes)) });
+    kinds.set(key, {
+      ...kind,
+      size: kind.size + Math.abs(sumIn([group], wishes.value ?? usualOf(given))),
+    });
   }
   return [...kinds.values()];
 }
@@ -85,8 +93,31 @@ function placeOf(field: FieldLike | undefined, value: unknown): number {
   const at = field?.options?.indexOf(String(value)) ?? -1;
   return typeof value === "number" ? value : at < 0 ? Infinity : at;
 }
-const numberOf = (group: Group, { sum }: Given, { value = sum[0] ?? "count" }: Wishes): number =>
-  Number(group[value] ?? 0);
+/** Which number is drawn when nobody says. */
+export const usualOf = ({ sum, spread = [] }: Given): string => sum[0] ?? spread[0] ?? "count";
+interface Spread {
+  lowest: number;
+  average: number;
+  highest: number;
+}
+/** What a number comes to in all these groups. */
+export const sumIn = (groups: readonly Group[], value: string): number =>
+  sumOf(groups.map(({ [value]: one }) => Number((one as Spread)?.average ?? one ?? 0)));
+/** Nobody reads the sixth digit of an average. */
+const short = (one: number): number =>
+  Number(Math.abs(one) < 1 ? one.toPrecision(3) : one.toFixed(2));
+/** The spreads of several groups as one: an average counts as often as it has records. */
+export function joined(groups: readonly Group[], value: string): Spread | undefined {
+  const all = groups.filter((one) => typeof one[value] === "object");
+  const each = (name: keyof Spread) => all.map((one) => (one[value] as Spread)[name]);
+  const counts = all.map(({ count }) => Number(count));
+  if (all.length === 0) return undefined;
+  return {
+    lowest: Math.min(...each("lowest")),
+    average: short(sumOf(each("average").map((one, at) => one * counts[at]!)) / sumOf(counts)),
+    highest: Math.max(...each("highest")),
+  };
+}
 const bySize = (a: Slot & { size: number }, b: Slot & { size: number }): number => b.size - a.size;
 const inOrder =
   (language: string) =>
@@ -96,17 +127,13 @@ const inOrder =
 
 /** The biggest ones, and who belongs to the others. */
 function biggest(kinds: readonly Kind[], most: number): Set<string> {
-  if (kinds.length <= most) return new Set(kinds.map(({ key }) => key));
-  return new Set(
-    [...kinds]
-      .toSorted(bySize)
-      .slice(0, most - 1)
-      .map(({ key }) => key),
-  );
+  const stay = kinds.length > most ? kinds.toSorted(bySize).slice(0, most - 1) : kinds;
+  return new Set(stay.map(({ key }) => key));
 }
 
-const fieldOf = ({ of }: Given, name: string): FieldLike | undefined =>
-  of.fields?.find((one) => one.name === name);
+/** The field of `"paidOn:month"` is `paidOn`. */
+export const fieldOf = ({ of }: Given, name = ""): FieldLike | undefined =>
+  of.fields?.find((one) => one.name === name.split(":")[0]);
 
 /** All periods from the first to the last one. */
 function periodsOf(given: Given, name: string, { from, to }: Wishes): Slot[] {
@@ -157,18 +184,29 @@ function seriesOf(given: Given, wishes: Wishes): (Slot & { color: number })[] {
 /** The chart as numbers: every slot has one for every series, also where nothing was. */
 export function shapeOf(given: Given, wishes: Wishes): Shape {
   const { slots, isTime } = slotsOf(given, wishes);
-  const empty = seriesOf(given, wishes);
-  const series = empty.map((one) => ({ ...one, values: slots.map(() => 0) }));
+  const kinds = seriesOf(given, wishes);
   const [first = "", second] = given.by.map((one) => one.split(":")[0]!);
   const at = new Map(slots.map(({ key }, place) => [key, place]));
-  const of = new Map(series.map((one) => [one.key, one]));
+  const there = kinds.map(() => slots.map((): Group[] => []));
+  const of = new Map(kinds.map(({ key }, kind) => [key, there[kind]!]));
   for (const group of given.groups as readonly Group[]) {
     const place = at.get(keyOf(group[first])) ?? at.get(OTHER);
     const one = of.get(second ? keyOf(group[second]) : "") ?? of.get(OTHER);
-    if (place === undefined || !one) continue;
-    one.values[place] = one.values[place]! + numberOf(group, given, wishes);
+    if (place !== undefined) one?.[place]!.push(group);
   }
-  return { slots, series, isTime };
+  const { value = usualOf(given) } = wishes;
+  const isMeasured = given.spread?.includes(value) ?? false;
+  const series = kinds.map((one, kind): Series => {
+    const places = there[kind]!;
+    if (!isMeasured) return { ...one, values: places.map((its) => sumIn(its, value)) };
+    const all = places.map((its) => joined(its, value));
+    return {
+      ...one,
+      values: all.map((its) => its?.average ?? NaN),
+      spans: all.map((its) => [its?.lowest ?? NaN, its?.highest ?? NaN]),
+    };
+  });
+  return { slots, series, isTime, isMeasured };
 }
 
 /** How high each stack goes, up and down. */
@@ -178,16 +216,29 @@ export const stacksOf = ({ slots, series }: Shape): number[] =>
     return [sumOf(values.filter((one) => one > 0)), sumOf(values.filter((one) => one < 0))];
   });
 
-/** Round numbers from the lowest to the highest, and nothing among them. */
-export function ticksOf(values: readonly number[], isWhole = false): number[] {
-  const [low, high] = [Math.min(0, ...values), Math.max(0, ...values)];
+/** Where a line is drawn in one: it stops where nothing was measured for longer than usual. */
+export function piecesOf(values: readonly number[]): number[][] {
+  const places = values.flatMap((value, at) => (Number.isNaN(value) ? [] : at));
+  const far = places.slice(1).map((at, before) => at - places[before]!);
+  const usual = far.toSorted((a, b) => a - b)[Math.floor(far.length / 2)] ?? 1;
+  const pieces: number[][] = [];
+  for (const [n, at] of places.entries())
+    if (n > 0 && far[n - 1]! <= usual * 1.5) pieces.at(-1)!.push(at);
+    else pieces.push([at]);
+  return pieces;
+}
+
+/** Round numbers from the lowest to the highest. Nothing is among them, unless these are measured, like a temperature. */
+export function ticksOf(values: readonly number[], isWhole = false, nothing = [0]): number[] {
+  const known = [...nothing, ...values].filter((one) => !Number.isNaN(one));
+  const [low, high] = [Math.min(...known), Math.max(...known)];
   const rough = (high - low || 1) / 5;
   const size = 10 ** Math.floor(Math.log10(rough));
   const round = [1, 2, 5, 10].find((one) => one * size >= rough * 0.999)! * size;
   const step = Math.max(round, isWhole || high === low ? 1 : 0);
   // A hair of a difference comes from how computers add.
   const from = Math.floor(low / step + 1e-9);
-  const to = high === low ? 1 : Math.ceil(high / step - 1e-9);
+  const to = Math.max(from + 1, Math.ceil(high / step - 1e-9));
   return Array.from({ length: to - from + 1 }, (_, at) =>
     Number(((from + at) * step).toPrecision(12)),
   );

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { periodsFrom, writerOf } from "../src/period.ts";
+import { periodsFrom, wordedOf, writerOf } from "../src/period.ts";
 
 test("goes from one period to the next, over the end of a year", () => {
   expect(periodsFrom("2026-11", "2027-02")).toEqual(["2026-11", "2026-12", "2027-01", "2027-02"]);
@@ -31,4 +31,25 @@ test("writes a period short under the chart, and whole beside a number", () => {
   expect(whole("2026")).toBe("2026");
   expect(short("2026", "2025")).toEqual(["2026"]);
   expect(writerOf("fr").whole("2027-01")).toBe("janvier 2027");
+});
+
+test("hours and minutes: round ones have words, and the day where it begins", () => {
+  const keys = periodsFrom("2027-01-31T22", "2027-02-01T21")!;
+  expect(keys).toHaveLength(24);
+  expect(keys[2]).toBe("2027-02-01T00");
+  // Every third one, and of these the round ones: midnight, not 22:00.
+  const shown = wordedOf(keys, 9).map((at) => keys[at]!.slice(11));
+  expect(shown).toEqual(["00", "03", "06", "09", "12", "15", "18", "21"]);
+  expect(periodsFrom("2027-01-31T23:58", "2027-02-01T00:01")).toEqual([
+    "2027-01-31T23:58",
+    "2027-01-31T23:59",
+    "2027-02-01T00:00",
+    "2027-02-01T00:01",
+  ]);
+  const { short, whole } = writerOf("en-GB");
+  expect(short("2027-02-01T03", "2027-02-01T00")).toEqual(["03:00"]);
+  expect(short("2027-02-01T00", "2027-01-31T21")).toEqual(["00:00", "1 Feb"]);
+  expect(writerOf("en-US").short("2027-02-01T15", "2027-02-01T12")).toEqual(["3 PM"]);
+  expect(whole("2027-02-01T14:05")).toContain("1 February 2027");
+  expect(whole("2027-02-01T14:05")).toContain("14:05");
 });

@@ -10,7 +10,7 @@
 | [agents](agents) | 0.22.0 | An agent is an action whose steps are thought up while it runs: tools, a yes from a person, a thread that is remembered |
 | [browser](browser) | 0.1.1 | A browser for agents: they open pages, read them, press and type, and a person is asked before anything of yours leaves |
 | [calendar-feeds](calendar-feeds) | 0.1.1 | Calendars people follow in their own calendar app, kept up to date by themselves |
-| [charts](charts) | 0.1.0 | Charts of what a model counts and adds up: over time, by kind, drawn with the page and readable by everybody |
+| [charts](charts) | 0.2.0 | Charts of what a model counts and adds up: over time, by kind, drawn with the page and readable by everybody |
 | [chats](chats) | 0.2.1 | People write to the agents of a project in Slack, Telegram and other chats, and are told things there |
 | [company-login](company-login) | 0.2.1 | Companies sign in with their own login: SAML and OpenID Connect, set up by themselves |
 | [core](core) | 0.66.0 | One table of calls and the machine that works on it: queue, steps, waiting, approvals and the record, after a crash too |

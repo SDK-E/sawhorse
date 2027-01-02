@@ -106,6 +106,19 @@ export const STYLE = `
 .c-grid[data-nothing="true"] {
   border-color: var(--s-outline);
 }
+.c-limit {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 2px dashed var(--s-text-color);
+}
+.c-limit span {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 2px;
+  padding-inline: 4px;
+  background: color-mix(in srgb, var(--s-background) 80%, transparent);
+  font-size: var(--s-small);
+}
 .c-slots {
   position: absolute;
   inset: 0;

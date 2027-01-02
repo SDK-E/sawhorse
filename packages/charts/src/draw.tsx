@@ -1,5 +1,12 @@
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from "react";
-import type { Series, Shape } from "./shape.ts";
+import { wordedOf } from "./period.ts";
+import { piecesOf, type Series, type Shape } from "./shape.ts";
+
+/** A number that means something: where it gets too hot, what one wants to sell. */
+export interface Limit {
+  value: number;
+  label: string;
+}
 
 /** What every kind of chart is drawn from. */
 export interface Drawing {
@@ -9,6 +16,10 @@ export interface Drawing {
   /** A number as people read it, and short at the side. */
   write: (value: number) => string;
   brief: (value: number) => string;
+  /** The number of a series in a place, with the lowest and the highest where they are known. */
+  tell: (one: Series, at: number) => string;
+  limits: readonly Limit[];
+  line: boolean;
   /** What stands under the place `at`, line by line, and whole beside its numbers. */
   short: (at: number, before?: number) => readonly string[];
   whole: (at: number) => string;
@@ -60,7 +71,7 @@ function Stack({ at, lies = false, ...drawing }: Drawing & { at: number; lies?: 
 
 /** All numbers of the place somebody points at, on the side with more room. */
 export function Said({ at, ...drawing }: Drawing) {
-  const { shape, color, write, whole } = drawing;
+  const { shape, color, tell, whole } = drawing;
   if (at === undefined || !shape.slots[at]) return null;
   const middle = middleOf(at, drawing as Drawing);
   const style: CSSProperties = !shape.isTime
@@ -80,7 +91,7 @@ export function Said({ at, ...drawing }: Drawing) {
                 <i style={colored(color(one))} />
                 {one.label}
               </td>
-              <td>{write(one.values[at]!)}</td>
+              <td>{tell(one, at)}</td>
             </tr>
           ))}
         </tbody>
@@ -101,41 +112,48 @@ function Columns(drawing: Drawing) {
   );
 }
 
+/** One series as a line, with a hole where nothing was measured, and what is filled: from its lowest to its highest, or down to nothing. */
+function pathsOf({ values, spans }: Series, drawing: Drawing): { path: string; band: string } {
+  const pathOf = (places: readonly number[], height: (at: number) => number, begin = "M") =>
+    places
+      .map((x) => `L${middleOf(x, drawing)} ${100 - placeOf(drawing.ticks, height(x))}`)
+      .join("")
+      .replace("L", begin);
+  const pieces = piecesOf(values);
+  const high = (x: number) => spans?.[x]![1] ?? values[x]!;
+  const low = (x: number) => spans?.[x]![0] ?? 0;
+  const band = pieces.map((its) => `${pathOf(its, high)}${pathOf(its.toReversed(), low, "L")}Z`);
+  // One that stands alone is a dot.
+  const path = pieces.map((its) => pathOf([...its, its.at(-1)!], (x) => values[x]!));
+  return { path: path.join(""), band: band.join("") };
+}
+
 function Lines(drawing: Drawing) {
   const { shape, ticks, color, at } = drawing;
-  const { series, slots } = shape;
-  const dot = at ?? slots.length - 1;
-  const nothing = 100 - placeOf(ticks, 0);
-  const lines = series.map((one) => ({
-    one,
-    path: one.values
-      .map((value, x) => `${x ? "L" : "M"}${middleOf(x, drawing)} ${100 - placeOf(ticks, value)}`)
-      .join(""),
-  }));
-  const wash = `L${middleOf(slots.length - 1, drawing)} ${nothing}L${middleOf(0, drawing)} ${nothing}Z`;
+  const { series } = shape;
   return (
     <>
       <svg className="c-lines" viewBox="0 0 100 100" preserveAspectRatio="none">
-        {lines.map(({ one, path }) => (
-          <g key={one.key} style={colored(color(one))}>
-            {series.length === 1 && <path data-wash d={path + wash} />}
-            <path d={path} />
-          </g>
-        ))}
+        {series.map((one) => {
+          const { path, band } = pathsOf(one, drawing);
+          return (
+            <g key={one.key} style={colored(color(one))}>
+              {(one.spans || series.length === 1) && <path data-wash d={band} />}
+              <path d={path} />
+            </g>
+          );
+        })}
       </svg>
       {at !== undefined && (
         <i className="c-cross" style={{ insetInlineStart: `${middleOf(at, drawing)}%` }} />
       )}
-      {series.map((one) => (
-        <i
-          key={one.key}
-          className="c-dot"
-          style={colored(color(one), {
-            insetInlineStart: `${middleOf(dot, drawing)}%`,
-            bottom: `${placeOf(ticks, one.values[dot]!)}%`,
-          })}
-        />
-      ))}
+      {series.map((one) => {
+        const dot = at ?? one.values.findLastIndex((value) => !Number.isNaN(value));
+        const bottom = placeOf(ticks, one.values[dot] ?? NaN);
+        const style = { insetInlineStart: `${middleOf(dot, drawing)}%`, bottom: `${bottom}%` };
+        if (Number.isNaN(bottom)) return null;
+        return <i key={one.key} className="c-dot" style={colored(color(one), style)} />;
+      })}
     </>
   );
 }
@@ -144,21 +162,19 @@ function Lines(drawing: Drawing) {
 function Along(drawing: Drawing) {
   const { shape, short } = drawing;
   const isLong = (short(0, 0)[0] ?? "").length > 4;
-  const each = Math.ceil(shape.slots.length / (isLong ? 9 : 13));
-  const shown = shape.slots
-    .map((slot, at) => ({ ...slot, at }))
-    .filter(({ at }) => at % each === 0);
+  const keys = shape.slots.map(({ key }) => key);
+  const shown = wordedOf(keys, isLong ? 9 : 13);
+  const isMany = shown.length > (isLong ? 4 : 6);
   return (
     <div className="c-along">
-      {shown.map(({ key, at }, place) => {
-        const isSecond = shown.length > 6 && place % 2 === 1;
+      {shown.map((at, place) => {
+        const isSecond = isMany && place % 2 === 1;
         // The year stands again at the first word a phone shows of it.
-        const before =
-          place === 0 ? undefined : at - each * (isSecond || shown.length <= 6 ? 1 : 2);
+        const before = shown[place - (isSecond || !isMany ? 1 : 2)];
         const [first, second] = short(at, before);
         return (
           <span
-            key={key}
+            key={shape.slots[at]!.key}
             data-second={isSecond}
             style={{ insetInlineStart: `${middleOf(at, drawing)}%` }}
           >
@@ -173,8 +189,8 @@ function Along(drawing: Drawing) {
 }
 
 /** Over time: numbers at the side, and as columns or as lines. */
-function Time({ line, ...drawing }: Drawing & { line: boolean }) {
-  const { shape, ticks, brief, point } = drawing;
+function Time(drawing: Drawing) {
+  const { line, shape, ticks, brief, limits, point } = drawing;
   const move = ({ currentTarget, clientX }: PointerEvent<HTMLElement>) => {
     const { left, width } = currentTarget.getBoundingClientRect();
     const part = (clientX - left) / width;
@@ -199,6 +215,11 @@ function Time({ line, ...drawing }: Drawing & { line: boolean }) {
           />
         ))}
         {line ? <Lines {...drawing} /> : <Columns {...drawing} />}
+        {limits.map(({ value, label }) => (
+          <div key={label} className="c-limit" style={{ bottom: `${placeOf(ticks, value)}%` }}>
+            <span>{label}</span>
+          </div>
+        ))}
         <Said {...drawing} />
       </div>
       <Along {...drawing} />
@@ -224,17 +245,13 @@ function Rows(drawing: Drawing) {
           </div>
         </div>
       ))}
-      {shape.series.length > 1 && <Said {...drawing} />}
+      {(shape.series.length > 1 || shape.isMeasured) && <Said {...drawing} />}
     </div>
   );
 }
 
 /** The drawing itself, and what happens when somebody points at it or goes through it with the arrows. */
-export function Plot({
-  name,
-  line,
-  ...drawing
-}: Drawing & { name: string; line: boolean }): ReactNode {
+export function Plot({ name, ...drawing }: Drawing & { name: string }): ReactNode {
   const { shape, at, point } = drawing;
   const go = (event: KeyboardEvent) => {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
@@ -255,7 +272,7 @@ export function Plot({
       onBlur={leave}
       onPointerLeave={leave}
     >
-      {shape.isTime ? <Time {...drawing} line={line} /> : <Rows {...drawing} />}
+      {shape.isTime ? <Time {...drawing} /> : <Rows {...drawing} />}
     </div>
   );
 }

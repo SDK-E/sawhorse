@@ -4,5 +4,7 @@
   "Other": "Autres",
   "None": "Sans",
   "Nothing here yet": "Rien pour l’instant",
-  "This can't be shown": "Impossible d’afficher ceci"
+  "This can't be shown": "Impossible d’afficher ceci",
+  "Average (lowest – highest)": "Moyenne (minimum – maximum)",
+  "Average": "Moyenne"
 }

@@ -1,14 +1,25 @@
 import { useState } from "react";
-import { EmptyState, Table, useLanguage, useSay, useWriter } from "sawhorse/react";
-import { Plot, type Drawing } from "./draw.tsx";
+import { EmptyState, Table, useRegion, useSay, useWriter } from "sawhorse/react";
+import { Plot, type Drawing, type Limit } from "./draw.tsx";
 import { writerOf } from "./period.ts";
-import { shapeOf, stacksOf, ticksOf, type FieldLike, type Given, type Series } from "./shape.ts";
+import {
+  fieldOf,
+  joined,
+  sumIn,
+  shapeOf,
+  stacksOf,
+  ticksOf,
+  usualOf,
+  type FieldLike,
+  type Given,
+  type Group,
+} from "./shape.ts";
 import { STYLE } from "./style.ts";
 
 export interface TotalProps {
   /** What `useGroups` gives. */
   of: Given;
-  /** Which number: one of `sum`, or `"count"`. Left out: the first of `sum`, and without one the count. */
+  /** Which number: one of `sum` or of `spread`, or `"count"`. Left out: the first of them, and without one the count. */
   value?: string;
   /** What it says above it. Left out: the label of the field. */
   title?: string;
@@ -21,6 +32,8 @@ export interface ChartProps extends TotalProps {
   to?: string;
   /** So many kinds have a bar of their own, the smaller ones are one together. Left out: 12. */
   most?: number;
+  /** Lines across a chart over time, each with its words: `[{ value: 34, label: "Too hot" }]`. */
+  limits?: readonly Limit[];
   /** A color of your own for a kind: `{ book: "#257de0" }`. */
   colors?: Readonly<Record<string, string>>;
 }
@@ -32,8 +45,8 @@ const Looks = () => (
 );
 
 /** Which number is meant, and what people call it. */
-function meant({ of, value = of.sum[0] ?? "count", title }: TotalProps) {
-  const field = of.of.fields?.find(({ name }) => name === value);
+function meant({ of, value = usualOf(of), title }: TotalProps) {
+  const field = fieldOf(of, value);
   return { value, field, title: title ?? field?.label ?? of.of.title ?? of.of.name };
 }
 
@@ -52,7 +65,7 @@ function inCurrencies(of: Given, field: FieldLike | undefined): { of: Given; cur
 /** Writes the numbers of a chart, in full and short. */
 function useNumbers(field: FieldLike | undefined, currency: string) {
   const write = useWriter();
-  const language = useLanguage();
+  const language = useRegion();
   const money = /^[A-Z]{3}$/.test(currency) && { style: "currency" as const, currency };
   const brief = (value: number): string =>
     value.toLocaleString(language, {
@@ -65,14 +78,18 @@ function useNumbers(field: FieldLike | undefined, currency: string) {
 }
 
 /** Everything as a table, for who would rather read, or can't see. */
-function AsTable({ title, head, ...drawing }: Drawing & { title: string; head: string }) {
-  const { shape, write, whole } = drawing;
+function AsTable({ title, of, ...drawing }: Drawing & { title: string; of: Given }) {
+  const { shape, tell, whole } = drawing;
   const columns = [
-    { id: "what", label: head, render: ({ at }: { at: number }) => whole(at) },
-    ...shape.series.map(({ key, label, values }) => ({
-      id: `of-${key}`,
-      label: label || title,
-      render: ({ at }: { at: number }) => write(values[at]!),
+    {
+      id: "what",
+      label: fieldOf(of, of.by[0])?.label ?? "",
+      render: ({ at }: { at: number }) => whole(at),
+    },
+    ...shape.series.map((one) => ({
+      id: `of-${one.key}`,
+      label: one.label || title,
+      render: ({ at }: { at: number }) => tell(one, at),
     })),
   ];
   return (
@@ -84,13 +101,9 @@ function AsTable({ title, head, ...drawing }: Drawing & { title: string; head: s
   );
 }
 
-const Legend = ({
-  series,
-  color,
-  line,
-}: Pick<Drawing, "color"> & { series: Series[]; line: boolean }) => (
+const Legend = ({ shape, color, line }: Drawing) => (
   <ul className="c-legend" data-line={line}>
-    {series.map((one) => (
+    {shape.series.map((one) => (
       <li key={one.key}>
         <i style={{ "--color": color(one) } as object} />
         {one.label}
@@ -101,9 +114,9 @@ const Legend = ({
 
 /** The shape of a chart with all its words in the language of the page. */
 function useDrawing(props: ChartProps, currency: string): Drawing {
-  const { of, colors = {} } = props;
+  const { of, colors = {}, limits = [] } = props;
   const { value, field } = meant(props);
-  const [say, write, language] = [useSay(), useWriter(), useLanguage()];
+  const [say, write, language] = [useSay(), useWriter(), useRegion()];
   const numbers = useNumbers(field, currency);
   const [at, point] = useState<number>();
   const words = {
@@ -113,17 +126,29 @@ function useDrawing(props: ChartProps, currency: string): Drawing {
     write: (one: unknown, its?: FieldLike) => write(one, its?.type),
   };
   const shape = shapeOf(of, { ...props, value, words });
-  const isWhole = value === "count";
-  const isStacked = !isLine(props, shape.slots.length) || !shape.isTime;
+  const { isTime, isMeasured, slots } = shape;
+  const line = isTime && (isMeasured || (props.as ? props.as === "line" : slots.length > 40));
+  const drawn = line
+    ? shape.series.flatMap(({ values, spans }) => spans?.flat() ?? values)
+    : stacksOf(shape);
   const ticks = ticksOf(
-    isStacked ? stacksOf(shape) : shape.series.flatMap((one) => one.values),
-    isWhole,
+    [...drawn, ...limits.map((one) => one.value)],
+    value === "count",
+    line && isMeasured ? [] : [0],
   );
   const period = writerOf(language);
   const key = (place: number) => shape.slots[place]!.key;
   return {
     ...numbers,
     shape,
+    line,
+    limits: limits.map((one) => ({ ...one, label: `${one.label}: ${numbers.brief(one.value)}` })),
+    tell: ({ values, spans }, place) => {
+      const [low, high] = spans?.[place] ?? [];
+      const number = numbers.write(values[place]!);
+      if (Number.isNaN(values[place])) return "–";
+      return low === high ? number : `${number} (${numbers.write(low!)} – ${numbers.write(high!)})`;
+    },
     // Bars have no numbers at the side, so the longest may be as long as there is room.
     ticks: shape.isTime
       ? ticks
@@ -137,48 +162,51 @@ function useDrawing(props: ChartProps, currency: string): Drawing {
     point,
   };
 }
-const isLine = ({ as }: ChartProps, slots: number): boolean =>
-  as === undefined ? slots > 40 : as === "line";
 
+const aboutOf = (isWhole: boolean) => (isWhole ? "Average (lowest – highest)" : "Average");
 function One({ currency, ...props }: ChartProps & { currency: string }) {
   const say = useSay();
   const drawing = useDrawing(props, currency);
   const [isTable, setIsTable] = useState(false);
   const { of } = props;
   const { title } = meant(props);
-  const { series, slots, isTime } = drawing.shape;
-  const line = isTime && isLine(props, slots.length);
-  const head = of.of.fields?.find(({ name }) => name === of.by[0]?.split(":")[0])?.label ?? "";
-  const isEmpty = slots.length === 0;
+  const { series, slots, isTime, isMeasured } = drawing.shape;
   return (
     <figure className="c-chart" data-loading={of.loading === true}>
       <figcaption className="c-head">
         <strong>{title}</strong>
-        {!isEmpty && (
+        {slots.length > 0 && (
           <button type="button" aria-pressed={isTable} onClick={() => setIsTable(!isTable)}>
             {say(isTable ? "As a chart" : "As a table")}
           </button>
         )}
       </figcaption>
-      {series.length > 1 && !isTable && <Legend {...{ series, line }} color={drawing.color} />}
-      {isEmpty && <EmptyState title={say("Nothing here yet")} loading={of.loading === true} />}
-      {!isEmpty &&
+      {isMeasured && <small>{say(aboutOf(isTime || isTable))}</small>}
+      {isTable && drawing.limits.map(({ label }) => <small key={label}>{label}</small>)}
+      {series.length > 1 && !isTable && <Legend {...drawing} />}
+      {slots.length === 0 && (
+        <EmptyState title={say("Nothing here yet")} loading={of.loading === true} />
+      )}
+      {slots.length > 0 &&
         (isTable ? (
-          <AsTable {...drawing} {...{ title, head }} />
+          <AsTable {...drawing} {...{ title, of }} />
         ) : (
-          <Plot {...drawing} name={title} line={line} />
+          <Plot {...drawing} name={title} />
         ))}
     </figure>
   );
 }
 
+const NO_SUM = "Averages don't add up. Ask by one field, or by a time and one field.";
 /** Counts and sums as a chart: over time when they are asked by day, week, month, quarter or year, else a bar for each kind. */
 export function Chart(props: ChartProps) {
   const say = useSay();
   const { of } = props;
-  if (of.error)
-    return <EmptyState title={say("This can't be shown")} description={of.error.message} />;
-  const { field } = meant(props);
+  const { field, value } = meant(props);
+  const [first = "", second] = of.by;
+  const isNoSum = second && of.spread?.includes(value) && !first.includes(":");
+  const wrong = of.error?.message ?? (isNoSum ? NO_SUM : undefined);
+  if (wrong) return <EmptyState title={say("This can't be shown")} description={wrong} />;
   const all = inCurrencies(of, field);
   return (
     <>
@@ -190,30 +218,21 @@ export function Chart(props: ChartProps) {
   );
 }
 
-/** One number, large: the sum of all groups. */
+/** One number, large: the sum of all groups, or their average. */
 export function Total(props: TotalProps) {
   const { value, field, title } = meant(props);
-  const all = inCurrencies(props.of, field);
+  const write = useWriter();
+  const all = inCurrencies(props.of, field).map(({ of, currency }) => {
+    const groups = of.groups as readonly Group[];
+    return { currency, much: joined(groups, value)?.average ?? sumIn(groups, value) };
+  });
   return (
     <p className="c-total" data-loading={props.of.loading}>
       <Looks />
       {title}
-      {all.map(({ of, currency }) => (
-        <Amount key={currency} {...{ field, currency }} value={sum(of.groups, value)} />
+      {all.map(({ currency, much }) => (
+        <b key={currency}>{write(much, field?.type, currency)}</b>
       ))}
     </p>
   );
-}
-const sum = (groups: readonly object[], value: string): number =>
-  groups.reduce((all, group) => all + Number((group as Record<string, unknown>)[value] ?? 0), 0);
-function Amount({
-  value,
-  field,
-  currency,
-}: {
-  value: number;
-  field: FieldLike | undefined;
-  currency: string;
-}) {
-  return <b>{useNumbers(field, currency).write(value)}</b>;
 }

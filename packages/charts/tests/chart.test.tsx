@@ -69,3 +69,21 @@ test("numbers that aren't records are drawn too", () => {
     "|visits|As a table|0|100|200|300|400|Jan 1|",
   );
 });
+
+test("measurements are told in words too: the span, and the limits with their number", () => {
+  const warm = { name: "warm", label: "Warmth", type: "number" };
+  const room = { ...of, title: "Rooms", fields: [...of.fields, warm] };
+  const groups = [
+    { at: "2027-01-01T10", count: 2, warm: { lowest: 18, average: 20.5, highest: 25 } },
+    { at: "2027-01-01T11", count: 1, warm: { lowest: 21, average: 21, highest: 21 } },
+  ];
+  const sums = { ...given, of: room, by: ["at:hour"], sum: [], spread: ["warm"], groups };
+  const limits = [{ value: 30, label: "Too hot" }];
+  const drawn = wordsOf(draw(<Chart of={sums} limits={limits} />));
+  expect(drawn).toContain("|Warmth|As a table|Average (lowest – highest)|");
+  expect(drawn).toContain("|Too hot: 30|");
+  expect(wordsOf(draw(<Total of={sums} />))).toMatch(/\|Warmth\|20\.67\|/);
+  // Two kinds of averages on top of each other would say something that isn't so.
+  const two = draw(<Chart of={{ ...sums, by: ["kind", "currency"] }} />);
+  expect(two).toContain("Averages don&#x27;t add up");
+});
