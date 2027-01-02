@@ -18,14 +18,20 @@ export interface Version<R = Record<string, unknown>> {
   /** How it was then. Null: it was removed, and came back later. */
   after: Partial<R> | null;
 }
+type Made = { name: string; columns: readonly Field[]; noHistory: boolean };
 type Row = Omit<Version, "action" | "at"> & { name: string; at: Date };
 
 /** The newest first. Only for who may change the record: for everybody else there is none. */
 export async function historyOf(
-  { name: model, columns }: { name: string; columns: readonly Field[] },
+  { name: model, columns, noHistory }: Made,
   id: string,
   { limit = 100, skip = 0 }: { limit?: number; skip?: number } = {},
 ): Promise<Version[]> {
+  if (noHistory)
+    throw new SawhorseError(
+      "conflict",
+      `${model} keeps no history: its model says so. What was written down before is still in sawhorse.every_change.`,
+    );
   const text = `select name, who as by, agent, at, before, after from sawhorse.history
     where model = $1 and record = $2 and coalesce(before, after) is not null order by id desc limit $3 offset $4`;
   const rows = await sql<Row>(text, [tableOf(model).slice(1, -1), id, limit, skip]);

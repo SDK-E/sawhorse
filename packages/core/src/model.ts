@@ -49,6 +49,8 @@ export interface ModelOptions<F extends z.ZodRawShape> {
   noOverlap?: Apart<keyof F & string>;
   /** Written once: PostgreSQL lets nobody change or remove one, not even the project. What moves on later stands in another model. */
   forGood?: boolean;
+  /** False: nobody can see who changed what, or take it back. For what is measured or logged by the thousand, where the history is larger than the records. Never for money, contracts or rights. */
+  history?: false;
   /**
    * What becomes of what is stored, once in each database: a field, and what fills it in the words of PostgreSQL, from the record as it was.
    * `{ title: "name" }` is a new name, `{ price: "price::numeric" }` another kind, `{ phone: null }` goes for good.
@@ -186,6 +188,7 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
   readonly index: readonly Index[];
   readonly noOverlap: Apart | undefined;
   readonly forGood: boolean;
+  readonly noHistory: boolean;
   readonly changes: Readonly<Record<string, string | null>>;
   readonly schema: z.ZodObject<F>;
   readonly search: boolean | readonly string[];
@@ -206,6 +209,7 @@ class Kept<F extends z.ZodRawShape> implements Model<F>, Asked {
     this.index = options.index ?? [];
     this.noOverlap = options.noOverlap;
     this.forGood = options.forGood ?? false;
+    this.noHistory = options.history === false;
     this.changes = options.changes ?? {};
     this.columns = [...this.fields, ...ADDED];
     mustBeGood(this);

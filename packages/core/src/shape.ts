@@ -19,6 +19,7 @@ export interface Described {
   readonly index?: readonly Index[] | undefined;
   readonly noOverlap?: Apart | undefined;
   readonly forGood?: boolean | undefined;
+  readonly noHistory?: boolean | undefined;
   readonly changes?: Readonly<Record<string, string | null>>;
 }
 
@@ -30,6 +31,7 @@ export interface Shape {
   index?: string[];
   apart?: string;
   forGood?: boolean;
+  noHistory?: boolean;
   /** What `changes` said and was done. */
   changed?: Record<string, string | null>;
 }
@@ -188,6 +190,7 @@ function stepsFor(model: Described, before: Shape | undefined): Steps {
   const unique = keepUnique(model, old.unique, steps);
   const index = keepIndex(model, old.index, steps);
   const forGood = keepForGood(model, old.forGood, steps);
+  const noHistory = keepHistory(model, old.noHistory, steps);
   const apart = keepApart(model, old.apart, steps);
   // Last: rules and indexes lean on it no more.
   steps.later.push(...fields.gone);
@@ -199,6 +202,7 @@ function stepsFor(model: Described, before: Shape | undefined): Steps {
     ...index,
     apart,
     ...forGood,
+    ...noHistory,
     changed,
   } satisfies Shape);
   if (shape !== JSON.stringify(before))
@@ -240,13 +244,26 @@ function keepForGood({ name, forGood }: Described, before: boolean | undefined, 
   return forGood ? ({ forGood } as const) : {};
 }
 
+/** What was written down before stays, whichever way it changes. */
+function keepHistory({ name, noHistory = false }: Described, before = false, steps: Steps) {
+  const kept = noHistory ? { noHistory } : {};
+  if (noHistory === before) return kept;
+  const table = tableOf(name);
+  steps.later.push(`drop trigger record on ${table}`, recordOn(table, noHistory ? "'no'" : ""));
+  const words = noHistory ? "no history from now on, and nobody can undo" : "its history again";
+  steps.says.push({ words: `~ ${words}` });
+  return kept;
+}
+const recordOn = (table: string, how = ""): string =>
+  `create trigger record after insert or update or delete on ${table} for each row execute function sawhorse.record(${how})`;
+
 const create = (table: string): string => `
   create table ${table} (id text primary key default sawhorse.new_id(),
     owner text not null default current_setting('app.who'), created timestamptz not null default now());
   create index on ${table} (owner);
   alter table ${table} enable row level security;
   select sawhorse.let(${text(`select, insert, update, delete on ${table}`)});
-  create trigger record after insert or update or delete on ${table} for each row execute function sawhorse.record();
+  ${recordOn(table)};
   create trigger changed after insert or update or delete on ${table} for each statement execute function sawhorse.changed()`;
 
 export const noWall = (table: string): string[] => [

@@ -22,7 +22,13 @@ export async function undo(call: string): Promise<number> {
     const [row] = await sql<{ n: number | null }>("select sawhorse.take_back($1) as n", [call]);
     if (row?.n != null) return row.n;
   } catch (error) {
-    if ((error as Error).message.startsWith("changed_since"))
+    const [why, what] = (error as Error).message.split(": ");
+    if (why === "no_history")
+      throw new SawhorseError(
+        "conflict",
+        `This can't be taken back: ${what} keeps no history. Nothing was changed.`,
+      );
+    if (why === "changed_since")
       throw new SawhorseError(
         "conflict",
         "Somebody changed the same since. Nothing was taken back.",

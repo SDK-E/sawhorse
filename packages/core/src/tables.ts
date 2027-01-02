@@ -513,6 +513,18 @@ create function sawhorse.begin(called text, given jsonb, at_time timestamptz, on
 revoke execute on function sawhorse.begin(text, jsonb, timestamptz, text) from public;
 grant execute on function sawhorse.begin(text, jsonb, timestamptz, text) to app;
 `,
+  // A model with "history: false": its trigger has a word with it. One empty line for each call says that it wrote there, so that nobody takes the call back by halves.
+  `do $do$ begin
+  execute replace(replace(pg_get_functiondef('sawhorse.record()'::regprocedure), 'insert into sawhorse.change (', $new$if tg_nargs > 0 then
+    made := nextval(pg_get_serial_sequence('sawhorse.change', 'id'));
+    if current_setting('app.unkept', true) is distinct from here || tg_table_name then
+      insert into sawhorse.change (call, model, record) values (here, tg_table_name, '');
+      perform set_config('app.unkept', here || tg_table_name, true);
+    end if;
+  else insert into sawhorse.change ($new$), 'returning id into made;', 'returning id into made; end if;');
+  execute replace(pg_get_functiondef('sawhorse.undo(bigint)'::regprocedure), 'order by ch.id desc loop', $new$order by ch.id desc loop
+    if c.record = '' then raise exception 'no_history: %', replace(c.model, '_', '-'); end if;$new$);
+end $do$`,
 ];
 
 /** The role the project's own code runs as. Roles belong to the whole server, so each database has one of its own; one that is there already keeps its first. */

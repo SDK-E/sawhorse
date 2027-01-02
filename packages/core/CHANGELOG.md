@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.65.0
+
+- history: false for a model of measurements or logs, which then takes less than a third of the room (#108)
+
 ## 0.64.2
 
 - a slow removal is told with its reason, not with advice about an index (#107)
