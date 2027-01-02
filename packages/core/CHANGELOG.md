@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.58.0
+
+- A project says once in which time zone it lives (#94)
+
 ## 0.57.0
 
 - a tool can say itself, from its input, whether something leaves (#93)

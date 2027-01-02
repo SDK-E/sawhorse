@@ -6,22 +6,24 @@ import type { Context } from "./context.ts";
 import { SawhorseError } from "./error.ts";
 import { tableOf } from "./rule.ts";
 import { sql } from "./save.ts";
+import { usualZone } from "./zone.ts";
 
 export interface JobOptions<O> extends Omit<ActionOptions<null, O>, "inputSchema"> {
   /** `"every day at 8:00"`, `"every monday at 9:30"`, `"every weekday at 7:00"`, `"every 10 minutes"`, `"every hour"`, or five fields as cron has them. */
   schedule: Now<string>;
-  /** Where that clock hangs: `"Europe/Paris"`. Left out: UTC. */
+  /** Where that clock hangs: `"Europe/Paris"`. Left out: the one of the project. */
   timeZone?: string;
 }
 /** Something that happens by itself, at its time. */
 export interface Job extends Action<null> {
   readonly schedule: string;
-  readonly timeZone: string;
+  /** Without it: the one of the project. */
+  readonly timeZone?: string | undefined;
 }
 
 /** What runs by itself at its time. Missed ones are made up for once. */
-export function job<O>({ timeZone = "UTC", ...options }: JobOptions<O>): Job {
-  const made = make<Job>("job", { timeZone, ...options });
+export function job<O>(options: JobOptions<O>): Job {
+  const made = make<Job>("job", options);
   // One that is asked for each time may not be known yet: it is looked at when the project starts.
   if (typeof options.schedule === "string") nextOf(made);
   return made;
@@ -123,7 +125,7 @@ function cronOf(schedule: string): string {
 
 /** When it is due the next time after this. */
 export function nextOf(
-  { name, schedule, timeZone }: Pick<Job, "name" | "schedule" | "timeZone">,
+  { name, schedule, timeZone = usualZone() }: Pick<Job, "name" | "schedule" | "timeZone">,
   after = new Date(),
 ): Date {
   // The calendars of the world take 7 MB. Without a time zone they stay out.

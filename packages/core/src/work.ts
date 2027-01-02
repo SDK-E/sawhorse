@@ -10,7 +10,7 @@ import { isAtWork, plan } from "./happens.ts";
 import { isBeyond, isWhole, refusal } from "./rights.ts";
 import { Save, saving } from "./save.ts";
 
-type Options = Required<Omit<MachineOptions, "database" | "only" | "keep">> & {
+type Options = Required<Omit<MachineOptions, "database" | "only" | "keep" | "zone">> & {
   keep: string | undefined;
   pool: Database["pool"];
   news: Ear;

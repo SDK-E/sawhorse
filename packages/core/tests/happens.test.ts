@@ -13,7 +13,9 @@ import {
   type Call,
   type Machine,
 } from "../src/index.ts";
+import { nextOf } from "../src/happens.ts";
 import { tables } from "../src/tables.ts";
+import { livesIn } from "../src/zone.ts";
 import { startPostgres } from "./postgres.ts";
 
 const wait = (ms: number) => new Promise((go) => setTimeout(go, ms));
@@ -161,4 +163,27 @@ test("what databases already have is never changed: something new is another tex
   expect(createHash("sha256").update(tables[0]!).digest("hex").slice(0, 16)).toBe(
     "af81f4b62f579fd0",
   );
+});
+
+test("a job without a time zone takes the one of the project, also when it is said afterwards", () => {
+  const made = job({ name: "morning", schedule: "every day at 8:00", execute: () => {} });
+  const there = job({
+    name: "tokyo",
+    schedule: "every day at 8:00",
+    timeZone: "Asia/Tokyo",
+    execute: () => {},
+  });
+  const winter = new Date("2027-01-02T00:00:00Z");
+  expect(nextOf(made, winter).toISOString()).toBe("2027-01-02T08:00:00.000Z");
+  livesIn("Europe/Paris");
+  try {
+    expect(nextOf(made, winter).toISOString()).toBe("2027-01-02T07:00:00.000Z");
+    expect(nextOf(made, new Date("2027-07-01T00:00:00Z")).toISOString()).toBe(
+      "2027-07-01T06:00:00.000Z",
+    );
+    expect(nextOf(there, winter).toISOString()).toBe("2027-01-02T23:00:00.000Z");
+  } finally {
+    livesIn("UTC");
+  }
+  expect(() => livesIn("Paris")).toThrow("Paris");
 });

@@ -5,6 +5,7 @@ import type { Context } from "./context.ts";
 import { SawhorseError } from "./error.ts";
 import { nextOf, start, type Job, type Listener } from "./happens.ts";
 import type { Model, RecordOf } from "./model.ts";
+import { usualZone } from "./zone.ts";
 
 type Unit = "minute" | "hour" | "day" | "week";
 /** `"1 day"`, `"45 minutes"`, `"2 weeks"`. */
@@ -25,7 +26,7 @@ export interface ReminderOptions<F extends z.ZodRawShape, O> extends Pick<
   where?: Parameters<Model<F>["all"]>[0];
   /** At this hour of that day: `"9:00"`. A field that is only a date needs it. */
   at?: string;
-  /** Where that clock hangs: `"Europe/Paris"`. Left out: UTC. */
+  /** Where that clock hangs: `"Europe/Paris"`. Left out: the one of the project. */
   timeZone?: string;
   /** `when` is the one of `before` or `after` that it is time for. */
   execute: (due: { record: RecordOf<F>; when: string }, context: Context) => Promise<O> | O;
@@ -84,7 +85,8 @@ interface Plan {
   where: object;
   marks: Mark[];
   at: string | undefined;
-  zone: string;
+  /** Asked each time: the project says it only after this was read. */
+  zone: () => string;
 }
 function planOf(options: ReminderOptions<any, any>): Plan {
   const { name, model, date, where = {}, before = [], after = [], at, timeZone } = options;
@@ -94,7 +96,7 @@ function planOf(options: ReminderOptions<any, any>): Plan {
     ...[after].flat().map((said) => read(said, 1, name)),
   ];
   if (marks.length === 0) marks.push({ said: "", minutes: 0 });
-  return { model, date, where, marks, at, zone: timeZone ?? "UTC" };
+  return { model, date, where, marks, at, zone: () => timeZone ?? usualZone() };
 }
 
 /** Puts down what is due for this record within the next hours. Said twice, it is the same call. */
@@ -103,7 +105,7 @@ async function begin(made: Action<any>, plan: Plan, row: Row): Promise<number> {
   const value = row[plan.date];
   let begun = 0;
   for (const mark of value ? plan.marks : []) {
-    const due = momentOf(value!, mark, plan.at, plan.zone);
+    const due = momentOf(value!, mark, plan.at, plan.zone());
     // What is long over, and what was already over when the record was made, isn't made up for.
     if (+due > now + AHEAD || +due < Math.max(now - DAY, Date.parse(row.created))) continue;
     const input: Due = { id: row.id, date: value!, when: mark.said, minutes: mark.minutes };
@@ -132,7 +134,7 @@ async function stillDue(plan: Plan, due: Due): Promise<Row | string> {
   if (record[plan.date] !== due.date) return "moved";
   // "Tomorrow at nine" helps nobody once it is over.
   const end = { minutes: due.date.length === 10 ? MINUTES.day : 0 };
-  const isOver = +momentOf(due.date, end, undefined, plan.zone) < Date.now();
+  const isOver = +momentOf(due.date, end, undefined, plan.zone()) < Date.now();
   return due.minutes < 0 && isOver ? "too late" : record;
 }
 
@@ -167,7 +169,7 @@ const typeOf = (model: Model, name: string) =>
   model.fields.find((field) => field.name === name)?.type;
 
 /** Says at once what could only go wrong at night. */
-function mustFit({ name, model, date, at, timeZone = "UTC" }: ReminderOptions<any, any>): void {
+function mustFit({ name, model, date, at, timeZone }: ReminderOptions<any, any>): void {
   const type = typeOf(model, date);
   const no = (why: string) => new SawhorseError("not_configured", `The reminder "${name}": ${why}`);
   if (type !== "date" && type !== "time")

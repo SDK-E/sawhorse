@@ -1,6 +1,7 @@
 import { SawhorseError } from "./error.ts";
 import type { Field } from "./field.ts";
 import { tableOf } from "./rule.ts";
+import { usualZone } from "./zone.ts";
 import { whereText, type Asked, type Question } from "./where.ts";
 
 /** How a time is written down for each step: so that the order of the words is the order of time. */
@@ -22,7 +23,7 @@ export interface GroupOptions<W, B, S> {
   /** The numbers to add up. Each group has its `count` anyway. */
   sum?: S | readonly S[] | undefined;
   where?: W | undefined;
-  /** Where a day of a time begins: `"Europe/Paris"`. Left out: UTC. */
+  /** Where a day of a time begins: `"Europe/Paris"`. Left out: the one of the project. */
   zone?: string | undefined;
   /** True: each group has `names` too, what people call what its links lead to. */
   names?: boolean | undefined;
@@ -96,7 +97,7 @@ export function groupsText(
   nameOf: (link: string) => string | undefined,
 ): string {
   const by = all(options.by);
-  const named = mustBeZone(options.zone ?? "UTC");
+  const named = mustBeZone(options.zone ?? usualZone());
   const zone = () => question.give(named, "text");
   const common = by.map((one) => commonText(model, one, zone));
   const names = common.flatMap(([name]) => {

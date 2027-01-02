@@ -12,6 +12,7 @@ import { count } from "./limits.ts";
 import { indexing } from "./indexes.ts";
 import { applyAll, type Described } from "./shape.ts";
 import { work } from "./work.ts";
+import { livesIn } from "./zone.ts";
 
 export interface MachineOptions {
   /** `postgres://…`, or `file:` and a folder for one that runs inside the process. */
@@ -26,6 +27,8 @@ export interface MachineOptions {
   longest?: number | undefined;
   /** `"pages"`: does only what somebody waits for. `"work"`: only jobs, listeners, webhooks and workflows, with what they call and start. Left out: all. */
   only?: "pages" | "work" | undefined;
+  /** The time zone it lives in: when jobs run, and where a day begins. Without it: UTC. */
+  zone?: string | undefined;
   /** For how long it is remembered what happened: `"2 years"`. After that nobody can look it up or undo it. Left out: for ever. */
   keep?: string | undefined;
   /** What somebody reads when an error comes that nobody threw for them. Left out: its own words. */
@@ -87,6 +90,7 @@ const ownWords = (error: unknown): string =>
 /** Opens the table of calls. `work()` starts it. */
 export async function createMachine(options: MachineOptions): Promise<Machine> {
   const { find, size = 20, patience = 300_000, longest = 15_000, only, keep } = options;
+  livesIn(options.zone);
   const { say = ownWords } = options;
   const database = openDatabase(options.database);
   const { pool, inside } = database;

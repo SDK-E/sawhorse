@@ -17,4 +17,5 @@ export { make, type Now } from "./action.ts";
 export { fieldsOf, wordsOf, type Field, type FieldType, type Link } from "./field.ts";
 export { planFor, type Described, type Planned } from "./shape.ts";
 export { languageNow, speaking } from "./save.ts";
+export { usualZone } from "./zone.ts";
 export { modelNamed } from "./model.ts";
