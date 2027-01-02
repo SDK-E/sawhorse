@@ -65,9 +65,7 @@ function All() {
     </Page>
   );
 }
-const moreOf = ({ changed, exceptions, planned }: Described): string =>
-  [
-    changed ? "Changed" : "As it came",
-    ...(exceptions ? [`exceptions: ${exceptions}`] : []),
-    ...(planned ? [`planned: ${planned}`] : []),
-  ].join(", ");
+const moreOf = ({ changed, exceptions, planned }: Described): string => {
+  const more = [exceptions && `exceptions: ${exceptions}`, planned && `planned: ${planned}`];
+  return [changed ? "Changed" : "As it came", ...more.filter(Boolean)].join(", ");
+};

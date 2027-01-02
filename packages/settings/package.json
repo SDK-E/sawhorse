@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-settings",
-  "version": "0.4.3",
+  "version": "0.5.0",
   "description": "Values a project keeps in its code and an administrator changes while it runs: settings, texts, switches, rules",
   "license": "MIT",
   "author": {
@@ -32,7 +32,7 @@
   "packageManager": "pnpm@12.31.0",
   "maker": {
     "floor": 5,
-    "lines": 710
+    "lines": 760
   },
   "scripts": {
     "maker": "maker"

@@ -22,16 +22,17 @@ export async function build(
   {
     database = "file:",
     works = true,
+    dev = false,
     ...options
-  }: SettingsOptions & { database?: string; works?: boolean } = {},
+  }: SettingsOptions & { database?: string; works?: boolean; dev?: boolean } = {},
 ) {
   const known = new Map<string, Action | Model>();
   const machine = await createMachine({ database, find: (name) => known.get(name) as Action });
-  await machine.rows("select 1");
   for (const text of PEOPLE.split(/;\n(?=create|insert)/)) await machine.rows(text);
   const added = await settings(all, options).begin({
     machine,
     having: async (role: string) => (role === "admin" ? ["boss", "boss2"] : []),
+    ...(dev && { show: () => {} }),
     emailOf: async (who: string) => `${who.split("@")[0]}@house.example`,
     shown: ({ name, made }: { name: string; made: Action }) => ({
       title: wordsOf(name),

@@ -29,7 +29,7 @@
   "@sdk-e/sawhorse-screens": "0.46.3",
   "@sdk-e/sawhorse-search": "0.8.0",
   "@sdk-e/sawhorse-seo": "0.1.0",
-  "@sdk-e/sawhorse-settings": "0.4.3",
+  "@sdk-e/sawhorse-settings": "0.5.0",
   "@sdk-e/sawhorse-spreadsheets": "0.2.0",
   "@sdk-e/sawhorse-stripe": "0.3.0",
   "@sdk-e/sawhorse-telemetry": "0.2.0",

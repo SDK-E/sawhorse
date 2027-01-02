@@ -2,26 +2,30 @@ import { SawhorseError, type AddOn } from "sawhorse";
 import { whomIn, type Made } from "./change.ts";
 import { standing, type Line, type Whom } from "./counts.ts";
 import { describe } from "./describe.ts";
+import { readersOf, type Outcome } from "./may.ts";
 import { inLanguage, Text, type Setting } from "./setting.ts";
 import type { Here, SettingsOptions } from "./settings.ts";
 import { countries } from "./words.ts";
 
 type Answer = NonNullable<Awaited<ReturnType<AddOn["begin"]>>["answer"]>;
+export type One = Setting | Outcome;
 type Options = Required<SettingsOptions>;
 export type Whole = Awaited<ReturnType<typeof wholeOf>>;
 export type Told = Whole["history"][number];
 
 /** What pages ask: the public values as anybody, the rest as somebody who may change them. */
 export const answers =
-  (here: Here, made: Made, { roles, choices }: Options): Answer =>
+  (here: Here, made: Made, all: readonly One[], { roles, choices }: Options): Answer =>
   async (request, whoAsks) => {
     const { pathname, searchParams } = new URL(request.url);
     const [part, name] = pathname.split("/").slice(3);
     const asks = Object.fromEntries(searchParams);
     if (part === "values") {
       // Where guests may not come in, they still get the words of the page that says so.
-      const { who } = await whoAsks().catch(() => ({ who: null }));
-      return Response.json(valuesFor(made, { ...asks, who }));
+      const asker = await whoAsks().catch(() => undefined);
+      // The key of a program gets what everybody gets.
+      const who = asker?.agent?.startsWith("key:") ? null : asker?.who;
+      return Response.json(await valuesFor(here, all, { ...asks, who }));
     }
     // An agent or the key of a program has no business here.
     const { who, agent } = await whoAsks();
@@ -34,18 +38,31 @@ export const answers =
     return Response.json(await wholeOf(here, one, choices, asks));
   };
 
+const ROLES = "select sawhorse.roles($1) as roles";
+/** All that somebody is, as `public` has it. The database is only asked when a role counts: while it is away, pages still have their settings. */
+async function readerOf({ machine }: Here, who: Whom[string], all: readonly One[]) {
+  if (!who || who.startsWith("guest:")) return ["everybody"];
+  const counts = all.some(({ options }) => String(options.public).includes("role:"));
+  const [is] = counts ? await machine.rows<{ roles: string[] }>(ROLES, [who]) : [];
+  return ["everybody", "signed-in", ...(is?.roles ?? []).map((role) => `role:${role}`)];
+}
+
 /** What a page of the project gets, and in how long something changes by itself. */
-function valuesFor(made: Made, { language, ...asks }: Whom) {
-  const open = [...made.values()].filter(({ options }) => options.public);
+async function valuesFor(here: Here, all: readonly One[], { language, only, ...asks }: Whom) {
+  const is = new Set<string>(await readerOf(here, asks["who"], all));
   const now = Date.now();
-  const turns = open.flatMap(({ lines = [] }) => lines.flatMap(({ from, until }) => [from, until]));
-  const [values, texts]: Record<string, unknown>[] = [{}, {}];
-  for (const one of open) {
-    const value = one.get(asks as never);
-    if (one instanceof Text) texts![one.name] = inLanguage(value as never, language);
-    else values![one.name] = value;
+  const turns = all.flatMap(({ lines = [] }) => lines.flatMap(({ from, until }) => [from, until]));
+  const [values, texts, closed]: Record<string, unknown>[] = [{}, {}, {}];
+  for (const one of all) {
+    const readers = readersOf(one.options.public);
+    if (!readers.some((reader) => is.has(reader)))
+      closed![one.name] = `is for ${readers.join(" or ") || "the server alone"}`;
+    else if (only && !only.split(",").includes(one.name)) closed![one.name] = "isn't asked for";
+    else if (one instanceof Text) texts![one.name] = inLanguage(one.get(asks as never), language);
+    else values![one.name] = one.get(asks as never);
   }
-  return { values, texts, next: Math.min(...turns.filter((at) => at > now), Infinity) - now };
+  const next = Math.min(...turns.filter((at) => at > now), Infinity) - now;
+  return { values, texts, next, ...(here.show && { closed }) };
 }
 
 type Option = { value: string; label: string };

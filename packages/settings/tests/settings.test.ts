@@ -1,6 +1,6 @@
 import { field, z } from "sawhorse";
 import { afterAll, beforeAll, expect, test } from "vitest";
-import { setting, text } from "../src/index.ts";
+import { outcome, setting, text } from "../src/index.ts";
 import { build, until } from "./house.ts";
 
 const all = {
@@ -16,13 +16,20 @@ const all = {
   ),
   hello: text({ en: "Hello {name}", fr: "Bonjour {name}" }, { public: true }),
   renamed: setting(field.number().default(1), { was: "before" }),
+  drafts: setting(field.number().default(3), { public: "signed-in" }),
+  practice: setting(field.boolean().default(true), { public: ["role:admin", "role:owner"] }),
+};
+const shown = {
+  canPay: outcome(() => !all.practice.get(), { public: true }),
+  mine: outcome(({ who }) => `for ${who}`, { public: "signed-in" }),
 };
 const { seats, open, begins, hello, steps } = all;
 let house: Awaited<ReturnType<typeof build>>;
 beforeAll(async () => {
   house = await build(
-    { ...all, notOne: 5 },
+    { ...all, ...shown, notOne: 5 },
     {
+      dev: true,
       choices: { plan: ["free", "pro"] },
       find: { country: ({ organization }) => (organization === "acme" ? "FR" : undefined) },
     },
@@ -143,12 +150,34 @@ test("a grave one waits for the yes of somebody else, also when it is taken back
   await until(() => begins.get() === "09:00");
 });
 
+test("some settings are only for people with an account or a role, and what comes of one may be for all", async () => {
+  const seen = async (who: string | null, path = "values") =>
+    (await house.visit(path, who as string)).values;
+  const everybody = ["canPay", "open", "steps"];
+  for (const who of ["guest:1", null])
+    expect(Object.keys(await seen(who)).toSorted()).toEqual(everybody);
+  expect(await seen("ana")).toMatchObject({ drafts: 3, mine: "for ana" });
+  expect(await seen("ana")).not.toHaveProperty("practice");
+  expect(await seen("boss")).toMatchObject({ practice: true });
+  // Naming one doesn't open it, and sends nothing else.
+  const path = "values?only=practice,canPay,seats";
+  expect(await seen("ana", path)).toEqual({ canPay: false });
+  expect(await seen("boss", path)).toEqual({ canPay: false, practice: true });
+  // While one builds, the page is told why, and only then.
+  const { closed } = await house.visit(path, "ana");
+  expect(closed.practice).toContain("is for role:admin or role:owner");
+  expect(closed.seats).toContain("the server alone");
+  await house.set("practice", false);
+  await until(() => !all.practice.get());
+  expect(await seen("guest:1")).toMatchObject({ canPay: true });
+});
+
 test("a page gets what is public and nothing else, in its language", async () => {
   await house.set("hello", { en: "Hi {name}", fr: "" });
   await until(() => hello.say("en", { name: "Ana" }) === "Hi Ana");
   expect(hello.say("fr-CA", { name: "Ana" })).toBe("Hi Ana");
   const { values, texts } = await house.visit("values?language=fr&organization=acme", "guest:1");
-  expect(values).toEqual({ open: false, steps: steps.get() });
+  expect(values).toEqual({ open: false, steps: steps.get(), canPay: true });
   expect(texts).toEqual({ hello: "Hi {name}" });
   expect((await house.visit("values", "ana@acme")).values.open).toBe(true);
   for (const path of ["all", "all/seats"]) {

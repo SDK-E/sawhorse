@@ -1,5 +1,9 @@
 # What changed in settings
 
+## 0.5.0
+
+- A page gets a setting by who looks: public: true, "signed-in" or "role:keeper". outcome(…) sends only what comes of it, and every value is sent once (#11)
+
 ## 0.4.3
 
 - every place can be picked, however many there are (#10)

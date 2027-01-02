@@ -1,5 +1,5 @@
 import { SawhorseError, type AddOn } from "sawhorse";
-import { answers } from "./answers.ts";
+import { answers, type One } from "./answers.ts";
 import { changing } from "./change.ts";
 import type { Line } from "./counts.ts";
 import { Setting, type Finds } from "./setting.ts";
@@ -26,30 +26,31 @@ export const settings = (
   pages: { "/admin/settings": PAGE, "/admin/settings/:name": PAGE },
   async begin(here) {
     const made = new Map<string, Setting>();
-    for (const [name, one] of Object.entries(all))
-      if (one instanceof Setting) made.set(name, knowing(one, name, find));
+    const whole = Object.entries(all as Record<string, One>).flatMap(([name, one]) =>
+      one?.options ? Object.assign(one, { name }) : [],
+    );
+    for (const one of whole) if (one instanceof Setting) made.set(one.name, knowing(one, find));
     if (made.size === 0) throw new SawhorseError("not_configured", "settings(…) got no settings.");
     // Here, and not once all is ready: the schedule of a job may be a setting, and is looked at before that.
     await follow(here.machine, [...made.values()]);
     return {
       things: changing(here, made, roles),
-      answer: answers(here, made, { roles, choices, find }),
+      answer: answers(here, made, whole, { roles, choices, find }),
     };
   },
 });
 
 /** What is found weighs less than what was said about the company or the person itself. */
-function knowing(one: Setting, name: string, find: Finds): Setting {
+function knowing(one: Setting, find: Finds): Setting {
   const { by } = one.options;
   const some = by.includes("person") || by.includes("organization") ? Object.keys(find) : [];
   one.options.by = [...new Set([...some, ...by])];
-  return Object.assign(one, { name, find });
+  return Object.assign(one, { find });
 }
 
 const ALL = `select id, setting, value, usual, whom, share, reason, by, back,
     extract(epoch from "from")::float * 1000 as "from", extract(epoch from until)::float * 1000 as until
   from setting_change order by setting_change."from" desc, created desc`;
-const AGAIN = 1000;
 const followed = new WeakMap<Here["machine"], () => void>();
 /** Reads them all, and again whenever one changed. While the database is away, what was read last stays. */
 async function follow(machine: Here["machine"], all: readonly Setting[]): Promise<void> {
@@ -72,7 +73,7 @@ async function follow(machine: Here["machine"], all: readonly Setting[]): Promis
     under = under
       .catch(() => {})
       .then(() => ((asked = false), read()))
-      .catch(() => void setTimeout(moved, AGAIN).unref());
+      .catch(() => void setTimeout(moved, 1000).unref());
   };
   // While one builds, the project begins again after each change of a file.
   followed.get(machine)?.();

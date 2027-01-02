@@ -1,9 +1,10 @@
 import { SawhorseError, z } from "sawhorse";
 import { counting, type Line, type Whom } from "./counts.ts";
+import type { Open } from "./may.ts";
 import { fill, namesIn, type Words } from "./words.ts";
 
 /** What one may say about a setting. Nothing is needed. */
-export interface SettingOptions<By extends string = never, Public extends boolean = boolean> {
+export interface SettingOptions<By extends string = never, Public extends Open = Open> {
   /** What people read. Left out: made from its name. */
   title?: string;
   /** What it does, for whoever changes it. */
@@ -12,7 +13,7 @@ export interface SettingOptions<By extends string = never, Public extends boolea
   section?: string;
   /** For whom it may differ: `["country", "person"]`. When two fit, the later one wins. */
   by?: readonly By[];
-  /** Pages may have it too. Left out: only the server. */
+  /** Pages may have it too: `true` for everybody, `"signed-in"`, or `"role:keeper"` for people with this role. Left out: only the server. */
   public?: Public;
   /** A change waits for a yes: of whoever asks for it, or of somebody with this role. */
   needsApproval?: boolean | string;
@@ -28,7 +29,7 @@ type Asks<By extends string> = Record<Exclude<By, Who>, string | null | undefine
 type Given<By extends string> = [By] extends [never] ? [] : [asks: Asks<By>];
 
 /** A value of the project. The code has how it comes, an administrator changes it. */
-export class Setting<T = unknown, By extends string = string, Public extends boolean = boolean> {
+export class Setting<T = unknown, By extends string = string, Public extends Open = Open> {
   readonly schema: z.ZodType<T>;
   readonly options: SettingOptions<By, Public> & { by: readonly string[] };
   /** How it comes. */
@@ -86,7 +87,7 @@ const place = (part: PropertyKey): string =>
   typeof part === "number" ? `Line ${part + 1}` : String(part);
 
 /** Something that can be changed while the project runs: `setting(field.number().default(12), { title: "Seats" })`. */
-export const setting = <T, const By extends string = never, const Public extends boolean = false>(
+export const setting = <T, const By extends string = never, const Public extends Open = false>(
   schema: z.ZodType<T>,
   options: SettingOptions<By, Public> = {},
 ): Setting<T, By, Public> => new Setting(schema, options);
@@ -95,7 +96,7 @@ type Languages = Readonly<Record<string, string>>;
 export const inLanguage = (all: Languages, language?: string | null): string =>
   all[language ?? ""] || all[language?.split("-")[0] ?? ""] || Object.values(all)[0]!;
 /** Words of the project, in its languages. */
-export class Text<By extends string = string, Public extends boolean = boolean> extends Setting<
+export class Text<By extends string = string, Public extends Open = Open> extends Setting<
   Languages,
   By,
   Public
@@ -107,7 +108,7 @@ export class Text<By extends string = string, Public extends boolean = boolean> 
 }
 
 /** Words that can be changed while the project runs, in each language: `text({ en: "Hello {name}", fr: "Bonjour {name}" })`. */
-export function text<const By extends string = never, const Public extends boolean = false>(
+export function text<const By extends string = never, const Public extends Open = false>(
   words: Languages,
   options: SettingOptions<By, Public> = {},
 ): Text<By, Public> {

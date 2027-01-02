@@ -6,9 +6,7 @@ import type { Here } from "./settings.ts";
 
 type Asked = FieldProps["field"];
 /** What a page has to know of a value to ask for it. */
-export interface Field extends Asked {
-  optional: boolean;
-}
+export type Field = Asked & { optional: boolean };
 /** These lead to records with rights of their own, which a setting doesn't have. */
 const RECORDS = ["file", "image", "link", "person", "other"];
 const mustHold = ({ type, fields }: Asked): void => {
