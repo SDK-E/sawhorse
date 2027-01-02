@@ -1,6 +1,6 @@
 {
   "name": "sawhorse",
-  "version": "0.91.0",
+  "version": "0.92.0",
   "description": "The full-stack TypeScript framework with AI agents built in",
   "license": "MIT",
   "author": {
@@ -52,6 +52,7 @@
   },
   "packageManager": "pnpm@12.31.0",
   "important": {
+    "0.92.0": "Tables look different: text now stands at the start of its column, and numbers and amounts at the end. Until now every column after the first stood at the end. Look at your tables once. A column of your own says end: true or false.",
     "0.90.1": "Security: upgrade if people make keys for programs (auth: { apiKeys: true }). From 0.11.0 on, such a key could do more than was chosen for it: at an address of an add-on, yours or ours, that did not look at the key's actions itself, it counted as the whole person. That was so for reading and sending files too. Now an address refuses these keys until it says what they have to be for: whoAsks(\"list-place\"). Actions, lists, agents and workflows always kept to what was chosen. What to do: upgrade sawhorse and your add-ons together (calendar-feeds, no-robots, pdf, search and spreadsheets have a new version), then name what a key must be for wherever a program of yours uses such an address (sawhorse docs add-ons). A program that sends files needs begin-upload in its key, and one that reads them list-stored-file.",
     "0.90.0": "On a phone, the name you give to AppShell now stands above each page. Until now it was only seen on a wide screen.",
     "0.87.0": "A picture that a formatted text shows is now kept with its record. Until now it was seen as unused: readers could not open it, and it was deleted after 30 days. Upgrade soon if your texts show pictures that were sent to your own project.",
@@ -66,7 +67,7 @@
   },
   "maker": {
     "floor": 4,
-    "lines": 4970
+    "lines": 4985
   },
   "scripts": {
     "maker": "maker"
@@ -84,12 +85,12 @@
   "dependencies": {
     "@hono/node-server": "^2.1.13",
     "@sdk-e/sawhorse-agents": "0.22.0",
-    "@sdk-e/sawhorse-core": "0.64.1",
+    "@sdk-e/sawhorse-core": "0.65.0",
     "@sdk-e/sawhorse-files": "0.11.0",
     "@sdk-e/sawhorse-helpers": "0.11.0",
     "@sdk-e/sawhorse-messages": "0.10.3",
     "@sdk-e/sawhorse-people": "0.21.1",
-    "@sdk-e/sawhorse-screens": "0.51.0",
+    "@sdk-e/sawhorse-screens": "0.53.0",
     "@vitejs/plugin-react": "^6.4.0",
     "hono": "^5.0.5",
     "marked": "^18.4.4",

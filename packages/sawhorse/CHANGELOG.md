@@ -1,5 +1,10 @@
 # What changed in sawhorse
 
+## 0.92.0
+
+- **Important.** Tables look different: text now stands at the start of its column, and numbers and amounts at the end. Until now every column after the first stood at the end. Look at your tables once. A column of your own says end: true or false.
+- history: false for measurements and logs, tables with text at the start and numbers at the end, useRegion (#158)
+
 ## 0.91.0
 
 - groups by the hour with the lowest, average and highest, many records at once, dates as where the reader lives, and styles from the first moment in development (#157)

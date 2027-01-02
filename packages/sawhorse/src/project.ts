@@ -11,7 +11,7 @@ import {
   type Agent,
   type Model,
 } from "@sdk-e/sawhorse-agents";
-import { SawhorseError } from "@sdk-e/sawhorse-core";
+import { SawhorseError, type Model as Kept } from "@sdk-e/sawhorse-core";
 import { missingForAuth } from "@sdk-e/sawhorse-people";
 import type { AddOn } from "./add-ons.ts";
 import type { Config } from "./config.ts";
@@ -136,7 +136,20 @@ export const notesOn = (things: Thing[], config: Config): string[] => [
   ...missingFor(things, config),
   ...missingForAuth(config.auth),
   ...missingMail(config),
+  ...withoutHistory(things),
 ];
+/** Where somebody will ask one day who changed what, a model should know it. */
+const withoutHistory = (things: Thing[]): string[] =>
+  things
+    .filter(({ kind }) => kind === "model")
+    .map(({ made }) => made as Kept)
+    .filter(({ noHistory, fields }) => noHistory && fields.some(isGrave))
+    .map(
+      ({ name }) =>
+        `${name} says history: false, so nobody can see who changed what, or take it back. That is for measurements and logs, not for money, papers or rights.`,
+    );
+const isGrave = ({ name, type }: Kept["fields"][number]): boolean =>
+  /money|file|image/.test(type) || /role|right|permission/i.test(name);
 
 /** All that keeps it from going live. */
 export const missingBefore = async (root: string, things: Thing[], config: Config) => [

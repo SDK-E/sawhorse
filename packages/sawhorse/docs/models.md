@@ -247,6 +247,8 @@ As everywhere, each person gets the sums of what they may see. Money whose curre
 <History of={plant} id={params.id} who={(by) => names[by ?? ""] ?? "Somebody"} />
 ```
 
+**Without a history.** What is measured or logged by the thousand takes more than twice the room when each record is written down once more: 50,000 measurements are 7 MB, and their history 17 MB. `history: false` in the model leaves it out. Lists and listeners still hear of every change, but nobody can see who made it: `history(id)` is refused, and so is `undo` of any call that wrote there, as it would take back only half. It is not for money, papers or rights. In a project that runs already, what was written down before stays.
+
 ## Forgetting a person
 
 Because every call and change is written down, removing a record isn't enough when somebody wants to be forgotten. `forget(who)` removes their records, and empties all that was said by them or about these records. That something happened stays, so counts still hold. It takes one or a list, and can't be taken back.
