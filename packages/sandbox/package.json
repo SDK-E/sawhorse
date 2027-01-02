@@ -1,6 +1,6 @@
 {
   "name": "@sdk-e/sawhorse-sandbox",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A closed room in which agents and your own code run Python, JavaScript and shell commands on files, without a network and without your keys",
   "license": "MIT",
   "author": {
@@ -35,9 +35,9 @@
   },
   "devDependencies": {
     "@sdk-e/sawhorse-maker": "0.26.1",
-    "@sdk-e/sawhorse-core": "0.56.0",
+    "@sdk-e/sawhorse-core": "0.57.0",
     "@sdk-e/sawhorse-files": "0.9.1",
-    "sawhorse": "0.79.0",
+    "sawhorse": "0.80.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "@types/react": "^19.3.4"
@@ -46,9 +46,18 @@
     "just-bash": "^3.6.5"
   },
   "peerDependencies": {
-    "sawhorse": ">=0.79.0"
+    "sawhorse": ">=0.80.1"
   },
   "keywords": [
     "sawhorse-add-on"
-  ]
+  ],
+  "sawhorse": {
+    "whole": [
+      "just-bash"
+    ],
+    "beside": [
+      "dist/sandbox-inside.js",
+      "dist/sandbox-threads.js"
+    ]
+  }
 }

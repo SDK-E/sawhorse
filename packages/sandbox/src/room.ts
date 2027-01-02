@@ -30,13 +30,15 @@ export interface RoomLimits {
 
 const isSource = import.meta.url.endsWith(".ts");
 const beside = (name: string) => new URL(`${name}.${isSource ? "ts" : "js"}`, import.meta.url);
-const INSIDE = fileURLToPath(beside("inside"));
-/** All it may read: its own program, and the folder its packages lie in. */
+// Programs of their own, with names nobody else has: in a built project they stand beside its server.
+const INSIDE = fileURLToPath(beside("sandbox-inside"));
+const THREADS = fileURLToPath(beside("sandbox-threads"));
+/** All it may read: its own two programs, and the folder its packages lie in. */
 function readable(): string[] {
   const found = createRequire(import.meta.url).resolve("just-bash");
   const folder = `${sep}node_modules${sep}`;
   const top = found.slice(0, found.indexOf(folder) + folder.length - 1);
-  return [dirname(INSIDE), top, join(dirname(top), "package.json")];
+  return [INSIDE, THREADS, top, join(dirname(top), "package.json")];
 }
 
 /** The outer wall: Node itself refuses files, programs, addresses and ways to write, also to what broke out of the inner one. In the environment, so that they also hold for its threads. */
@@ -44,7 +46,7 @@ export const walls = (): { NODE_OPTIONS: string } => ({
   NODE_OPTIONS: [
     "--permission",
     "--allow-worker",
-    `--require=${JSON.stringify(fileURLToPath(beside("threads"))).slice(1, -1)}`,
+    `--require=${JSON.stringify(THREADS).slice(1, -1)}`,
     "--no-warnings",
     ...readable().map((path) => JSON.stringify(`--allow-fs-read=${path}`)),
   ].join(" "),

@@ -1,8 +1,14 @@
 # sandbox
 
-A closed room in which an agent runs Python, JavaScript and shell commands, for calculating and for work on files. An add-on for `sawhorse`, 0.79 or newer.
+A closed room in which an agent runs Python, JavaScript and shell commands, for calculating and for work on files. An add-on for `sawhorse`, 0.80.1 or newer.
 
     pnpm add @sdk-e/sawhorse-sandbox
+
+pnpm asks about the scripts of two packages for rare archives. Say no, in `pnpm-workspace.yaml`:
+
+    allowBuilds:
+      "@mongodb-js/zstd": false
+      node-liblzma: false
 
     // src/agents/analyst.ts
     import { sandbox } from "@sdk-e/sawhorse-sandbox";
