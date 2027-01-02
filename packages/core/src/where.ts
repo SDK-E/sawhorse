@@ -11,6 +11,12 @@ import { columnOf } from "./shape.ts";
 export type Where<R, L = {}> = {
   [K in keyof R]?: Test<NonNullable<R[K]>> | (K extends keyof L ? L[K] : never) | undefined;
 };
+/** A condition that may have no value would let the first record through that there is, so the types refuse it. */
+export type Sure<Q> = {
+  [K in keyof Q]: undefined extends Q[K]
+    ? "It may be undefined. Decide first what happens then, or write null for records without one."
+    : Q[K];
+};
 type Test<V> = V | null | readonly V[] | Comparison<V> | (V extends Position ? Near : never);
 /** `{ near: here, within: 5 }`: not more than five kilometres from here, as the crow flies. */
 interface Near {

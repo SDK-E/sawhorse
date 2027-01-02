@@ -11,7 +11,7 @@ import type { Apart } from "./apart.ts";
 import type { Described } from "./shape.ts";
 import { ALONG, MANY, upToLimit, USUAL, wanted, warnOfMany } from "./more.ts";
 import { groupsText, MOST_GROUPS, type Group, type GroupBy, type GroupOptions } from "./groups.ts";
-import { orderText, Question, whereText, type Asked } from "./where.ts";
+import { orderText, Question, whereText, type Asked, type Sure } from "./where.ts";
 import {
   clean,
   namesText,
@@ -105,8 +105,8 @@ export interface Model<F extends z.ZodRawShape = any> extends Described {
     options?: ListOptions<RecordOf<F>, WhereOf<F>, W>,
   ): Promise<Joined<F, W>[]>;
   /** The first that fits, or undefined: `bed.first({ name: "North" })`. The newest one, unless you say an order. */
-  first<const W extends With = {}>(
-    where?: WhereOf<F>,
+  first<const W extends With = {}, const Q extends WhereOf<F> = {}>(
+    where?: Q & Sure<Q>,
     options?: Omit<ListOptions<RecordOf<F>, WhereOf<F>, W>, "where" | "limit" | "skip">,
   ): Promise<Joined<F, W> | undefined>;
   /** Every one that fits, at once, for what stays a few hundred: `seat.all({ room })`. From 1,000 on it warns you: then take `each`, or a `list` with a limit. */

@@ -1,5 +1,9 @@
 # What changed in core
 
+## 0.53.1
+
+- the types say when first() might get a condition without a value (#89)
+
 ## 0.53.0
 
 - the first that fits, all of them, and refusals in one line (#88)

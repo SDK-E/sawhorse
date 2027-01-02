@@ -73,7 +73,10 @@ test("the first that fits, or nothing", async () => {
 });
 
 test("a condition without a value is no condition, and would bring any record", async () => {
-  await expect(run(() => bed.first({ title: undefined }))).rejects.toThrow('a value for "title"');
+  const title = [].at(0) as string | undefined;
+  // @ts-expect-error It may have no value, and the types say so before anything runs.
+  const ask = () => bed.first({ title });
+  await expect(run(ask)).rejects.toThrow('a value for "title"');
 });
 
 test("whoever writes it as for a list hears how it goes", async () => {
