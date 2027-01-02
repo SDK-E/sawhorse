@@ -1,5 +1,9 @@
 # What changed in sawhorse
 
+## 0.88.0
+
+- DarkModePicker lets a visitor choose light, dark, or as their device is set, and the server draws the page that way at once (#151)
+
 ## 0.87.0
 
 - **Important.** A picture that a formatted text shows is now kept with its record. Until now it was seen as unused: readers could not open it, and it was deleted after 30 days. Upgrade soon if your texts show pictures that were sent to your own project.

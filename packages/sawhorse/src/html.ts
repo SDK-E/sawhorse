@@ -7,12 +7,16 @@ import type { Config } from "./config.ts";
 import type { Draw, Drawing } from "./draw.tsx";
 import { splitPath, translatorFor } from "./words.ts";
 
+/** What a visitor chose before, kept in a cookie. */
+const chosenIn = (headers: Headers, name: string): string | undefined =>
+  parse(headers.get("cookie") ?? "", name)[name];
+
 /** The language to answer in: that of the page they are on, else the one they chose, else what their browser asks for. */
 export function languageOf(
   { headers }: Pick<Request, "headers">,
   languages: readonly string[],
 ): string {
-  const chosen = parse(headers.get("cookie") ?? "", "language")["language"];
+  const chosen = chosenIn(headers, "language");
   const asked = parseAccept(headers.get("accept-language") ?? "").map(({ type }) => type);
   const ours = [headers.get("x-language"), chosen, ...asked].map((one) =>
     languages.find((language) => language.split("-")[0] === one?.split("-")[0]),
@@ -99,7 +103,7 @@ export async function draw(asked: Request, paper: PageRequest): Promise<Drawn> {
   };
   const drawing = await paper
     .draw()
-    .then((it) => it(url, language, ask, whoOf(asked), clock))
+    .then((it) => it(url, language, ask, whoOf(asked), clock, chosenIn(headers, "shade")))
     .catch((error: Error) =>
       warnOnce(`${paper.path} is empty for search engines: ${error.message}`, paper.path),
     );

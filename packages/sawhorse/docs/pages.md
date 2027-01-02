@@ -161,6 +161,7 @@ All from `"sawhorse/react"`.
 | `ask(path, body)` | asks an address of the server; without `body` it reads. An error has the server's words |
 | `AppShell` `Column` `Row` `Section` `Card` `Heading` `Text` | to lay out |
 | `List` `ListItem` `Table` `DescriptionList` `EmptyState` `StatusText` `Banner` | to show |
+| `<DarkModePicker>` `<LanguagePicker>` | let a visitor choose light or dark, and their language. Both are kept for the next time |
 | `TextField` `NumberField` `DatePicker` `Select` `Checkbox` | to fill in |
 | `Button` `ConfirmButtons` `Menu` `Sheet` | to press |
 | `<AgentChoices agent>` | what this person lets an agent do: allow, ask, never |
@@ -219,5 +220,7 @@ Put `fr.ts` beside `en.ts` in `src/words`, and the pages speak French at `/fr/â€
 ## Your own look
 
 `<Page theme={{ light: { accent: "#0a7d4f" }, radius: { button: 99 } }}>` changes colors, letters, corners and sizes everywhere below it. Put it in a component of your own and use that on every page.
+
+**Light and dark.** Every page has both, `theme.light` and `theme.dark`, and follows the device. `<DarkModePicker />` lets a visitor choose for themselves: light, dark, or as the device. It changes at once and is kept for a year in this browser, in the cookie `shade`, so the server already draws the next page that way and nothing flashes. `<Page theme={â€¦}>` in a `<ThemeProvider dark>` stays dark, whatever anybody chose. Colors of your own follow when you write both: `color: light-dark(#111, #eee)`. `@media (prefers-color-scheme)` only knows the device.
 
 Pictures and other files that are served as they are go in `public/`.

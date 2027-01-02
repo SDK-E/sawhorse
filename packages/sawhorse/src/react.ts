@@ -27,6 +27,7 @@ export {
   isOver,
   useCall,
   AgentChoices,
+  DarkModePicker,
   useAction,
   useSay,
   usePath,

@@ -19,6 +19,8 @@ export type Draw = (
   who: string,
   /** When the page was asked for. */
   clock: Clock,
+  /** "light" or "dark", if the visitor chose. */
+  shade?: string,
 ) => Promise<Drawing | undefined>;
 
 /** What one page may ask for while it is drawn. One that never comes to an end, such as two folders each inside the other, would keep the server busy for good. */
@@ -101,7 +103,7 @@ async function inRounds(
 /** Makes the function that draws the pages of a project on the server. `ask` gets what a page wants to know, as this visitor. */
 export const createDraw =
   (all: Pages, before = memory()): Draw =>
-  async ({ pathname: path, search }, language, ask, who, clock) => {
+  async ({ pathname: path, search }, language, ask, who, clock, shade) => {
     const there = pageAt(all, path);
     const at = there ?? notFoundPageAt(all, path);
     if (!at) return undefined; // the window, in dev
@@ -113,6 +115,7 @@ export const createDraw =
         path,
         search,
         language,
+        shade,
         zone: clock.zone,
         known: know,
         miss: () => void (missing = true),
